@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#10161f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Crown &amp; Dynasty">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Crown">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -316,9 +316,9 @@ button.lnk { background: none; border: none; padding: 2px 0; color: var(--gold);
   .row1 { max-width: 920px; }
 }
 
-#tipCard { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 58px); width: min(440px, calc(100% - 24px)); z-index: 45; background: #1d2633; border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.55); display: grid; gap: 8px; }
+#tipCard { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--top-h, 104px) + 6px); width: min(440px, calc(100% - 24px)); z-index: 45; background: #1d2633; border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.55); display: grid; gap: 8px; }
 /* with a sheet open the tip sits at the bottom, clear of the sheet's title and its row of tabs */
-body:has(#sheet:not([hidden])) #tipCard, body:has(#siegeView:not([hidden])) #tipCard, body:has(#cityView:not([hidden])) #tipCard { top: auto; bottom: calc(var(--nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 10px); }
+body:has(#sheet:not([hidden])) #tipCard, body:has(#siegeView:not([hidden])) #tipCard, body:has(#cityView:not([hidden])) #tipCard { top: auto; bottom: calc(var(--nav-h, 60px) + 10px); }
 #tipCard .tipHead { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 16px; }
 #tipCard .tipIcon { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #1b1408; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
 #tipCard .tipTxt { line-height: 1.45; }
@@ -893,7 +893,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v86, 2026-11-26';
+const BUILD_ID = 'v87, 2026-11-28';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -7667,7 +7667,7 @@ function updateTop() {
     ['army', 'Army', `${fmtK(sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen))}`, armyPct, barClass(armyPct, 50, 25)],
   ];
   const html = bars.map(([k, l, v, pct, cls]) => `<button class="bar ${cls}" data-act="barInfo" data-arg="${k}"><span class="lab">${l}</span><span class="val">${v}</span><span class="meter"><i style="width:${Math.round(clamp(pct, 2, 100))}%"></i></span></button>`).join('');
-  if (html !== lastBarsHtml && quiet()) { $('#bars').innerHTML = html; lastBarsHtml = html; }
+  if (html !== lastBarsHtml && quiet()) { const first = !lastBarsHtml; $('#bars').innerHTML = html; lastBarsHtml = html; if (first) document.documentElement.style.setProperty('--top-h', Math.round($('#top').getBoundingClientRect().bottom) + 'px'); }
   for (let i = 0; i < 5; i++) $('#sp' + i).classList.toggle('on', S.speed === i);
   updateLetterBtn();
   const wt = $('#whisperToggle'); const n = S.whispers.length;
@@ -11845,7 +11845,7 @@ const GUIDE = [
 
 // one-off tips, each shown once (remembered across games on this device)
 const TIPS = {
-  welcome: ['Welcome, sovereign', 'Tap one of your provinces to govern it, or your army banner to march. The bars at the top show gold, food, manpower and stability. Tap any of them to learn more. The game pauses for every decision, then plays on at the speed you chose.', 'screen'],
+  welcome: ['Welcome, sovereign', 'Tap one of your provinces to govern it, or your army banner to march. The bars at the top show gold, food, the mood of the people, stability and your army. Tap any of them to learn more. The game pauses for every decision, then plays on at the speed you chose.', 'screen'],
   realm: ['Your realm', 'Start with Goals. They have rewards and teach you the game. Treasury sets taxes (higher taxes mean more unrest), Research chooses what your scholars study, and Factions shows which of the five factions are happy with you.', 'money'],
   court: ['Your court and dynasty', 'Your line must last to 1340. Children are born while you are married, but rulers can die in battle, of plague or by an assassin. Choose tutors, send grown children to govern, and name your heir.', 'court'],
   army: ['Armies', 'Recruit troops in your provinces here. Upkeep is paid every month, so do not keep a huge army in peacetime. Mercenaries are ready at once but are expensive. You need a fleet to carry armies by sea.', 'army'],

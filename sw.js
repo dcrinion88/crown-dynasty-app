@@ -1,6 +1,6 @@
 // Crown & Dynasty: the offline copy. Everything the game needs is fetched once and kept on the device.
 // The cache is named for the build, so a new build replaces the old one the next time the game is opened online.
-const CACHE = 'crown-86-202611261416', FONTS = 'crown-fonts-1';
+const CACHE = 'crown-87-202611282119', FONTS = 'crown-fonts-1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('crown-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
