@@ -1,0 +1,6 @@
+{
+  "name": "sword-and-succession",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The App Store shell for Sword & Succession: the built game inside a native iPhone app (Capacitor)."
+}

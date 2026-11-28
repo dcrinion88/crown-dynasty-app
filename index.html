@@ -893,7 +893,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v88, 2026-11-28';
+const BUILD_ID = 'v89, 2026-11-28';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -11942,7 +11942,9 @@ function toastSafe(t) { try { toast(t, 'good'); } catch (e) { } }
 
 // ---------- the game as an app of its own (see APP in save.js): offline, installed on the home screen ----------
 // true once the game runs from the home screen, not in a browser tab
-function appInstalled() { try { return !!navigator.standalone || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } }
+// inside the App Store shell (Capacitor) the page is served from the app itself: nothing to install, nothing to fetch
+function appNative() { try { return location.protocol === 'capacitor:' || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } }
+function appInstalled() { try { return appNative() || !!navigator.standalone || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } }
 function appInstallNote() {
   if (!APP || appInstalled()) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

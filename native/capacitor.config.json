@@ -1,0 +1,11 @@
+{
+  "appId": "com.dcrinion.swordandsuccession",
+  "appName": "Succession",
+  "webDir": "www",
+  "backgroundColor": "#10161f",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#10161f"
+  }
+}
