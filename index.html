@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Crown">
+<meta name="apple-mobile-web-app-title" content="Succession">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <script>window.CROWN_APP = 1; document.documentElement.classList.add('app');</script>
-<title>Crown &amp; Dynasty</title>
+<title>Sword &amp; Succession</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&display=swap">
@@ -893,7 +893,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v87, 2026-11-28';
+const BUILD_ID = 'v88, 2026-11-28';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -918,7 +918,7 @@ window.addEventListener('error', e => { errNote('error', e.message, e.lineno ? `
 window.addEventListener('unhandledrejection', e => { const r = e.reason; errNote('promise', r && r.message ? r.message : r, '', r && r.stack); });
 function errReport() {
   const L = errList(); const when = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
-  const lines = ['Crown & Dynasty problem report', 'Build: ' + BUILD_ID, 'Written: ' + when(Date.now()) + ' UTC', 'Device: ' + navigator.userAgent, `Screen: ${window.innerWidth} x ${window.innerHeight}`, 'Game now: ' + errGame(), ''];
+  const lines = ['Sword & Succession problem report', 'Build: ' + BUILD_ID, 'Written: ' + when(Date.now()) + ' UTC', 'Device: ' + navigator.userAgent, `Screen: ${window.innerWidth} x ${window.innerHeight}`, 'Game now: ' + errGame(), ''];
   try { const hl = (typeof S !== 'undefined' && S && S.healthLog) || []; if (hl.length) { lines.push('Repairs made by the health check:'); for (const x of hl.slice(-8)) lines.push('  ' + (typeof x === 'string' ? x : `${x.d != null ? shortDate(x.d) + ': ' : ''}${x.t || JSON.stringify(x)}`)); lines.push(''); } } catch (e) { }
   if (!L.length) lines.push('No problems recorded.');
   L.slice().reverse().forEach((x, i) => { lines.push(`${i + 1}. ${x.msg}`, `   kind: ${x.kind}${x.where ? ' · ' + x.where : ''} · ${x.n} time${x.n === 1 ? '' : 's'} · first ${when(x.first)}, last ${when(x.last)} · build ${x.build}`, `   game: ${x.game}`); if (x.stack) for (const s of x.stack.split('\n').slice(0, 5)) lines.push('     ' + s); });
@@ -3046,7 +3046,7 @@ async function exportSave() {
   let dl = null; try { dl = window.claude && window.claude.use ? await claude.use('downloads') : null; } catch (e) { }
   if (dl) { try { await dl.save({ filename: name, data: packed }); return true; } catch (e) { return false; } }
   // on a phone the share sheet is the way out: Save to Files, AirDrop, Mail
-  if (APP) { try { const file = new File([packed], name.replace(/\.crownsave$/, '.crownsave.txt'), { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Crown & Dynasty save' }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; } }
+  if (APP) { try { const file = new File([packed], name.replace(/\.crownsave$/, '.crownsave.txt'), { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Sword & Succession save' }); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; } }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([packed], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return true; } catch (e) { return false; }
 }
 function importSave(after) {
@@ -8292,7 +8292,7 @@ const ACT = {
   saveSlot: slot => { const info = slotInfo(slot); const go = async () => { const ok = await saveGame(slot); toast(ok ? `Saved to slot ${slot}${cloud ? ' (and to your Claude account)' : ''}.` : 'The game could not be saved. Try “Download a save file” in this menu.', ok ? 'good' : 'bad'); renderSheet(); }; if (info) askConfirm({ title: `Overwrite slot ${slot}?`, text: `It holds ${info.realm}, ${info.date}.`, ok: 'Overwrite', danger: true, fn: go }); else go(); },
   loadSlot: slot => askConfirm({ title: 'Load this game?', text: 'Anything since your last save will be lost.', ok: 'Load', fn: async () => { const s_ = await loadGame(slot); if (!s_) { toast('That save could not be read.', 'bad'); return; } S = s_; closeSheet(); clearSel(); startPlaying(true); toast('Game loaded.', 'good'); } }),
   exportSave: async () => { const ok = await exportSave(); toast(ok ? 'Save file ready.' : APP ? 'The save file was not sent.' : 'The save file was not downloaded.', ok ? 'good' : 'bad'); },
-  importSave: () => importSave(s_ => { if (!s_) { toast('That file is not a Crown & Dynasty save.', 'bad'); return; } S = s_; closeSheet(); clearSel(); startPlaying(true); toast('Game loaded from the file.', 'good'); }),
+  importSave: () => importSave(s_ => { if (!s_) { toast('That file is not a Sword & Succession save.', 'bad'); return; } S = s_; closeSheet(); clearSel(); startPlaying(true); toast('Game loaded from the file.', 'good'); }),
   tapPick: i => { const it = tapMenuItems[+i]; hideTapMenu(); if (it) it.fn(); },
   toggleAuto: () => { S.opt.autoBattle = !S.opt.autoBattle; renderSheet(); },
   levelCycle: () => { const ks = Object.keys(LEVELS); S.opt.level = ks[(ks.indexOf(levelKey()) + 1) % ks.length]; toast(`${LEVELS[S.opt.level].n}: ${LEVELS[S.opt.level].d}.`, 'info'); renderSheet(); },
@@ -11946,7 +11946,7 @@ function appInstalled() { try { return !!navigator.standalone || matchMedia('(di
 function appInstallNote() {
   if (!APP || appInstalled()) return '';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  return `<div class="note installNote"><b>Install it first.</b> ${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'Use your browser\'s menu: <b>Install app</b> or <b>Add to Home screen</b>.'} Then open Crown &amp; Dynasty from its icon: it runs full screen, works offline, and keeps its saves there. Games begun in this browser tab do not move across by themselves.</div>`;
+  return `<div class="note installNote"><b>Install it first.</b> ${ios ? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'Use your browser\'s menu: <b>Install app</b> or <b>Add to Home screen</b>.'} Then open Sword &amp; Succession from its icon: it runs full screen, works offline, and keeps its saves there. Games begun in this browser tab do not move across by themselves.</div>`;
 }
 let appUpdated = false;
 function appStart() {
@@ -12040,12 +12040,12 @@ function setupSlots() {
 function renderTitle() {
   const st = setupState; const el = $('#setup'); const last = latestSlot(); const li = last ? slotInfo(last) : null;
   if (st.screen === 'load') {
-    el.innerHTML = `<div class="wrap"><h1>Crown &amp; Dynasty</h1><div class="step"><label class="lbl">Load a game</label>${setupSlots()}<div class="btnrow"><button class="btn" data-sact="loadFile">Load a save file</button><button class="btn" data-sact="back">Back</button></div><div class="note">${APP ? 'Your saves are kept on this device.' : cloud ? 'Your saves are kept in this browser and in your Claude account.' : cloudReady ? '' : 'Looking for saves in your Claude account…'}</div></div></div>`;
+    el.innerHTML = `<div class="wrap"><h1>Sword &amp; Succession</h1><div class="step"><label class="lbl">Load a game</label>${setupSlots()}<div class="btnrow"><button class="btn" data-sact="loadFile">Load a save file</button><button class="btn" data-sact="back">Back</button></div><div class="note">${APP ? 'Your saves are kept on this device.' : cloud ? 'Your saves are kept in this browser and in your Claude account.' : cloudReady ? '' : 'Looking for saves in your Claude account…'}</div></div></div>`;
     return true;
   }
   if (st.screen !== 'title') return false;
   el.innerHTML = `<div class="wrap titleWrap">
-    <h1>Crown &amp; Dynasty</h1>
+    <h1>Sword &amp; Succession</h1>
     <p class="lede">The year is 1180. You are thirty, newly crowned, married, with a young child, and ruling a small realm squeezed between the real powers of the age. Your line has until 1340 to make it the greatest realm on earth.</p>
     <div class="titleMenu">
       ${li ? `<button class="btn primary big" data-sact="load" data-arg="${last}"><b>Continue</b><small>${esc(li.realm)} · ${esc(li.ruler)} · ${esc(li.date)}</small></button>` : ''}
@@ -12066,7 +12066,7 @@ function renderSetup() {
   const peoples = st.provs ? startPeoples(st.provs) : [];
   const owner = st.provs ? SITES[st.provs[0]].r : null;
   el.innerHTML = `<div class="wrap">
-    <h1>Crown &amp; Dynasty</h1>
+    <h1>Sword &amp; Succession</h1>
     <p class="lede">The year is 1180. You are thirty, newly crowned, married, with a young child, and ruling a small realm squeezed between the real powers of the age. Your line has until 1340 to make it the greatest realm on earth.</p>
     <div class="facts"><div class="fact"><b>160 years</b>1180 to 1340. Rulers live to 70 at most, and often less: battle, fever and the assassin\'s knife all take kings.</div><div class="fact"><b>Your dynasty</b>Children can be born once you are married. Name your heir, send grown children to govern provinces, and never be without an heir.</div><div class="fact"><b>One victory</b>First place in 1340, held over the final ten years, with an heir ready to carry on.</div></div>
     <div class="btnrow"><button class="btn" data-sact="back">← Back</button><button class="btn" data-sact="guide">Read the player's guide</button></div>
@@ -12112,7 +12112,7 @@ $('#setup').addEventListener('click', e => {
   if (a === 'newGame') { st.screen = 'new'; renderSetup(); $('#setup').scrollTop = 0; return; }
   if (a === 'loadMenu') { st.screen = 'load'; renderSetup(); return; }
   if (a === 'back') { st.screen = 'title'; renderSetup(); $('#setup').scrollTop = 0; return; }
-  if (a === 'loadFile') { importSave(s_ => { if (s_) { S = s_; startPlaying(true); } else { el.textContent = 'That file is not a Crown & Dynasty save.'; setTimeout(() => renderSetup(), 2000); } }); return; }
+  if (a === 'loadFile') { importSave(s_ => { if (s_) { S = s_; startPlaying(true); } else { el.textContent = 'That file is not a Sword & Succession save.'; setTimeout(() => renderSetup(), 2000); } }); return; }
   if (a === 'load') { el.disabled = true; el.textContent = 'Loading…'; loadGame(arg).then(s => { if (s) { S = s; startPlaying(true); } else { el.textContent = 'Could not read this save'; } }); return; }
   if (a === 'level') st.level = arg;
   if (a === 'begin') { newGame({ level: st.level, provs: st.provs, cul: cultureOfStart(st.provs), rel: faithOfStart(st.provs), name: st.name.trim() || 'Aed', sex: st.sex, kingdom: st.kingdom.trim() || 'Kingdom of Breifne', traits: st.traits, color: st.color, autoBattle: false, gentle: !!(st.region && st.region.startsWith('g:')) }); S.flags.rules5 = 1; S.flags.rules6 = 1; S.flags.rules7 = 1; S.speed = 0; queueEvent('intro', {}); queueEvent('firstCouncil', {}); startPlaying(); return; }
