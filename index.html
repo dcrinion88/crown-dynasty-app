@@ -928,7 +928,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v95, 2026-11-29';
+const BUILD_ID = 'v96, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -3057,9 +3057,17 @@ function slotInfo(slot) { const l = localMeta(slot), c = cloudMeta[slot]; if (l 
 function hasSave() { return Object.keys(SLOTS).some(k => slotInfo(k)); }
 function latestSlot() { let best = null, t = -1; for (const k of Object.keys(SLOTS)) { const i = slotInfo(k); if (i && (i.saved || 0) > t) { t = i.saved || 0; best = k; } } return best; }
 // save now; resolves true if at least one copy was written
-async function saveGame(slot = 'auto', opts = {}) {
-  if (!S || !S.realms || !S.realms[S.player]) return false;
-  const json = snapState(); const meta = saveMeta(S);
+// One save of a slot is written at a time. A save asked for while another of the same slot is still being written waits,
+// and a newer one that comes while it waits takes its place: only the latest matters. Without this, saves asked for faster
+// than they can be written (a page that is busy or held back by the phone) each kept a full copy of the game in memory.
+const saveBusy = {}, saveWait = {};
+function saveGame(slot = 'auto', opts = {}) {
+  if (!S || !S.realms || !S.realms[S.player]) return Promise.resolve(false);
+  const job = { json: snapState(), meta: saveMeta(S), opts };
+  if (saveBusy[slot]) { saveWait[slot] = job; return saveBusy[slot]; }
+  return saveBusy[slot] = (async () => { let ok = false, j = job; try { while (j) { ok = await saveWrite(slot, j); j = saveWait[slot]; saveWait[slot] = null; } } finally { saveBusy[slot] = null; saveWait[slot] = null; } return ok; })();
+}
+async function saveWrite(slot, { json, meta, opts }) {
   const packed = await packJson(json);
   let ok = false;
   // the simple store first (it is written at once, even as the page is closing), then the database, which has room for saves of any size
