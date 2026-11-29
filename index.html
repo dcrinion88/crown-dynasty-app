@@ -439,11 +439,14 @@ body.hasPlan #alerts { top: 92px; }
 .goldChip { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--gold); background: var(--ink); border: 1px solid var(--gold-dim); border-radius: 14px; padding: 4px 10px; white-space: nowrap; } .goldChip::before { content: "● "; color: #e8c547; }
 #sheet header .goldChip { margin-right: 4px; }
 .treasuryNote { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; } .treasuryNote b { color: var(--gold); }
-#tapMenu { z-index: 8; width: 240px; background: rgba(20,27,37,.97); border: 1px solid var(--gold-dim); border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.55); display: grid; gap: 4px; }
-#tapMenu .tmHead { font-family: var(--caps); font-size: 11.5px; letter-spacing: .06em; color: var(--gold); padding: 4px 6px 2px; }
-#tapMenu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 8px; min-height: 48px; border-radius: 8px; background: var(--panel2); }
-#tapMenu button i { width: 12px; height: 12px; border-radius: 3px; flex: none; } #tapMenu button i.prov { background: none; border: 2px solid var(--vellum); border-radius: 50%; }
-#tapMenu button span { display: grid; } #tapMenu button small { color: var(--muted); font-size: 12px; }
+#tapMenu { z-index: 8; width: min(310px, calc(100% - 16px)); background: rgba(20,27,37,.98); border: 1px solid var(--gold); border-radius: 14px; padding: 8px; box-shadow: 0 14px 40px rgba(0,0,0,.6); display: grid; gap: 6px; }
+#tapMenu .tmHead { font-family: var(--display); font-size: 19px; color: var(--gold); padding: 2px 6px 0; }
+#tapMenu .tmList { display: grid; gap: 6px; max-height: 52vh; overflow-y: auto; }
+#tapMenu button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; min-height: 62px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+#tapMenu button.mine { border-color: var(--gold-dim); } #tapMenu button.foe { border-color: #8a3a34; } #tapMenu button.go { background: #26334a; border-color: var(--gold-dim); }
+#tapMenu button i { width: 18px; height: 18px; border-radius: 4px; flex: none; border: 1px solid rgba(255,255,255,.25); } #tapMenu button i.prov { background: none; border: 2px solid var(--vellum); border-radius: 50%; } #tapMenu button i.go { border: 0; color: var(--gold); font-style: normal; font-size: 18px; line-height: 18px; text-align: center; }
+#tapMenu button span { display: grid; gap: 1px; min-width: 0; } #tapMenu button em { font-style: normal; font-family: var(--caps); font-size: 11.5px; letter-spacing: .05em; color: var(--muted); } #tapMenu button.foe em { color: #f08a7e; } #tapMenu button.mine em, #tapMenu button.go em { color: var(--gold); }
+#tapMenu button b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #tapMenu button small { color: var(--muted); font-size: 13px; }
 .cmdBoard { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 7px; background: rgba(0,0,0,.15); margin-bottom: 8px; }
 .mom { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-family: var(--caps); font-size: 12px; color: var(--muted); }
 .mbar2 { position: relative; height: 12px; border-radius: 6px; background: #8d3a32; overflow: hidden; } .mbar2 i { display: block; height: 100%; background: var(--gold); transition: width .6s; } .mbar2 em { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.7); }
@@ -894,7 +897,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v90, 2026-11-29';
+const BUILD_ID = 'v91, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -7490,7 +7493,7 @@ function foodHtml() {
 // A tap is a press that travels less than 10px. Small finger wobble no longer cancels it.
 const pointers = new Map(); let dragMoved = false, pinch = null, downAt = 0, downPos = null;
 const TAP_SLOP = 10;
-cv.addEventListener('pointerdown', e => { hideTapMenu(); cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); if (pointers.size === 1) { dragMoved = false; downPos = { x: e.offsetX, y: e.offsetY }; downAt = performance.now(); } if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; dragMoved = true; } });
+cv.addEventListener('pointerdown', e => { tapMenuWasOpen = !$('#tapMenu').hidden; hideTapMenu(); cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY }); if (pointers.size === 1) { dragMoved = false; downPos = { x: e.offsetX, y: e.offsetY }; downAt = performance.now(); } if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k: view.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; dragMoved = true; } });
 cv.addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) return; const prev = pointers.get(e.pointerId); const cur = { x: e.offsetX, y: e.offsetY }; pointers.set(e.pointerId, cur);
   if (pointers.size === 1) {
@@ -7510,40 +7513,62 @@ document.addEventListener('pointerup', () => { pressing = false; lastPress = per
 document.addEventListener('pointercancel', () => { pressing = false; }, true);
 const quiet = () => !pressing && performance.now() - lastPress > 700;
 
+// ---------- a tap on the map ----------
+// A province can hold several things under one fingertip: its town, your army, someone else's. The map does not guess.
+// Where only the town is there it opens at once; where there is more, a bubble lists everything and you choose.
+function tapArmyRow(a) {
+  const r = R(a.o), mine = a.o === S.player, foe = atWar(a.o, S.player), friend = !mine && !foe && treaty(S.player, a.o).ally;
+  const doing = a.must > 0 ? 'mustering' : a.garrison ? 'in the walls' : a.siege ? 'besieging' : a.path && a.path.length ? (a.atSea || a.edgeSea ? 'sailing' : 'on the march') : 'camped';
+  return { col: r ? r.col : '#777', tag: mine ? 'Your army' : foe ? 'Enemy army' : friend ? 'Allied army' : 'Army', cls: mine ? 'mine' : foe ? 'foe' : '', label: mine ? (a.leader ? ME().ruler.name : a.gen ? a.gen.name : 'Your army') : (r ? r.n : 'Unknown'), sub: `${fmtK(armyMen(a))} men · ${doing}` };
+}
+function tapProvRow(p) {
+  const st = S.prov[p], o = st.o, mine = o === S.player;
+  return { prov: true, tag: st.wild ? 'Wild land' : mine ? 'Your province' : 'Province', label: SITES[p].n, sub: st.wild ? 'no one rules here' : mine ? 'govern, build, raise troops' : o && R(o) ? `${R(o).n}${st.ctrl === S.player ? ' · held by your army' : ''}` : 'unclaimed land', fn: () => { clearSel(); sel.prov = p; openSheet('prov', p); } };
+}
+let tapMenuWasOpen = false;
 function tap(x, y) {
   if (!S || S.over) return;
+  // a touch on the map while the bubble is up only puts it away
+  if (tapMenuWasOpen) { tapMenuWasOpen = false; hideTapMenu(); return; }
   hideTapMenu();
   const [wx, wy] = toWorld(x, y); let p = onLandXY(wx, wy) ? nearestSite(wx, wy) : null;
   // some harbour towns have their dot just off the drawn coast: a tap on or beside the dot is still the town
   if (p == null) { const q = nearestSite(wx, wy); if (q >= 0 && !SITES[q].wild && Math.hypot(SITES[q].x - wx, SITES[q].y - wy) * view.k <= 26) p = q; }
-  const onLand = p != null;
-  const mineSelected = sel.army && S.armies[sel.army] && S.armies[sel.army].o === S.player;
-  // A banner is its own target: the flag with a finger's margin round it. Everything else on land (the town's dot, its
-  // name, the open country) is the province. No question is asked: one tap, one answer.
-  const hits = armyHits.filter(([X, Y, id]) => S.armies[id] && Math.abs(X - x) <= 21 && y >= Y - 19 && y <= Y + 11);
-  if (hits.length) {
-    const d = h => Math.hypot(h[0] - x, h[1] - y); const dmin = Math.min(...hits.map(d));
-    const rank = id => S.armies[id].o === S.player ? 0 : atWar(S.armies[id].o, S.player) ? 1 : 2;
-    const near = [...new Set(hits.filter(h => d(h) <= dmin + 6).map(h => h[2]))].sort((a, b) => rank(a) - rank(b));   // flags that overlap count as one spot: yours first
-    const enemy = near.find(id => atWar(S.armies[id].o, S.player));
-    if (mineSelected && enemy && !near.includes(sel.army)) { planHunt(enemy); return; }
-    const cur = near.indexOf(sel.army);
-    if (cur < 0) { selectArmy(near[0]); return; }
-    if (cur + 1 < near.length) { selectArmy(near[cur + 1]); return; }
-    // every flag here has had its turn: the next tap on the same spot opens the town beneath it
-    if (p != null) { clearSel(); sel.prov = p; openSheet('prov', p); return; }
-    selectArmy(near[0]); return;
+  // banners under the finger (a flag with a finger's margin round it), and every army the map shows in this province
+  const shown = new Set(armyHits.map(h => h[2]));
+  const hit = [...new Set(armyHits.filter(([X, Y, id]) => S.armies[id] && Math.abs(X - x) <= 21 && y >= Y - 19 && y <= Y + 11).map(h => h[2]))];
+  if (p == null && !hit.length) { clearSel(); return; }
+  // a banner at sea, or a flag that overhangs the next province, speaks for the province its army stands in
+  if (hit.length && !S.armies[hit[0]].atSea) p = S.armies[hit[0]].loc;
+  const here = new Set(hit); if (p != null) for (const k in S.armies) { const a = S.armies[k]; if (a.loc === p && !(a.path && a.path.length && a.prog > 0 && !hit.includes(a.id)) && (a.o === S.player || shown.has(a.id))) here.add(a.id); }
+  const rank = a => a.o === S.player ? 0 : atWar(a.o, S.player) ? 1 : 2;
+  const armies = [...here].map(id => S.armies[id]).filter(Boolean).sort((a, b) => rank(a) - rank(b) || armyMen(b) - armyMen(a));
+  const cur = sel.army && S.armies[sel.army] && S.armies[sel.army].o === S.player ? S.armies[sel.army] : null;
+  const items = [];
+  if (cur) {
+    // an army of yours is waiting for an order: marching there comes first, then whatever else stands in the province
+    if (p != null && p !== cur.loc) items.push({ go: true, tag: 'Order', label: `${hostileProv(cur, p) ? 'Attack' : 'March to'} ${SITES[p].n}`, sub: 'send the army you have chosen', fn: () => planMove(p) });
+    for (const a of armies) { if (a === cur) continue; const row = tapArmyRow(a); if (atWar(a.o, S.player) && !a.garrison) items.push({ ...row, tag: 'Hunt this army', fn: () => planHunt(a.id) }); else if (a.o === S.player) items.push({ ...row, tag: 'Choose your other army', fn: () => selectArmy(a.id) }); }
+    if (!items.length) { if (p != null) planMove(p); return; }
+    if (items.length === 1 && items[0].go) { planMove(p); return; }
+  } else {
+    for (const a of armies) items.push({ ...tapArmyRow(a), fn: () => selectArmy(a.id) });
+    if (!items.length) { tapProvRow(p).fn(); return; }
+    if (p == null && items.length === 1) { items[0].fn(); return; }
   }
-  if (!onLand) { clearSel(); return; }
-  if (mineSelected) { planMove(p); return; }
-  sel.prov = p; sel.army = null; hideOrder(); openSheet('prov', p);
+  if (p != null) items.push(tapProvRow(p));
+  showTapMenu(x, y, items, p != null ? SITES[p].n : 'At sea');
 }
 let tapMenuItems = [];
-function showTapMenu(x, y, items) {
+function showTapMenu(x, y, items, title) {
   tapMenuItems = items; const m = $('#tapMenu');
-  m.innerHTML = `<div class="tmHead">Which did you mean?</div>${items.map((it, i) => `<button data-act="tapPick" data-arg="${i}">${it.col ? `<i style="background:${it.col}"></i>` : '<i class="prov"></i>'}<span><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></span></button>`).join('')}`;
-  m.hidden = false; const W = $('#mapwrap').clientWidth, H = $('#mapwrap').clientHeight;
-  m.style.left = Math.max(8, Math.min(W - 248, x - 120)) + 'px'; m.style.top = Math.max(50, Math.min(H - m.offsetHeight - 8, y + 18)) + 'px';
+  m.innerHTML = `<div class="tmHead">${esc(title || 'Which did you mean?')}</div><div class="tmList">${items.map((it, i) => `<button class="${it.cls || ''}${it.go ? ' go' : ''}" data-act="tapPick" data-arg="${i}">${it.go ? '<i class="go">➜</i>' : it.prov ? '<i class="prov"></i>' : `<i style="background:${it.col}"></i>`}<span><em>${esc(it.tag || '')}</em><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></span></button>`).join('')}</div>`;
+  m.hidden = false; const W = $('#mapwrap').clientWidth, H = $('#mapwrap').clientHeight; const ob = $('#orderBar'); const floor = (ob && !ob.hidden ? Math.min(H, ob.offsetTop) : H) - 8;
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(W - w - 8, x - w / 2)) + 'px';
+  // below the finger where there is room, otherwise above it, and never under the order bar
+  let top = y + 26; if (top + h > floor) top = y - h - 26; if (top < 50) top = Math.max(50, floor - h);
+  m.style.top = top + 'px';
 }
 function hideTapMenu() { const m = $('#tapMenu'); if (m && !m.hidden) m.hidden = true; }
 function clearSel() { sel.prov = null; sel.army = null; sel.dest = null; sel.destPath = null; sel.hunt = null; hideOrder(); }
@@ -8296,7 +8321,7 @@ const ACT = {
   loadSlot: slot => askConfirm({ title: 'Load this game?', text: 'Anything since your last save will be lost.', ok: 'Load', fn: async () => { const s_ = await loadGame(slot); if (!s_) { toast('That save could not be read.', 'bad'); return; } S = s_; closeSheet(); clearSel(); startPlaying(true); toast('Game loaded.', 'good'); } }),
   exportSave: async () => { const ok = await exportSave(); toast(ok ? 'Save file ready.' : APP ? 'The save file was not sent.' : 'The save file was not downloaded.', ok ? 'good' : 'bad'); },
   importSave: () => importSave(s_ => { if (!s_) { toast('That file is not a Sword & Succession save.', 'bad'); return; } S = s_; closeSheet(); clearSel(); startPlaying(true); toast('Game loaded from the file.', 'good'); }),
-  tapPick: i => { const it = tapMenuItems[+i]; hideTapMenu(); if (it) it.fn(); },
+  tapPick: i => { const it = tapMenuItems[+i]; hideTapMenu(); tapMenuWasOpen = false; if (it) { try { it.fn(); } catch (e) { errCaught('tap choice', e); } } },
   toggleAuto: () => { S.opt.autoBattle = !S.opt.autoBattle; renderSheet(); },
   levelCycle: () => { const ks = Object.keys(LEVELS); S.opt.level = ks[(ks.indexOf(levelKey()) + 1) % ks.length]; toast(`${LEVELS[S.opt.level].n}: ${LEVELS[S.opt.level].d}.`, 'info'); renderSheet(); },
   guide: ch => openGuide(ch || null),
@@ -11858,7 +11883,7 @@ const TIPS = {
   menu: ['Save and settings', 'The game autosaves, but use the slots before big gambles. The player\'s guide is here whenever you need it.', 'start'],
   provMine: ['Governing a province', 'Up to three works can be under way here at once. Farms feed, markets enrich, roads speed armies and lighten administration, and walls make sieges long. Develop the land to raise its value. Buildings are split into City, Countryside and Military tabs, and great works take years.', 'build'],
   provForeign: ['Another realm\'s land', 'You can learn about the realm, or attack this province. To march here you must be at war with its owner, allied with them, or have military access. Otherwise you must go by sea.', 'war'],
-  armySel: ['Marching orders', 'Tap a banner to choose an army; tap the town or the land around it for the province. A second tap on the same banner moves to the next army there, and then to the town. With an army chosen, tap a province to plan a route. The bar shows the army\'s experience, its general\'s traits and its supply road. Split… chooses which troops form a new army; New general picks a new commander.', 'veterans'],
+  armySel: ['Marching orders', 'Tap a province. Where an army stands, a bubble lists everything there (your army, another realm\'s, the town) and you choose; a town by itself opens at once. With an army chosen, tap a province to plan a route; if an enemy army or another of yours is there, the bubble offers that too. The bar shows the army\'s experience, its general\'s traits and its supply road. Split… chooses which troops form a new army; New general picks a new commander.', 'veterans'],
   war: ['You are at war', 'Win battles and occupy their provinces to raise the war score, shown in Diplomacy. Then offer peace terms. Take their castles: armies standing in enemy land lay siege.', 'war'],
   siege: ['The siege begins', 'Tap Command the siege to open the siege view. Bring the defenders\' morale down: starve them, batter the walls with engines, frighten them or promise mercy. Below 50 a gatekeeper can be bribed, below 40 they will talk terms, and at 0 they surrender. Keep your supply road open.', 'siege'],
   cityView: ['Your city', 'Tap a building to see what it does, upgrade it (up to three levels) or put it to use: fairs, feasts, tournaments, disputations. Empty lots show what could still be built. Keep the city guard up to strength as the city grows.', 'city'],
