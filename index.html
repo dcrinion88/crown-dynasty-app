@@ -928,7 +928,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v97, 2026-11-29';
+const BUILD_ID = 'v98, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -1210,9 +1210,9 @@ function treaty(a, b) { const r = S.realms[a]; if (!r) return {}; return r.tr[b]
 function setTreaty(a, b, k, v) { treaty(a, b)[k] = v; treaty(b, a)[k] = v; }
 // a price that keeps its meaning as a realm grows: so many months of the player's income, never below a floor
 // gold for a task done, weighed by how hard it was: months of the realm's income, with a floor so a small realm still gets something worth having
-const REWARD_TIERS = { s: { m: 1, min: 30 }, m: { m: 2, min: 60 }, h: { m: 4, min: 120 }, g: { m: 6, min: 200 } };
+const REWARD_TIERS = { s: { m: 1, min: 30 }, m: { m: 1.5, min: 60 }, h: { m: 3, min: 120 }, g: { m: 4, min: 200 } };
 function rewardGold(t) { const T = REWARD_TIERS[t]; return T ? price(T.m, T.min) : 0; }
-function rewardGoldTxt(t) { const T = REWARD_TIERS[t]; if (!T) return ''; const g = rewardGold(t); return g > T.min ? `${fmt(g)} gold (${T.m} month${T.m > 1 ? 's' : ''} of income)` : `${fmt(g)} gold`; }   // at the floor the months would mislead
+function rewardGoldTxt(t) { const T = REWARD_TIERS[t]; if (!T) return ''; const g = rewardGold(t); return g > T.min ? `${fmt(g)} gold (${T.m === 1.5 ? 'six weeks' : T.m + ' month' + (T.m > 1 ? 's' : '')} of income)` : `${fmt(g)} gold`; }   // at the floor the months would mislead
 // pays the gold and returns the line that says what was given: "56 gold, prestige +12"
 function payReward(t, rest) { const g = rewardGold(t); if (g > 0 && ME()) ME().gold += g; return rewardJoin(g > 0 ? `${fmt(g)} gold` : '', rest); }
 function rewardJoin(gold, rest) { rest = String(rest || '').replace(/\.$/, ''); if (!gold) return rest; return rest ? `${gold}, ${rest.charAt(0).toLowerCase()}${rest.slice(1)}` : gold; }
@@ -4629,7 +4629,7 @@ const EVENTS = {
   crusadeVow: {
     title: 'Your Crusade Vow', scene: 'banner',
     html: () => crusadeBriefHtml(),
-    text: () => { const c = S.crusade; const foe = R(c.foe).n; return `You have sworn before God to fight for the Holy Land. ${R(S.player).n} is now at war with ${foe}${crusadeWar() && crusadeWar().a.concat(crusadeWar().d).some(x => CRUSADE_STATES.includes(x)) ? ', beside the crusader states of the East' : ''}.\n\n${(c.kings || []).length ? `You will not go alone: ${c.kings.map(x => x === 'ANG' ? 'Richard the Lionheart' : x === 'FRA' ? 'Philip Augustus of France' : 'the Emperor\'s host').join(', ').replace(/, ([^,]*)$/, ' and $1')} ${c.kings.length > 1 ? 'are' : 'is'} already gathering at Acre with about ${fmt(c.kings.length * 5300)} men, and will fight beside you until they sail home.` : c.n === 4 ? 'You will be nearly alone. Venice has turned the great crusader host aside to Zara and Constantinople, and no king is marching east. Only the crusader lords of Jerusalem, Tripoli and Antioch, with a few thousand men between them, will stand with you against the Sultan.' : 'No king of the West marches with you: only the crusader lords of the East will stand at your side.'}\n\nTo keep your vow, land an army of at least ${fmt(c.need)} men in the Holy Land by ${shortDate(c.due)}: Acre, Beirut, Tripoli or Antioch (the crusader lords will let you land), or any land of ${foe}. Your fleet must carry it: the voyage from the west takes two or three months.\n\nLanding keeps your vow. Then you have a year to win glory: beat the Sultan in a decisive battle, take one of his cities, and hold the Holy Land for six months. Every ${foe} city you take yields plunder, and Jerusalem itself would make your name immortal. Turn back before you arrive, or let the time run out, and you break your vow.\n\nThe war is fought only in the Holy Land, Egypt and the coasts around them: the Sultan will not carry it to your homeland. There is no peace table; the war ends when the crusade does, and you keep the cities you hold then.`; },
+    text: () => { const c = S.crusade; const foe = R(c.foe).n; return `You have sworn before God to fight for the Holy Land.${typeof crusadeFleetNote === 'function' && crusadeFleetNote() ? '\n\n' + crusadeFleetNote().trim() + '\n\n' : ''}` + ` ${R(S.player).n} is now at war with ${foe}${crusadeWar() && crusadeWar().a.concat(crusadeWar().d).some(x => CRUSADE_STATES.includes(x)) ? ', beside the crusader states of the East' : ''}.\n\n${(c.kings || []).length ? `You will not go alone: ${c.kings.map(x => x === 'ANG' ? 'Richard the Lionheart' : x === 'FRA' ? 'Philip Augustus of France' : 'the Emperor\'s host').join(', ').replace(/, ([^,]*)$/, ' and $1')} ${c.kings.length > 1 ? 'are' : 'is'} already gathering at Acre with about ${fmt(c.kings.length * 5300)} men, and will fight beside you until they sail home.` : c.n === 4 ? 'You will be nearly alone. Venice has turned the great crusader host aside to Zara and Constantinople, and no king is marching east. Only the crusader lords of Jerusalem, Tripoli and Antioch, with a few thousand men between them, will stand with you against the Sultan.' : 'No king of the West marches with you: only the crusader lords of the East will stand at your side.'}\n\nTo keep your vow, land an army of at least ${fmt(c.need)} men in the Holy Land by ${shortDate(c.due)}: Acre, Beirut, Tripoli or Antioch (the crusader lords will let you land), or any land of ${foe}. Your fleet must carry it: the voyage from the west takes two or three months.\n\nLanding keeps your vow. Then you have a year to win glory: beat the Sultan in a decisive battle, take one of his cities, and hold the Holy Land for six months. Every ${foe} city you take yields plunder, and Jerusalem itself would make your name immortal. Turn back before you arrive, or let the time run out, and you break your vow.\n\nThe war is fought only in the Holy Land, Egypt and the coasts around them: the Sultan will not carry it to your homeland. There is no peace table; the war ends when the crusade does, and you keep the cities you hold then.`; },
     choices: () => [['So be it', 'Tap your army, then a port in the Holy Land', () => { }]],
   },
   crusadeArrive: {
@@ -4923,6 +4923,11 @@ function crusadeFoe() {
   const j = PID('Jerusalem'); const o = j != null ? S.prov[j].o : null; return o && R(o) && R(o).alive && R(o).rel !== 'catholic' ? o : null;
 }
 function crusadeWar() { const c = S.crusade; return c ? S.wars.find(w => w.id === c.war) || null : null; }
+// a great king is asked for 3,000 men; a small one for what a realm of his size can send (never fewer than 1,000)
+function crusadeNeed() { return clamp(Math.round((600 + myProvs().length * 300) / 100) * 100, 1000, CRUSADE_NEED); }
+// what the voyage takes: said when the vow is made, because the ships are the slow part
+function crusadeFleetNote() { const c = S.crusade; if (!c || c.done || c.over) return ''; const have = fleetCap(S.player), more = Math.ceil(Math.max(0, c.need - have) / 500); if (!more) return ''; const ports = myProvs().filter(p => SITES[p].coast).length;
+  return ` Your fleet can carry ${fmt(have)}: you need ${more} more squadron${more > 1 ? 's' : ''}${ports ? ` (each port builds one at a time, four months each: about ${Math.ceil(more / ports) * 4} months with your ${ports} port${ports > 1 ? 's' : ''})` : ', and you hold no port to build them in'}. Begin now (Armies → Fleet).`; }
 function crusadeActive() { const c = S.crusade; return !!(c && !c.over); }
 // called when the player takes the cross (or, for older saves, when the vow is found)
 function takeCross(n, since = S.day) {
@@ -4934,9 +4939,9 @@ function takeCross(n, since = S.day) {
   // the Third Crusade: the kings already in the East fight in the same war
   const kings = n === 3 ? ['ANG', 'FRA', 'HRE'].filter(x => R(x) && R(x).alive && x !== S.player && atWar(x, foe) && !atWar(x, S.player) && !sideOf(w, x)) : [];
   for (const x of kings) joinWar(x, w, sideOf(w, S.player));
-  S.crusade = { n, kings, start: since, due: since + CRUSADE_DAYS, foe, need: CRUSADE_NEED, war: w.id, done: false, over: null, warn: 0, plunder: 0, taken: [] };
+  S.crusade = { n, kings, start: since, due: since + CRUSADE_DAYS, foe, need: crusadeNeed(), war: w.id, done: false, over: null, warn: 0, plunder: 0, taken: [] };
   S.flags.crusader = since; S.flags.crusadeV2 = 1;
-  log(`You take the cross. ${R(S.player).n} is at war with ${R(foe).n}: land ${fmt(CRUSADE_NEED)} men in the Holy Land by ${shortDate(S.crusade.due)}.`, 'big');
+  log(`You take the cross. ${R(S.player).n} is at war with ${R(foe).n}: land ${fmt(S.crusade.need)} men in the Holy Land by ${shortDate(S.crusade.due)}.${crusadeFleetNote()}`, 'big');
   queueEvent('crusadeVow', {});
 }
 function crusadeDaysLeft() { const c = S.crusade; return c ? Math.max(0, c.due - S.day) : 0; }
@@ -8093,9 +8098,11 @@ function warOdds(id) {
   const me = ME(); const r = R(id);
   const theirAllies = Object.keys(r.tr).filter(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== S.player);
   const myAllies = Object.keys(me.tr).filter(o => me.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== id && !theirAllies.includes(o));
-  const theirS = realmStrength(id) + sum(theirAllies, o => realmStrength(o) * (0.12 + 0.18 * clamp((rel(o, id) + 100) / 200, 0, 1))), myS = realmStrength(S.player);
+  const allyW = o => treaty(o, S.player).ally ? 0 : (0.12 + 0.18 * clamp((rel(o, id) + 100) / 200, 0, 1)) * (R(o).cap != null && me.cap != null && kmBetween(R(o).cap, me.cap) > 1500 && !neighbours(S.player).includes(o) ? 0.35 : 1);   // a friend of both stays out; a far-off friend sends little
+  const theirS = realmStrength(id) + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
   const ratio = myS / Math.max(1, theirS);
   const v = ratio >= 1.6 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger.'] : ratio >= 1.1 ? ['The odds favour you', 'var(--good)', 'You are stronger, but not by much: a lost battle could turn it.'] : ratio >= 0.85 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.55 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
+  if (ratio < 0.85 && myS / Math.max(1, realmStrength(id)) >= 1.1) v[2] = `Alone they are no match for you. The danger is their friends (${theirAllies.filter(o => allyW(o) > 0).map(o => R(o).n).join(', ')}): if they march, expect the worst; if they stay at home, the war is yours.`;
   // men, and how many of them stand within reach of the other side's lands
   const FRONT = 600; const myLand = myProvs(), theirLand = provsOf(id);
   const near = (a, land) => land.some(p => kmBetween(a.loc, p) < FRONT);
@@ -9081,8 +9088,11 @@ EVENTS.crisis = {
 // ---------- a named rival ----------
 function rivalPick() {
   const me = ME(); const myS = realmStrength(S.player) + realmDev(S.player) * 5;
-  const L = Object.values(S.realms).filter(r => r.alive && !r.player && !r.rebel && !r.vassal && !r.kin && r.kind !== 'R' && r.id !== 'PAP' && provsOf(r.id).length >= 3 && r.cap != null && me.cap != null && kmBetween(r.cap, me.cap) < 1600 && !treaty(S.player, r.id).ally);
-  return L.map(r => ({ id: r.id, d: Math.abs(Math.log((realmStrength(r.id) + realmDev(r.id) * 5 + 1) / (myS + 1))) + kmBetween(r.cap, me.cap) / 4000 })).sort((a, b) => a.d - b.d)[0]?.id || null;
+  const nb = new Set(neighbours(S.player)); const near = r => Math.min(...provsOf(r.id).map(p => kmBetween(p, me.cap)));   // how close their nearest land lies
+  const ok = (r, km) => r.alive && !r.player && !r.rebel && !r.vassal && !r.kin && r.kind !== 'R' && r.id !== 'PAP' && provsOf(r.id).length >= (nb.has(r.id) ? 2 : 3) && r.cap != null && me.cap != null && (nb.has(r.id) || near(r) < km) && !treaty(S.player, r.id).ally;
+  let L = Object.values(S.realms).filter(r => ok(r, 900)); if (!L.length) L = Object.values(S.realms).filter(r => ok(r, 1600));
+  // a rival is someone you can reach and who can reach you: a neighbour counts for much, distance against
+  return L.map(r => ({ id: r.id, d: Math.abs(Math.log((realmStrength(r.id) + realmDev(r.id) * 5 + 1) / (myS + 1))) + near(r) / 900 - (nb.has(r.id) ? 0.8 : 0) })).sort((a, b) => a.d - b.d)[0]?.id || null;
 }
 function rivalMonthly() {
   const me = ME(); const y = yearOf(S.day);
@@ -9109,7 +9119,7 @@ function leagueHtml() {
 function rivalHtml() {
   const rv = S.rival; if (!rv || !R(rv.id)) return '';
   const r = R(rv.id); const theirs = (S.rank || []).findIndex(x => x.id === rv.id) + 1;
-  return `<div class="sec"><h3>Your rival</h3><div class="card" data-act="realmView" data-arg="${rv.id}" style="cursor:pointer"><div class="t"><b><i class="sw" style="background:${r.col}"></i>${esc(r.n)}</b><small>rival since ${yearOf(rv.since)}</small></div><div class="note">${esc(r.ruler.name)} measures every deed against yours. They rank ${ordinal(theirs || 99)}, you rank ${ordinal(reignRank())}. Their army is ${realmStrength(rv.id) > realmStrength(S.player) * 1.2 ? 'stronger than' : realmStrength(rv.id) < realmStrength(S.player) * 0.8 ? 'weaker than' : 'about equal to'} yours. Provinces taken from them: ${rv.taken} of 3. Take three of their provinces, or destroy them, to win the rivalry (${esc(rewardJoin(rewardGoldTxt('h'), 'prestige +40'))}). Expect them to court your allies, stir up your border provinces and insult you.</div></div></div>`;
+  return `<div class="sec"><h3>Your rival</h3><div class="card" data-act="realmView" data-arg="${rv.id}" style="cursor:pointer"><div class="t"><b><i class="sw" style="background:${r.col}"></i>${esc(r.n)}</b><small>rival since ${yearOf(rv.since)}</small></div><div class="note">${esc(r.ruler.name)} of ${esc(r.n.replace(/^(Kingdom|Principality|Duchy|County|Republic|Sultanate|Emirate|Empire) of (the )?/, ''))} measures every deed against yours. They rank ${ordinal(theirs || 99)}, you rank ${ordinal(reignRank())}. Their army is ${realmStrength(rv.id) > realmStrength(S.player) * 1.2 ? 'stronger than' : realmStrength(rv.id) < realmStrength(S.player) * 0.8 ? 'weaker than' : 'about equal to'} yours. Provinces taken from them: ${rv.taken} of 3. Take three of their provinces, or destroy them, to win the rivalry (${esc(rewardJoin(rewardGoldTxt('h'), 'prestige +40'))}). Expect them to court your allies, stir up your border provinces and insult you.</div></div></div>`;
 }
 Object.assign(EVENTS, {
   rivalNamed: { title: d => `A Rival: ${R(d.id) ? R(d.id).n : ''}`, scene: 'court', text: d => `${R(d.id).n} is close to you in strength and ambition, and its ruler, ${R(d.id).ruler.name}, has begun to treat you as the one to beat. Expect them to court your allies, stir up trouble in your border provinces and insult your envoys, and to strike if you look weak.\n\nTake three of their provinces, or destroy them, to win the rivalry. Diplomacy shows where the rivalry stands.`, choices: () => [['So be it', '', () => { }]] },
