@@ -316,6 +316,7 @@ button.lnk { background: none; border: none; padding: 2px 0; color: var(--gold);
   .row1 { max-width: 920px; }
 }
 
+.titleSound { margin-top: 14px; max-width: 420px; }
 #tipCard { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--top-h, 104px) + 6px); width: min(440px, calc(100% - 24px)); z-index: 45; background: #1d2633; border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.55); display: grid; gap: 8px; }
 /* with a sheet open the tip sits at the bottom, clear of the sheet's title and its row of tabs */
 body:has(#sheet:not([hidden])) #tipCard, body:has(#siegeView:not([hidden])) #tipCard, body:has(#cityView:not([hidden])) #tipCard { top: auto; bottom: calc(var(--nav-h, 60px) + 10px); }
@@ -893,7 +894,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v89, 2026-11-28';
+const BUILD_ID = 'v90, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -1410,6 +1411,7 @@ function logGroup(t, k) { for (const [re, g] of LOG_MINOR) if (re.test(t)) retur
 function logMajor(l) { return !l.m && (l.sc === 'me' || l.k === 'big' || l.k === 'news'); }
 function log(t, k = 'info', p = null, sc = null) {
   if (!sc) sc = ['good', 'bad', 'big'].includes(k) || /\b(you|your)\b/i.test(t) || (S.realms.PLY && t.includes(S.realms.PLY.n)) ? 'me' : 'world';
+  try { if (typeof sndLog === 'function') sndLog(t, k, sc); } catch (e) { }
   const g = k === 'big' ? null : logGroup(t, k);
   if (g) { // the same kind of routine news within a month: one line, with a count
     for (let i = 0; i < S.log.length && i < 60; i++) { const e = S.log[i]; if (S.day - e.d > 30) break; if (e.g === g && e.sc === sc) { e.n = (e.n || 1) + 1; e.t = t; e.k = k; e.p = p; e.d2 = S.day; return; } }
@@ -7705,7 +7707,7 @@ function pumpAlerts() {
 function dismissAlert(id) { const el = $('#alerts').querySelector(`[data-id="${id}"]`); if (el) el.remove(); delete shownAlerts[id]; }
 
 // ---------- toasts (direct feedback on your own actions) ----------
-function toast(t, k = 'info') { if (!t) return; const box = $('#toasts'); const el = document.createElement('div'); el.className = 'toast ' + k; el.textContent = t; box.prepend(el); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => el.remove(), 4200); }
+function toast(t, k = 'info') { if (!t) return; try { sndToast(String(t), k); } catch (e) { } const box = $('#toasts'); const el = document.createElement('div'); el.className = 'toast ' + k; el.textContent = t; box.prepend(el); while (box.children.length > 2) box.lastChild.remove(); setTimeout(() => el.remove(), 4200); }
 
 // ---------- live news feed ----------
 let feedMode = 'open'; try { feedMode = localStorage.getItem('crownFeedMode') || 'open'; } catch (e) { }
@@ -8079,6 +8081,7 @@ function slotCard(slot, mode) {
 function sheetGame() {
   let h = `<div class="sec"><h3>Save game</h3><div class="note">Your game saves itself every season (the autosave). Save to a slot to keep a game you can return to. ${cloud ? 'Saves are also kept in your Claude account, so they survive if the app clears its storage.' : (APP ? 'Saves are kept on this device. Send yourself a save file now and then to be safe: it is the only copy.' : 'Saves live in this browser. Download a save file now and then to be safe.')}</div>${['1', '2', '3'].map(s => slotCard(s, 'save')).join('')}</div>`;
   h += `<div class="sec"><h3>Load game</h3>${['auto', '1', '2', '3'].map(s => slotCard(s, 'load')).join('')}<div class="btnrow"><button class="btn" data-act="exportSave">${APP ? 'Share a save file' : 'Download a save file'}</button><button class="btn" data-act="importSave">Load a save file</button></div></div>`;
+  h += `<div class="sec"><h3>Sound</h3>${sndMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
   h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a decision: play on at Normal · change' : 'After a decision: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
   { const n = errList().length; h += `<div class="sec"><h3>Report a problem</h3><div class="note">${n ? `<span class="warnNote">${n} problem${n === 1 ? ' has' : 's have'} been recorded on this device.</span> ` : ''}If the game misbehaves, it keeps a record you can copy and send. Build ${esc(BUILD_ID)}.</div><div class="btnrow"><button class="btn" data-act="tab" data-arg="problems">${n ? 'Open the report' : 'Open the problem report'}</button></div></div>`; }
   h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. Once you make a decision (build, march, declare war, answer an event), the game plays on at Normal speed by itself; you can turn this off above. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
@@ -9171,6 +9174,7 @@ function showEvent(item, direct) {
   const txt = typeof def.text === 'function' ? def.text(item.data) : def.text;
   showModal(`<canvas class="scene" width="1120" height="490" aria-hidden="true"></canvas><div class="inner"><h2>${esc(typeof def.title === 'function' ? def.title(item.data) : def.title)}</h2><div class="txt">${esc(txt)}</div>${def.html ? def.html(item.data) : ''}${ch.some(c => /gold/i.test(c[1] || '')) ? `<div class="treasuryNote">Your treasury: <b>${fmt(Math.floor(ME().gold))} gold</b></div>` : ''}<div class="choices">${ch.map((c, i) => `<button class="choice" data-evchoice="${i}"><b>${esc(c[0])}</b>${c[1] ? `<small>${esc(c[1])}</small>` : ''}</button>`).join('')}${item.letter ? `<button class="choice later" data-evlater="1"><b>Keep it for later</b><small>${(() => { const L = (S.inbox || []).find(x => x.id === item.letter); return L ? `Answer within ${Math.max(1, L.until - S.day)} day${Math.max(1, L.until - S.day) === 1 ? '' : 's'}, or it settles itself` : ''; })()}</small></button>` : ''}</div></div>`);
   paintScene($('#modal canvas.scene'), typeof def.scene === 'function' ? def.scene(item.data) : def.scene, ME().col);
+  snd('open');
   const lb = $('#modal [data-evlater]'); if (lb) lb.addEventListener('click', () => { closeModal(); currentEvent = null; if (sheetTab) renderSheet(); });
   $('#modal').querySelectorAll('[data-evchoice]').forEach(b => b.addEventListener('click', () => { const fn = ch[+b.dataset.evchoice][2]; if (item.letter) answeredLetter(item.letter); try { fn(); } catch (e) { errCaught('event choice' + (item && item.key ? ' ' + item.key : ''), e); } try { for (const p of myProvs()) S.prov[p].unrest = clamp(S.prov[p].unrest || 0, 0, 100); } catch (e) { } closeModal(); currentEvent = null; staticDirty = true; if (sheetTab) renderSheet(); updateTop(); }));
   return true;
@@ -9532,7 +9536,7 @@ function openTactic(pb) {
   const T = tacSetup(bt, ps); T.phase = 'deploy'; T.speed = 1;
   S.battle = { bt, ps, tac: true };
   TV = { T, bt, ps, sel: null, selSet: [], undo: [], drag: null, raf: 0, last: 0, acc: 0, terr: null, res: null, panelKey: '' };
-  const el = $('#tactic'); el.hidden = false; document.body.classList.add('inTactic');
+  const el = $('#tactic'); el.hidden = false; document.body.classList.add('inTactic'); snd('battle');
   if (typeof tip === 'function') setTimeout(() => tip('tactic'), 300);
   tvResize(); tvApplyPlan(bt.defender === ps ? (tvHillSpot() ? 'hill' : 'line') : tvSidePow(ps) >= tvSidePow(T.os) ? 'attack' : 'line'); TV.undo = []; tvOddsStart(); tvPanel(true); cancelAnimationFrame(TV.raf); TV.raf = requestAnimationFrame(tvLoop);
   return true;
@@ -10213,7 +10217,7 @@ ACT.tvRetreat = () => { if (!TV) return; askConfirm({ title: 'Sound the retreat?
 ACT.tvClose = () => closeTactic();
 ACT.tvMore = () => { if (!TV) return; TV.more = true; tvPanel(true); };
 // a new round: fresh command points, and the undo book is closed
-ACT.tvRound = () => { if (!TV) return; const T = TV.T; TV.round = (TV.round || 0) + 1; const lostOf = sd => sum(T.blocks.filter(b => b.sd === sd), b => b.lost);
+ACT.tvRound = () => { if (!TV) return; snd('clash'); const T = TV.T; TV.round = (TV.round || 0) + 1; const lostOf = sd => sum(T.blocks.filter(b => b.sd === sd), b => b.lost);
   TV.roundStart = { t: T.t, lost: { A: lostOf('A'), B: lostOf('B') }, logN: T.log.length }; TV.roundEnd = T.t + 20; TV.userCam = 0; TV.planning = false; TV.skip = false; TV.undo = []; TV.stOpen = false;
   tacAIThink(T, T.os); tvPanel(true); };
 ACT.tvSkip = () => { if (!TV) return; TV.skip = true; };
@@ -11962,6 +11966,249 @@ function appStart() {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || appUpdated) return; appUpdated = true; if (typeof booted !== 'undefined' && booted) { if (typeof toast === 'function') toast('A new version of the game is ready. It loads the next time you open it.', 'info'); } else location.reload(); });
 }
 
+// ---------- sound: effects and music made by the game itself (Web Audio). No audio files, so nothing to download or license. ----------
+// Everything is built on a "graph" (context, buses, reverb) so the same code plays live and renders offline for the tests.
+const SND = { g: null, last: {}, lastLog: 0, set: { sfx: 2, music: 2 }, tried: false };
+const SND_LEVELS = [0, 0.3, 0.6, 1];
+const SND_NAMES = ['Off', 'Low', 'Medium', 'High'];
+try { const s = JSON.parse(localStorage.getItem('crownSound') || 'null'); if (s) SND.set = { sfx: clamp(s.sfx | 0, 0, 3), music: clamp(s.music | 0, 0, 3) }; } catch (e) { }
+function sndSave() { try { localStorage.setItem('crownSound', JSON.stringify(SND.set)); } catch (e) { } }
+
+// a small random source of its own: the game's dice must never be rolled for a sound
+let sndSeed = 987654321;
+function srnd() { sndSeed = (sndSeed * 1664525 + 1013904223) >>> 0; return sndSeed / 4294967296; }
+function spick(a) { return a[Math.floor(srnd() * a.length) % a.length]; }
+
+function sndGraph(ctx) {
+  const g = { ctx };
+  g.master = ctx.createDynamicsCompressor(); g.master.threshold.value = -14; g.master.knee.value = 10; g.master.ratio.value = 5; g.master.attack.value = 0.004; g.master.release.value = 0.25;
+  g.trim = ctx.createGain(); g.trim.gain.value = 0.9; g.master.connect(g.trim); g.trim.connect(ctx.destination);
+  g.sfx = ctx.createGain(); g.mus = ctx.createGain(); g.sfx.connect(g.master); g.mus.connect(g.master);
+  // a hall: noise that dies away, darker towards the end
+  const len = Math.floor(ctx.sampleRate * 2.1); const ir = ctx.createBuffer(2, len, ctx.sampleRate); let s = 20251129;
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { s = (s * 1664525 + 1013904223) >>> 0; const n = s / 2147483648 - 1; const k = i / len; lp += (n - lp) * (0.55 - 0.4 * k); d[i] = lp * Math.pow(1 - k, 2.6) * (i < 400 ? i / 400 : 1); } }
+  g.rev = ctx.createConvolver(); g.rev.buffer = ir; g.revOut = ctx.createGain(); g.revOut.gain.value = 0.55; g.rev.connect(g.revOut); g.revOut.connect(g.master);
+  g.sfxSend = ctx.createGain(); g.sfxSend.gain.value = 1; g.sfxSend.connect(g.rev);
+  g.musSend = ctx.createGain(); g.musSend.gain.value = 1; g.musSend.connect(g.rev);
+  const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; nd[i] = s / 2147483648 - 1; }
+  g.noise = nb;
+  return g;
+}
+function sndApply() { const g = SND.g; if (!g) return; const t = g.ctx.currentTime; g.sfx.gain.setTargetAtTime(SND_LEVELS[SND.set.sfx] * 0.9, t, 0.05); g.mus.gain.setTargetAtTime(SND_LEVELS[SND.set.music] * 0.75, t, 0.3); g.sfxSend.gain.setTargetAtTime(SND.set.sfx ? 1 : 0, t, 0.05); g.musSend.gain.setTargetAtTime(SND.set.music ? 1 : 0, t, 0.3); }
+
+// ---- voices ----
+// o: { f, f2 (glide to), type, t, a (attack), d (decay), hold, vol, lp, lp2, q, send, bus ('sfx'|'mus'), det, vib }
+function sndTone(g, o) {
+  const c = g.ctx, t = o.t, a = o.a ?? 0.004, hold = o.hold || 0, d = o.d ?? 0.2, end = t + a + hold + d;
+  const osc = c.createOscillator(); osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(o.f, t); if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t + (o.gl ?? a + hold + d)); if (o.det) osc.detune.value = o.det;
+  if (o.vib) { const l = c.createOscillator(); l.frequency.value = o.vibHz || 5.2; const lg = c.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(o.f * o.vib, t + Math.min(0.5, a + hold)); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(end + 0.05); }
+  const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(o.vol, t + a); if (hold) env.gain.setValueAtTime(o.vol, t + a + hold); env.gain.exponentialRampToValueAtTime(0.0001, end);
+  let node = osc;
+  if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = o.q || 0.7; f.frequency.setValueAtTime(o.lp, t); if (o.lp2) f.frequency.exponentialRampToValueAtTime(o.lp2, t + (o.lpT ?? a + hold + d * 0.6)); node.connect(f); node = f; }
+  node.connect(env); const bus = o.bus === 'mus' ? g.mus : g.sfx; env.connect(bus);
+  if (o.send) { const sg = c.createGain(); sg.gain.value = o.send; env.connect(sg); sg.connect(o.bus === 'mus' ? g.musSend : g.sfxSend); }
+  osc.start(t); osc.stop(end + 0.05);
+}
+// o: { t, a, d, vol, type ('bandpass'|'lowpass'|'highpass'), f, f2, q, send, bus }
+function sndNoise(g, o) {
+  const c = g.ctx, t = o.t, a = o.a ?? 0.002, d = o.d ?? 0.1, end = t + a + d;
+  const src = c.createBufferSource(); src.buffer = g.noise; src.loop = true;
+  const f = c.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1000, t); if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, end); f.Q.value = o.q || 1;
+  const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(o.vol, t + a); env.gain.exponentialRampToValueAtTime(0.0001, end);
+  src.connect(f); f.connect(env); const bus = o.bus === 'mus' ? g.mus : g.sfx; env.connect(bus);
+  if (o.send) { const sg = c.createGain(); sg.gain.value = o.send; env.connect(sg); sg.connect(o.bus === 'mus' ? g.musSend : g.sfxSend); }
+  src.start(t, srnd() * 0.8); src.stop(end + 0.05);
+}
+// a plucked string (harp or lute): bright at the stroke, mellow as it rings
+function sndPluck(g, t, f, vol, dur = 1.6, bus = 'mus', send = 0.35) {
+  sndTone(g, { t, f, type: 'triangle', a: 0.004, d: dur, vol, lp: Math.min(9000, f * 7), lp2: Math.max(300, f * 1.6), lpT: 0.3, bus, send });
+  sndTone(g, { t, f, type: 'sawtooth', det: 5, a: 0.003, d: dur * 0.55, vol: vol * 0.3, lp: Math.min(8000, f * 5), lp2: Math.max(250, f * 1.2), lpT: 0.18, bus, send: send * 0.6 });
+}
+// a wooden flute: a soft start, a little breath, a slow vibrato
+function sndFlute(g, t, f, vol, dur, bus = 'mus') {
+  sndTone(g, { t, f, type: 'sine', a: 0.08, hold: Math.max(0.05, dur - 0.2), d: 0.22, vol, vib: 0.004, bus, send: 0.45 });
+  sndTone(g, { t, f: f * 2, type: 'sine', a: 0.1, hold: Math.max(0.05, dur - 0.25), d: 0.2, vol: vol * 0.16, bus, send: 0.3 });
+  sndNoise(g, { t, a: 0.05, d: Math.max(0.1, dur * 0.7), vol: vol * 0.07, f: f * 2, q: 1.2, bus, send: 0.3 });
+}
+function sndDrum(g, t, vol, pitch = 120, bus = 'sfx') {
+  sndTone(g, { t, f: pitch * 1.5, f2: pitch * 0.75, type: 'sine', a: 0.003, d: 0.22, vol, bus, send: 0.2 });
+  sndTone(g, { t, f: pitch * 3, f2: pitch * 1.6, type: 'triangle', a: 0.002, d: 0.09, vol: vol * 0.25, bus });
+  sndNoise(g, { t, d: 0.1, vol: vol * 0.35, type: 'lowpass', f: 900, q: 0.7, bus, send: 0.15 });
+}
+// a bell: a stack of partials that are not quite in tune with each other, the high ones dying first
+const BELL_P = [[0.5, 0.3], [1, 1], [1.183, 0.55], [1.506, 0.45], [2, 0.6], [2.514, 0.28], [2.662, 0.22], [3.011, 0.18], [4.166, 0.12]];
+function sndBell(g, t, f, vol, dur = 3, bus = 'sfx') {
+  BELL_P.forEach(([r, am], i) => sndTone(g, { t, f: f * r, type: 'sine', a: 0.003, d: dur / (1 + i * 0.55), vol: vol * am * 0.4, bus, send: 0.5 }));
+  sndNoise(g, { t, d: 0.03, vol: vol * 0.12, f: f * 4, q: 1.5, bus });
+}
+function sndHorn(g, t, f, vol, dur = 1.3, bus = 'sfx') {
+  for (const [r, v, det] of [[1, 1, 0], [1.5, 0.45, 3], [2, 0.22, -4]]) sndTone(g, { t, f: f * r * 0.94, f2: f * r, gl: 0.18, type: 'sawtooth', det, a: 0.11, hold: dur, d: 0.45, vol: vol * v, lp: 520, lp2: 1150, lpT: 0.35, q: 1.2, vib: 0.003, bus, send: 0.55 });
+}
+
+// ---- effects ----
+const SFX = {
+  tap: (g, t) => { sndTone(g, { t, f: 820, f2: 620, a: 0.002, d: 0.05, vol: 0.16 }); sndNoise(g, { t, d: 0.012, vol: 0.05, type: 'highpass', f: 3500 }); },
+  ok: (g, t) => { sndPluck(g, t, 587.3, 0.1, 0.5, 'sfx', 0.3); sndPluck(g, t + 0.07, 880, 0.09, 0.7, 'sfx', 0.3); },
+  no: (g, t) => { sndTone(g, { t, f: 196, f2: 138, type: 'triangle', a: 0.005, d: 0.26, vol: 0.36, lp: 1100 }); sndNoise(g, { t, d: 0.05, vol: 0.05, type: 'lowpass', f: 400 }); },
+  coin: (g, t) => { for (const [dt, k] of [[0, 1], [0.075, 1.12], [0.16, 0.94]]) for (const [f, v, d] of [[3100, 0.07, 0.16], [4250, 0.05, 0.12], [5300, 0.04, 0.1], [6850, 0.025, 0.07]]) sndTone(g, { t: t + dt, f: f * k, a: 0.001, d, vol: v, send: 0.2 }); },
+  letter: (g, t) => { sndNoise(g, { t, a: 0.02, d: 0.13, vol: 0.07, f: 2600, f2: 3600, q: 0.8 }); sndNoise(g, { t: t + 0.12, a: 0.02, d: 0.1, vol: 0.05, f: 3200, f2: 2200, q: 0.8 }); sndTone(g, { t: t + 0.26, f: 150, f2: 90, a: 0.003, d: 0.09, vol: 0.2 }); },
+  open: (g, t) => { sndPluck(g, t, 220, 0.12, 1.4, 'sfx', 0.45); sndPluck(g, t + 0.09, 329.6, 0.1, 1.5, 'sfx', 0.45); sndPluck(g, t + 0.18, 440, 0.08, 1.6, 'sfx', 0.45); },
+  hammer: (g, t) => { for (const dt of [0, 0.17, 0.36]) { sndNoise(g, { t: t + dt, d: 0.04, vol: 0.2, f: 1800, q: 2 }); sndTone(g, { t: t + dt, f: 330, f2: 190, a: 0.002, d: 0.06, vol: 0.16, send: 0.15 }); } },
+  muster: (g, t) => { sndDrum(g, t, 0.24); sndDrum(g, t + 0.19, 0.18); sndDrum(g, t + 0.38, 0.3, 112); },
+  march: (g, t) => { sndDrum(g, t, 0.14, 130); sndDrum(g, t + 0.21, 0.11, 120); },
+  horn: (g, t) => { sndHorn(g, t, 146.8, 0.2, 1.2); },
+  war: (g, t) => { sndDrum(g, t, 0.28, 105); sndDrum(g, t + 0.24, 0.22, 105); sndDrum(g, t + 0.48, 0.32, 98); sndHorn(g, t + 0.55, 146.8, 0.2, 1.3); },
+  battle: (g, t) => { for (let i = 0; i < 4; i++) sndDrum(g, t + i * 0.2, i === 3 ? 0.32 : 0.22, 108); sndHorn(g, t + 0.75, 196, 0.16, 0.8); },
+  clash: (g, t) => { for (const dt of [0, 0.06 + srnd() * 0.08]) { const k = 0.85 + srnd() * 0.4; sndNoise(g, { t: t + dt, d: 0.09, vol: 0.16, f: 4400 * k, q: 3, send: 0.2 }); for (const f of [2310, 3460, 5120]) sndTone(g, { t: t + dt, f: f * k, a: 0.001, d: 0.17, vol: 0.045, send: 0.25 }); } sndDrum(g, t + 0.02, 0.22, 110); },
+  victory: (g, t) => { const n = [[0, 293.7, 0.14], [0.16, 440, 0.14], [0.32, 587.3, 0.75]]; for (const [dt, f, d] of n) for (const [r, v] of [[1, 1], [2, 0.3]]) sndTone(g, { t: t + dt, f: f * r, type: 'sawtooth', a: 0.02, hold: d, d: 0.3, vol: 0.17 * v, lp: 900, lp2: 2200, lpT: 0.1, send: 0.5 }); sndTone(g, { t: t + 0.32, f: 440, type: 'sawtooth', a: 0.02, hold: 0.75, d: 0.3, vol: 0.07, lp: 1500, send: 0.5 }); },
+  defeat: (g, t) => { for (const [dt, f] of [[0, 146.8], [0.42, 116.5], [0.84, 110]]) sndTone(g, { t: t + dt, f, type: 'triangle', a: 0.03, hold: 0.22, d: 0.55, vol: 0.24, lp: 700, send: 0.5 }); sndDrum(g, t, 0.3, 96); },
+  peal: (g, t) => { [392, 329.6, 293.7, 392, 440].forEach((f, i) => sndBell(g, t + i * 0.3, f, 0.24, 2.6)); },
+  toll: (g, t) => { sndBell(g, t, 146.8, 0.4, 4.2); sndBell(g, t + 1.7, 146.8, 0.34, 4.2); },
+  peace: (g, t) => { sndBell(g, t, 523.3, 0.2, 2.4); sndBell(g, t + 0.42, 392, 0.2, 2.8); },
+  chime: (g, t) => { [293.7, 349.2, 440, 587.3].forEach((f, i) => sndPluck(g, t + i * 0.085, f, 0.1, 1.5, 'sfx', 0.45)); },
+  siege: (g, t) => { sndTone(g, { t, f: 72, f2: 38, a: 0.004, d: 0.4, vol: 0.5, send: 0.3 }); sndNoise(g, { t, d: 0.28, vol: 0.25, type: 'lowpass', f: 600 }); sndTone(g, { t, f: 150, f2: 80, type: 'triangle', a: 0.004, d: 0.3, vol: 0.3 }); sndNoise(g, { t: t + 0.08, a: 0.05, d: 0.5, vol: 0.06, f: 900, q: 0.7, send: 0.3 }); },
+};
+const SFX_GAP = { tap: 0.05, clash: 0.12, coin: 0.3, hammer: 0.6, letter: 0.6, open: 0.4 };
+
+// ---- starting up: a browser lets sound begin only from a touch or a key ----
+function sndStart() {
+  if (SND.g) { if (SND.g.ctx.state !== 'running' && (SND.set.sfx || SND.set.music)) SND.g.ctx.resume().catch(() => { }); return; }
+  if (!(SND.set.sfx || SND.set.music)) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    // the game's sound is "ambient": it plays alongside the player's own music and obeys the phone's silent switch
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { }
+    const ctx = new AC(); SND.g = sndGraph(ctx); SND.g.sfx.gain.value = 0; SND.g.mus.gain.value = 0; sndApply(); ctx.resume().catch(() => { });
+    musStart();
+  } catch (e) { SND.g = null; if (!SND.tried) { SND.tried = true; try { errNote('sound', e && e.message || String(e)); } catch (e2) { } } }
+}
+function snd(name, delay = 0) {
+  try {
+    const g = SND.g; if (!g || !SND.set.sfx || g.ctx.state !== 'running' || !SFX[name]) return;
+    const now = g.ctx.currentTime; if (now - (SND.last[name] || -9) < (SFX_GAP[name] || 0.25)) return; SND.last[name] = now;
+    SFX[name](g, now + 0.01 + delay);
+  } catch (e) { }
+}
+function sndSet(kind, level) { SND.set[kind] = clamp(level | 0, 0, 3); sndSave(); sndStart(); sndApply(); if (kind === 'music') musStart(); if (kind === 'sfx' && SND.set.sfx) snd('ok'); }
+
+// ---- what the game says, as sound ----
+// a toast is the result of something the player just did
+function sndToast(t, k) {
+  if (/^Work begins|engineers start|Building begins/.test(t)) return snd('hammer');
+  if (/mustering|join the|is hired|are hired/.test(t)) return snd('muster');
+  if (/^War is declared/.test(t)) return snd('war');
+  if (/Envoys carry|envoy/.test(t)) return snd('letter');
+  if (/\+\d[\d,]* gold|gold added|pays? you/.test(t)) return snd('coin');
+  if (k === 'bad') return snd('no');
+  if (k === 'good') return snd('ok');
+}
+// the chronicle: only news of the player's own realm makes a sound, and never more than one at a time
+function sndLog(t, k, sc) {
+  const g = SND.g; if (!g || !SND.set.sfx || typeof booted === 'undefined' || !booted || !S || !S.realms) return;
+  const me = S.realms[S.player]; if (!me) return; const mine = sc === 'me' || t.includes(me.n);
+  let s = null, wait = 0;
+  if (k === 'big' && / dies\b| dies\.|falls at|is slain|is killed/.test(t) && /is crowned/.test(t)) { snd('toll'); snd('peal', 3.4); SND.lastLog = g.ctx.currentTime + 4; return; }
+  if (k === 'big' && /crowned/.test(t)) s = 'peal';
+  else if (/^Battle of /.test(t) && mine) s = t.includes(me.n + ' defeats') ? 'victory' : t.includes('defeats ' + me.n) ? 'defeat' : null;
+  else if (/declares war on/.test(t) && t.includes('declares war on ' + me.n)) s = 'war';
+  else if (/falls to your army|surrenders!/.test(t)) s = 'victory';
+  else if (/^Peace between/.test(t) && mine) s = 'peace';
+  else if (/^Goal achieved|AMBITION FULFILLED|plan for the first years is complete|^Mission accomplished/.test(t)) { s = 'chime'; snd('coin', 0.5); }
+  else if (/^Your scholars complete/.test(t)) s = 'chime';
+  else if (/^Finished in /.test(t)) s = 'hammer';
+  else if (/^A letter arrives/.test(t)) s = 'letter';
+  else if (/lays siege to/.test(t) && k === 'bad') s = 'siege';
+  else if (/pays \d[\d,]* gold for/.test(t) && mine) s = 'coin';
+  if (!s) return; const now = g.ctx.currentTime; if (now < SND.lastLog + 0.7) return; SND.lastLog = now; snd(s, wait);
+}
+
+// ---- music: written bar by bar as it plays ----
+// Modes on D. Peace is in three (a slow dance), war in four (a march); the title screen is slow and sparse.
+const MUS_SCALE = { dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], mixo: [0, 2, 4, 5, 7, 9, 10] };
+const MUS_MOOD = {
+  title: { beats: 3, bpm: 50, scale: 'dorian', bass: [0, 0, -1, 0], rest: [2, 4], drums: false, low: 0 },
+  peace: { beats: 3, bpm: 66, scale: 'dorian', bass: [0, -1, 0, 4], rest: [1, 3], drums: false, low: 0 },
+  war: { beats: 4, bpm: 84, scale: 'aeolian', bass: [0, 0, -2, -1], rest: [1, 2], drums: true, low: -3 },
+};
+const MUS = { timer: null, next: 0, bar: 0, mood: 'title', want: 'title', phrase: null, pi: 0, restBars: 1, last: null, sect: 0 };
+function musFreq(scale, deg) { const sc = MUS_SCALE[scale]; const o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return 146.83 * Math.pow(2, (sc[i] + 12 * o) / 12); }
+const MUS_CELLS = { 3: [[1, 1, 1], [2, 1], [1, 2], [1, 0.5, 0.5, 1], [1.5, 0.5, 1], [3], [0.5, 0.5, 1, 1]], 4: [[1, 1, 2], [2, 2], [1, 1, 1, 1], [1.5, 0.5, 2], [2, 1, 1], [4], [1, 0.5, 0.5, 2]] };
+// the nearest resting note to a degree: the home note or its fifth (and, when asked, sometimes the third)
+function musHome(md, near, third) { const lo = 5 + md.low, hi = 13 + md.low; const ok = []; for (let d = lo - 1; d <= hi; d++) { const m = ((d % 7) + 7) % 7; if (m === 0 || m === 4 || (third && m === 2 && srnd() < 0.35)) ok.push(d); } return ok.sort((a, b) => Math.abs(a - near) - Math.abs(b - near))[0]; }
+// a phrase of two bars: mostly by step, ending on the home note, its fifth or its third
+function musPhrase(md, st) {
+  const lo = 5 + md.low, hi = 13 + md.low; const notes = []; let deg = st.deg ?? musHome(md, 8 + md.low, false), prev = 0;
+  for (let b = 0; b < 2; b++) { const cell = spick(MUS_CELLS[md.beats]); let at = 0; for (const len of cell) {
+    // by step for the most part; after a leap the tune turns back, and it does not sit on one note
+    let step = Math.abs(prev) >= 2 ? (prev > 0 ? -1 : 1) : spick([-2, -1, -1, -1, 0, 1, 1, 1, 2, 3]); if (step === 0 && prev === 0 && notes.length) step = srnd() < 0.5 ? 1 : -1;
+    if (deg + step > hi || deg + step < lo) step = -step; deg = clamp(deg + step, lo, hi); prev = step; notes.push({ bar: b, at, len, deg }); at += len; } }
+  const lastN = notes[notes.length - 1]; lastN.deg = musHome(md, lastN.deg, true); lastN.end = true;
+  return { notes, voice: srnd() < 0.3 ? 'flute' : 'pluck' };
+}
+// schedule one bar on the graph, starting at time t; returns how long the bar lasts
+function musBar(g, t, st) {
+  const md = MUS_MOOD[st.mood] || MUS_MOOD.peace; const beat = 60 / md.bpm, len = md.beats * beat; const bi = st.bar % 4;
+  if (bi === 0 && st.bar % 16 === 0) st.sect = (st.sect || 0) + 1;
+  const scale = st.mood === 'peace' && st.sect % 3 === 0 ? 'mixo' : md.scale;
+  // the drone: home note and fifth, held under everything and overlapping the next bar
+  const dv = st.mood === 'war' ? 0.085 : 0.065;
+  sndTone(g, { t, f: 146.83, type: 'triangle', a: 0.6, hold: Math.max(0.1, len - 0.5), d: 0.9, vol: dv, lp: 700, bus: 'mus', send: 0.3 });
+  sndTone(g, { t, f: 220, type: 'sine', a: 0.7, hold: Math.max(0.1, len - 0.6), d: 0.9, vol: dv * 0.55, bus: 'mus', send: 0.3 });
+  sndTone(g, { t, f: 293.66, type: 'sine', det: 6, a: 0.8, hold: Math.max(0.1, len - 0.7), d: 0.9, vol: dv * 0.25, bus: 'mus', send: 0.3 });
+  sndTone(g, { t, f: 73.42, type: 'sine', a: 0.6, hold: Math.max(0.1, len - 0.5), d: 0.9, vol: dv * 0.5, bus: 'mus' });
+  // the bass string on the first beat, moving a little from bar to bar
+  const bd = md.bass[bi]; sndPluck(g, t, musFreq(scale, bd), 0.11, 2.6, 'mus', 0.3);
+  if (st.mood !== 'war' && srnd() < 0.5) sndPluck(g, t + beat * (md.beats - 1), musFreq(scale, bd + 4), 0.06, 1.8, 'mus', 0.3);
+  if (md.drums) { sndDrum(g, t, 0.2, 100, 'mus'); sndDrum(g, t + beat * 2, 0.13, 100, 'mus'); if (srnd() < 0.6) sndDrum(g, t + beat * 3.5, 0.09, 118, 'mus'); if (bi === 3) sndDrum(g, t + beat * 3, 0.12, 108, 'mus'); }
+  // the tune: a phrase of two bars, then a few bars of rest so it can breathe
+  if (!st.phrase && st.restBars <= 0) { const rep = st.last && srnd() < 0.45; st.phrase = rep ? { voice: st.last.voice, notes: st.last.notes.map(n => ({ ...n })) } : musPhrase(md, st); if (rep) { const ln = st.phrase.notes[st.phrase.notes.length - 1]; ln.deg = musHome(md, ln.deg + spick([-3, 0, 3]), false); } st.pi = 0; }
+  if (st.phrase) {
+    for (const n of st.phrase.notes.filter(n => n.bar === st.pi)) {
+      const f = musFreq(scale, n.deg), at = t + n.at * beat, d = n.len * beat;
+      if (st.phrase.voice === 'flute') sndFlute(g, at, f * 2, 0.075, d * (n.end ? 1.5 : 0.95));
+      else { sndPluck(g, at, f, 0.13, Math.max(1.2, d * 2.2)); if (n.end && srnd() < 0.6) sndPluck(g, at + 0.03, musFreq(scale, n.deg - 4), 0.07, 2.2); }
+    }
+    st.pi++; if (st.pi >= 2) { const lastN = st.phrase.notes[st.phrase.notes.length - 1]; st.deg = lastN.deg; st.last = st.phrase; st.phrase = null; st.restBars = md.rest[0] + Math.floor(srnd() * (md.rest[1] - md.rest[0] + 1)); }
+  } else { st.restBars--; if (srnd() < 0.3) for (const [i, dgr] of [[0, 0], [1, 4], [2, 7]]) sndPluck(g, t + beat + i * 0.07, musFreq(scale, dgr + md.low), 0.05, 2.4); }
+  st.bar++;
+  return len;
+}
+function musWant() {
+  try { if (typeof booted === 'undefined' || !booted || !S || S.over || !$('#setup').hidden) return 'title'; return warsOf(S.player).some(w => !R(w.a[0]).rebel || w.a[0] === S.player) ? 'war' : 'peace'; } catch (e) { return 'title'; }
+}
+function musPump() {
+  const g = SND.g; if (!g || !SND.set.music || g.ctx.state !== 'running') return;
+  const now = g.ctx.currentTime; if (MUS.next < now + 0.05) MUS.next = now + 0.12;
+  let n = 0;
+  while (MUS.next < now + 0.7 && n++ < 4) { const want = musWant(); if (want !== MUS.mood) { MUS.mood = want; MUS.phrase = null; MUS.last = null; MUS.restBars = 1; MUS.deg = null; } MUS.next += musBar(g, MUS.next, MUS); }
+}
+function musStart() { if (MUS.timer || !SND.g) return; MUS.timer = setInterval(() => { try { musPump(); } catch (e) { } }, 200); }
+
+// ---- for the tests and for tuning: render an effect or some bars of music with no loudspeaker, and measure it ----
+async function sndRender(what, seconds = 3) {
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; const ctx = new OC(2, Math.ceil(44100 * seconds), 44100); const g = sndGraph(ctx);
+  g.sfx.gain.value = SND_LEVELS[2] * 0.9; g.mus.gain.value = SND_LEVELS[2] * 0.75;
+  if (!what.startsWith('music:')) SFX[what](g, 0.02);
+  else { const st = { mood: what.slice(6), bar: 0, phrase: null, pi: 0, restBars: 1, last: null, sect: 0 }; let t = 0.05; while (t < seconds - 0.2) t += musBar(g, t, st); }
+  const buf = await ctx.startRendering(); let peak = 0, sq = 0, first = -1, lastLoud = 0, bad = 0; const n = buf.length;
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) { const v = d[i]; if (!(v === v)) { bad++; continue; } const a = v < 0 ? -v : v; if (a > peak) peak = a; sq += v * v; if (a > 0.004) { if (first < 0 || i < first) first = i; if (i > lastLoud) lastLoud = i; } } }
+  // loudness over the stretches that sound (silence between phrases is not counted against it)
+  let win = Math.floor(44100 * 0.4), loud = [], d0 = buf.getChannelData(0); for (let i = 0; i + win <= n; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += d0[j] * d0[j]; loud.push(Math.sqrt(s / win)); }
+  const db = x => x > 0 ? +(20 * Math.log10(x)).toFixed(1) : -120; loud.sort((a, b) => a - b);
+  return { peak: db(peak), rms: db(Math.sqrt(sq / (2 * n))), quiet: db(loud[Math.floor(loud.length * 0.1)] || 0), median: db(loud[Math.floor(loud.length * 0.5)] || 0), top: db(loud[loud.length - 1] || 0), start: +(Math.max(0, first) / 44100).toFixed(3), length: +((lastLoud - Math.max(0, first)) / 44100).toFixed(2), bad };
+}
+
+// ---- wiring ----
+for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, () => { try { sndStart(); } catch (e) { } }, true);
+document.addEventListener('click', e => { try { const b = e.target.closest && e.target.closest('button, [data-act], [data-sact], .choice'); if (b && !b.disabled) snd('tap'); } catch (e2) { } }, true);
+document.addEventListener('visibilitychange', () => { const g = SND.g; if (!g) return; try { if (document.hidden) g.ctx.suspend(); else if (SND.set.sfx || SND.set.music) g.ctx.resume(); } catch (e) { } });
+// the two rows of the sound menu (Save tab and title screen)
+function sndMenu(attr = 'data-act') {
+  const row = (kind, label) => `<div class="note" style="margin-top:8px">${label}</div><div class="seg">${SND_NAMES.map((n, i) => `<button class="${SND.set[kind] === i ? 'on' : ''}" ${attr}="sound" data-arg="${kind}:${i}">${n}</button>`).join('')}</div>`;
+  return row('sfx', 'Sound effects') + row('music', 'Music');
+}
+ACT.sound = arg => { const [k, i] = String(arg).split(':'); sndSet(k, +i); renderSheet(); };
+
 // ---------- setup ----------
 const setupState = { screen: 'title', region: null, cul: null, sex: 'M', name: '', kingdom: '', traits: [], color: PLAYER_COLORS[0], provs: null, level: 'standard' };
 // Starting lands must be able to feed themselves: no desert or bare mountain starts.
@@ -12055,6 +12302,7 @@ function renderTitle() {
       <button class="btn big" data-sact="loadMenu">Load game</button>
       <button class="btn" data-sact="guide">Player's guide</button>
     </div>
+    <div class="titleSound">${sndMenu('data-sact')}</div>
     ${!APP && !cloudReady && !li ? '<div class="note">Looking for your saved games…</div>' : ''}${appInstallNote()}
   </div>`;
   return true;
@@ -12111,6 +12359,7 @@ $('#setup').addEventListener('click', e => {
   if (a === 'trait') { if (st.traits.includes(arg)) st.traits = st.traits.filter(t => t !== arg); else if (st.traits.length < 2) st.traits.push(arg); else st.traits = [st.traits[1], arg]; }
   if (a === 'color') st.color = arg;
   if (a === 'guide') { openGuide(null); return; }
+  if (a === 'sound') { const [k, i] = String(arg).split(':'); sndSet(k, +i); renderSetup(); return; }
   if (a === 'newGame') { st.screen = 'new'; renderSetup(); $('#setup').scrollTop = 0; return; }
   if (a === 'loadMenu') { st.screen = 'load'; renderSetup(); return; }
   if (a === 'back') { st.screen = 'title'; renderSetup(); $('#setup').scrollTop = 0; return; }
