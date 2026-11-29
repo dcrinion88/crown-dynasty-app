@@ -43,7 +43,7 @@ jobs:
         run: node prepare.mjs
       - name: Make the Xcode project (Capacitor)
         run: |
-          npm install --no-audit --no-fund @capacitor/core@latest @capacitor/ios@latest
+          npm install --no-audit --no-fund @capacitor/core@latest @capacitor/ios@latest @capacitor/haptics@latest
           npm install --no-audit --no-fund -D @capacitor/cli@latest @capacitor/assets@latest
           npx cap --version
           npx cap add ios

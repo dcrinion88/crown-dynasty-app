@@ -162,7 +162,9 @@ button, .choice, .card[data-act], tr[data-act] { touch-action: manipulation; -we
 #nav button .pip { position: absolute; top: 5px; right: calc(50% - 18px); width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
 
 /* ---- sheet ---- */
-#sheet { position: fixed; left: 0; right: 0; bottom: var(--nav-h, 60px); top: 18%; background: var(--panel); border-top: 1px solid var(--gold-dim); border-radius: 14px 14px 0 0; z-index: 20; display: grid; grid-template-rows: auto 1fr; box-shadow: 0 -12px 40px rgba(0,0,0,.45); animation: sup .22s ease; }
+#sheet { position: fixed; left: 0; right: 0; bottom: var(--nav-h, 60px); top: 18%; background: var(--panel); border-top: 1px solid var(--gold-dim); border-radius: 14px 14px 0 0; z-index: 20; display: grid; grid-template-rows: auto 1fr; box-shadow: 0 -12px 40px rgba(0,0,0,.45); transition: transform .22s cubic-bezier(.2,.8,.3,1), opacity .18s ease-out; }
+/* the sheet slides: closed, it waits just below its place, unseen and untouchable (it is still "hidden" to the code) */
+#sheet[hidden] { display: grid; visibility: hidden; opacity: 0; transform: translateY(48px); pointer-events: none; transition: transform .16s ease-in, opacity .16s ease-in, visibility 0s linear .16s; }
 @keyframes sup { from { transform: translateY(30px); opacity: .4 } }
 #sheet header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 12px 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
 #sheet header h2 { font-family: var(--display); font-weight: 500; font-size: 26px; margin: 0; color: var(--gold); line-height: 1; text-wrap: balance; }
@@ -317,6 +319,23 @@ button.lnk { background: none; border: none; padding: 2px 0; color: var(--gold);
 }
 
 .titleSound { margin-top: 14px; max-width: 420px; }
+/* ---- feel: things give under a finger, arrive with a small movement, and gold visibly comes and goes ---- */
+.btn, .choice, .seg button, #nav button, .bar, .speed button, #tapMenu button, .whisper, .unitrow button { transition: transform .09s ease-out, filter .09s ease-out, background-color .12s ease-out; }
+.btn:active, .choice:active, .seg button:active, #tapMenu button:active, .whisper:active, .unitrow button:active { transform: scale(.97); filter: brightness(1.18); }
+#nav button:active, .bar:active, .speed button:active { transform: scale(.93); filter: brightness(1.25); }
+#modal { animation: fadeIn .18s ease-out; } #modal .dlg { animation: dlgIn .22s cubic-bezier(.2,.8,.3,1); }
+@keyframes fadeIn { from { opacity: 0 } } @keyframes dlgIn { from { transform: translateY(14px) scale(.97); opacity: 0 } }
+#tapMenu { animation: popIn .14s cubic-bezier(.2,.8,.3,1); transform-origin: 50% 0; } @keyframes popIn { from { transform: scale(.9); opacity: 0 } }
+#orderBar { animation: barIn .2s cubic-bezier(.2,.8,.3,1); } @keyframes barIn { from { transform: translateX(-50%) translateY(18px); opacity: 0 } }
+#tipCard { animation: tipIn .24s cubic-bezier(.2,.8,.3,1); } @keyframes tipIn { from { transform: translateX(-50%) translateY(-10px); opacity: 0 } }
+#siegeView, #cityView { animation: sup .22s ease; }
+.goldFloat { position: fixed; z-index: 60; transform: translateX(-50%); font-family: var(--caps); font-weight: 700; font-size: 17px; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.8); animation: goldRise 1.4s ease-out forwards; }
+.goldFloat.up { color: #9fe08a; } .goldFloat.down { color: #ff9a8a; }
+@keyframes goldRise { 0% { transform: translate(-50%, 0); opacity: 0 } 12% { opacity: 1 } 70% { opacity: 1 } 100% { transform: translate(-50%, 34px); opacity: 0 } }
+.bar.flashUp { animation: flashUp .7s ease-out; } .bar.flashDown { animation: flashDown .7s ease-out; }
+@keyframes flashUp { 0% { background: #2f5a33; } } @keyframes flashDown { 0% { background: #6a2f2a; } }
+#tCanvas.shake { animation: shake .2s linear; } @keyframes shake { 20% { transform: translate(3px, -2px) } 40% { transform: translate(-3px, 2px) } 60% { transform: translate(2px, 1px) } 80% { transform: translate(-1px, -1px) } }
+.verdict { animation: verdictIn .5s cubic-bezier(.2,1.4,.4,1); } @keyframes verdictIn { from { transform: scale(.6); opacity: 0 } }
 #tipCard { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--top-h, 104px) + 6px); width: min(440px, calc(100% - 24px)); z-index: 45; background: #1d2633; border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.55); display: grid; gap: 8px; }
 /* with a sheet open the tip sits at the bottom, clear of the sheet's title and its row of tabs */
 body:has(#sheet:not([hidden])) #tipCard, body:has(#siegeView:not([hidden])) #tipCard, body:has(#cityView:not([hidden])) #tipCard { top: auto; bottom: calc(var(--nav-h, 60px) + 10px); }
@@ -897,7 +916,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v91, 2026-11-29';
+const BUILD_ID = 'v92, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -7695,6 +7714,7 @@ function updateTop() {
   ];
   const html = bars.map(([k, l, v, pct, cls]) => `<button class="bar ${cls}" data-act="barInfo" data-arg="${k}"><span class="lab">${l}</span><span class="val">${v}</span><span class="meter"><i style="width:${Math.round(clamp(pct, 2, 100))}%"></i></span></button>`).join('');
   if (html !== lastBarsHtml && quiet()) { const first = !lastBarsHtml; $('#bars').innerHTML = html; lastBarsHtml = html; if (first) document.documentElement.style.setProperty('--top-h', Math.round($('#top').getBoundingClientRect().bottom) + 'px'); }
+  feelGold();
   for (let i = 0; i < 5; i++) $('#sp' + i).classList.toggle('on', S.speed === i);
   updateLetterBtn();
   const wt = $('#whisperToggle'); const n = S.whispers.length;
@@ -8106,7 +8126,7 @@ function slotCard(slot, mode) {
 function sheetGame() {
   let h = `<div class="sec"><h3>Save game</h3><div class="note">Your game saves itself every season (the autosave). Save to a slot to keep a game you can return to. ${cloud ? 'Saves are also kept in your Claude account, so they survive if the app clears its storage.' : (APP ? 'Saves are kept on this device. Send yourself a save file now and then to be safe: it is the only copy.' : 'Saves live in this browser. Download a save file now and then to be safe.')}</div>${['1', '2', '3'].map(s => slotCard(s, 'save')).join('')}</div>`;
   h += `<div class="sec"><h3>Load game</h3>${['auto', '1', '2', '3'].map(s => slotCard(s, 'load')).join('')}<div class="btnrow"><button class="btn" data-act="exportSave">${APP ? 'Share a save file' : 'Download a save file'}</button><button class="btn" data-act="importSave">Load a save file</button></div></div>`;
-  h += `<div class="sec"><h3>Sound</h3>${sndMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
+  h += `<div class="sec"><h3>Sound</h3>${sndMenu()}${buzzMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
   h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a decision: play on at Normal · change' : 'After a decision: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
   { const n = errList().length; h += `<div class="sec"><h3>Report a problem</h3><div class="note">${n ? `<span class="warnNote">${n} problem${n === 1 ? ' has' : 's have'} been recorded on this device.</span> ` : ''}If the game misbehaves, it keeps a record you can copy and send. Build ${esc(BUILD_ID)}.</div><div class="btnrow"><button class="btn" data-act="tab" data-arg="problems">${n ? 'Open the report' : 'Open the problem report'}</button></div></div>`; }
   h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. Once you make a decision (build, march, declare war, answer an event), the game plays on at Normal speed by itself; you can turn this off above. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
@@ -10242,7 +10262,7 @@ ACT.tvRetreat = () => { if (!TV) return; askConfirm({ title: 'Sound the retreat?
 ACT.tvClose = () => closeTactic();
 ACT.tvMore = () => { if (!TV) return; TV.more = true; tvPanel(true); };
 // a new round: fresh command points, and the undo book is closed
-ACT.tvRound = () => { if (!TV) return; snd('clash'); const T = TV.T; TV.round = (TV.round || 0) + 1; const lostOf = sd => sum(T.blocks.filter(b => b.sd === sd), b => b.lost);
+ACT.tvRound = () => { if (!TV) return; snd('clash'); feelShake(); const T = TV.T; TV.round = (TV.round || 0) + 1; const lostOf = sd => sum(T.blocks.filter(b => b.sd === sd), b => b.lost);
   TV.roundStart = { t: T.t, lost: { A: lostOf('A'), B: lostOf('B') }, logN: T.log.length }; TV.roundEnd = T.t + 20; TV.userCam = 0; TV.planning = false; TV.skip = false; TV.undo = []; TV.stOpen = false;
   tacAIThink(T, T.os); tvPanel(true); };
 ACT.tvSkip = () => { if (!TV) return; TV.skip = true; };
@@ -12108,6 +12128,7 @@ function sndStart() {
   } catch (e) { SND.g = null; if (!SND.tried) { SND.tried = true; try { errNote('sound', e && e.message || String(e)); } catch (e2) { } } }
 }
 function snd(name, delay = 0) {
+  try { if (typeof buzz === 'function') { if (delay) setTimeout(() => buzz(name), delay * 1000); else buzz(name); } } catch (e) { }
   try {
     const g = SND.g; if (!g || !SND.set.sfx || g.ctx.state !== 'running' || !SFX[name]) return;
     const now = g.ctx.currentTime; if (now - (SND.last[name] || -9) < (SFX_GAP[name] || 0.25)) return; SND.last[name] = now;
@@ -12234,6 +12255,50 @@ function sndMenu(attr = 'data-act') {
 }
 ACT.sound = arg => { const [k, i] = String(arg).split(':'); sndSet(k, +i); renderSheet(); };
 
+// ---------- feel: the small movements and touches that make the game answer the hand ----------
+// Most of it is in the style sheet (panels that slide, buttons that give under a finger). This file holds what needs code:
+// the phone's vibration, gold that visibly comes and goes, and the jolt of a battle round.
+const FEEL = { buzz: true, lastGold: null, lastBuzz: 0 };
+try { const v = localStorage.getItem('crownBuzz'); if (v === '0') FEEL.buzz = false; } catch (e) { }
+// iOS only shows a button as pressed (:active) if something listens for the touch
+document.addEventListener('touchstart', () => { }, { passive: true });
+
+// --- vibration: in the App Store version through the native shell; on Android browsers through the web; iPhone web apps have none
+function buzzNative() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.nativePromise); } catch (e) { return false; } }
+function buzzCan() { return buzzNative() || typeof navigator.vibrate === 'function'; }
+// what each sound means for the hand: [native call, options, web pattern in ms]
+const BUZZ = {
+  ok: ['impact', { style: 'LIGHT' }, 12], hammer: ['impact', { style: 'LIGHT' }, 14], muster: ['impact', { style: 'MEDIUM' }, 20], coin: ['impact', { style: 'LIGHT' }, 10],
+  no: ['notification', { type: 'WARNING' }, [18, 40, 18]], war: ['impact', { style: 'HEAVY' }, [30, 60, 30]], battle: ['impact', { style: 'HEAVY' }, 35], clash: ['impact', { style: 'MEDIUM' }, 18],
+  victory: ['notification', { type: 'SUCCESS' }, [20, 50, 40]], defeat: ['notification', { type: 'ERROR' }, [60, 80, 60]], toll: ['impact', { style: 'HEAVY' }, 70], peal: ['notification', { type: 'SUCCESS' }, [20, 60, 20, 60, 20]], siege: ['impact', { style: 'HEAVY' }, 40],
+};
+function buzz(name) {
+  try {
+    const b = BUZZ[name]; if (!b || !FEEL.buzz) return; const now = performance.now(); if (now - FEEL.lastBuzz < 90) return; FEEL.lastBuzz = now;
+    if (buzzNative()) { const p = window.Capacitor.nativePromise('Haptics', b[0], b[1]); if (p && p.catch) p.catch(() => { }); }
+    else if (typeof navigator.vibrate === 'function') navigator.vibrate(b[2]);
+  } catch (e) { }
+}
+function buzzSet(on) { FEEL.buzz = !!on; try { localStorage.setItem('crownBuzz', on ? '1' : '0'); } catch (e) { } if (on) buzz('ok'); }
+function buzzMenu(attr = 'data-act') { return buzzCan() ? `<div class="note" style="margin-top:8px">Vibration</div><div class="seg">${['Off', 'On'].map((n, i) => `<button class="${FEEL.buzz === !!i ? 'on' : ''}" ${attr}="buzzSet" data-arg="${i}">${n}</button>`).join('')}</div>` : ''; }
+
+// --- gold that comes and goes: a figure rises from the treasury when a lump is paid in or out (the monthly trickle is not shown)
+function feelGold() {
+  try {
+    const me = ME(); if (!me) return; const g = Math.floor(me.gold); const was = FEEL.lastGold; FEEL.lastGold = g; if (was == null || typeof booted === 'undefined' || !booted) return;
+    const d = g - was; const month = Math.abs((me.last && me.last.net) || 0); if (Math.abs(d) < Math.max(20, month * 1.6)) return;
+    const bar = document.querySelector('#bars [data-arg=treasury]'); if (!bar) return; const r = bar.getBoundingClientRect(); if (!r.width) return;
+    const el = document.createElement('div'); el.className = 'goldFloat ' + (d > 0 ? 'up' : 'down'); el.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d)); el.style.left = (r.left + r.width / 2) + 'px'; el.style.top = (r.bottom - 6) + 'px';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1500);
+    bar.classList.remove('flashUp', 'flashDown'); void bar.offsetWidth; bar.classList.add(d > 0 ? 'flashUp' : 'flashDown');
+  } catch (e) { }
+}
+// a new game or a loaded one starts counting afresh
+function feelReset() { FEEL.lastGold = null; }
+// --- the jolt of a battle round
+function feelShake() { try { const c = $('#tCanvas'); if (!c) return; c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); } catch (e) { } }
+ACT.buzzSet = arg => { buzzSet(+arg === 1); renderSheet(); };
+
 // ---------- setup ----------
 const setupState = { screen: 'title', region: null, cul: null, sex: 'M', name: '', kingdom: '', traits: [], color: PLAYER_COLORS[0], provs: null, level: 'standard' };
 // Starting lands must be able to feed themselves: no desert or bare mountain starts.
@@ -12327,7 +12392,7 @@ function renderTitle() {
       <button class="btn big" data-sact="loadMenu">Load game</button>
       <button class="btn" data-sact="guide">Player's guide</button>
     </div>
-    <div class="titleSound">${sndMenu('data-sact')}</div>
+    <div class="titleSound">${sndMenu('data-sact')}${buzzMenu('data-sact')}</div>
     ${!APP && !cloudReady && !li ? '<div class="note">Looking for your saved games…</div>' : ''}${appInstallNote()}
   </div>`;
   return true;
@@ -12385,6 +12450,7 @@ $('#setup').addEventListener('click', e => {
   if (a === 'color') st.color = arg;
   if (a === 'guide') { openGuide(null); return; }
   if (a === 'sound') { const [k, i] = String(arg).split(':'); sndSet(k, +i); renderSetup(); return; }
+  if (a === 'buzzSet') { buzzSet(+arg === 1); renderSetup(); return; }
   if (a === 'newGame') { st.screen = 'new'; renderSetup(); $('#setup').scrollTop = 0; return; }
   if (a === 'loadMenu') { st.screen = 'load'; renderSetup(); return; }
   if (a === 'back') { st.screen = 'title'; renderSetup(); $('#setup').scrollTop = 0; return; }
@@ -12408,6 +12474,7 @@ function swiftSlow(why) { if (S && S.pref === SWIFT && S.speed !== SWIFT && S.sp
   // slowed for a reason: Swift is yours to choose again
   S.speed = 1; S.pref = 1; if (typeof updateTop === 'function' && typeof booted !== 'undefined' && booted) { updateTop(); toast(`The clock slows: ${String(why).slice(0, 110)}`, 'info'); } }
 function startPlaying(loaded) {
+  if (typeof feelReset === 'function') feelReset();
   $('#setup').hidden = true; booted = true; S.opt = S.opt || {}; if (loaded) S.speed = 0; S.speed = S.speed || 0;
   if (!S.overShown) S.overShown = false;
   if (loaded && S.day > 30 && !S.flags.rules5 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules5 = 1; if (!S.queue.some(q => q.key === 'worldChanged')) queueEvent('worldChanged', {}); }
