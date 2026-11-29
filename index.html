@@ -916,7 +916,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v92, 2026-11-29';
+const BUILD_ID = 'v93, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -3825,10 +3825,19 @@ function tMove(T, b, dt) {
   switch (o.k) {
     case 'hold': case 'move': { tx = o.x ?? b.x; ty = o.y ?? b.y; const [e, d] = nearest(e => e.st !== 'rout'); if (e && d < 90 && (tIsRanged(b) || tIsHorse(b))) face = e; else if (o.fx != null) face = { x: b.x + o.fx * 50, y: b.y + o.fy * 50 }; break; }
     case 'advance': {
+      if (tBowman(b)) {
+        if (b.ammo <= 0) { [tx, ty] = tBowSpent(T, b, fwd); break; }
+        const [be, bd] = nearest(x => x.st !== 'rout'); const R_ = tBowReach(T, b);
+        if (be && bd <= R_ * (o.inR ? 0.97 : 0.8)) { o.inR = true; tx = b.x; ty = b.y; face = be; b.falling = false; break; } o.inR = false;
+      }
       // march on what is in front: an enemy screened by his own line is not a target until the line is broken
       const screened = e => { const de = tDist(b, e); if (de < 1) return false; const ux = (e.x - b.x) / de, uy = (e.y - b.y) / de; return T.blocks.some(f => f.sd === e.sd && f !== e && tAlive(f) && f.st === 'ok' && f.cls !== 'rng' && tDist(b, f) < de - 4 && ((f.x - b.x) * ux + (f.y - b.y) * uy) / Math.max(1, tDist(b, f)) > 0.8); };
       const [e, d] = nearest(e => e.st !== 'rout' && Math.abs(e.x - b.x) < 45 + tDist(b, e) / 4 && !screened(e)); if (e && d < 38) { tx = e.x; ty = e.y; run = d < 22; } else if (e && d < 90) { tx = b.x + clamp(e.x - b.x, -8, 8); ty = b.y + fwd * 20; } else { tx = b.x; ty = b.y + fwd * 20; } break; }
-    case 'attack': { let e = T.blocks.find(x => x.id === o.tgt); if (!e || !tAlive(e) || e.st === 'rout') { const [n] = nearest(x => x.st !== 'rout'); e = n; if (e) o.tgt = e.id; } if (e) { tx = e.x; ty = e.y; run = tDist(b, e) < (tIsHorse(b) ? 40 : 22); } break; }
+    case 'attack': { let e = T.blocks.find(x => x.id === o.tgt); if (!e || !tAlive(e) || e.st === 'rout') { const [n] = nearest(x => x.st !== 'rout'); e = n; if (e) o.tgt = e.id; } if (e && o.shoot && tBowman(b)) {
+        if (b.ammo <= 0) { [tx, ty] = tBowSpent(T, b, fwd); break; }
+        const d = tDist(b, e), R_ = tBowReach(T, b); b.falling = false;
+        if (d <= R_ * (o.inR ? 0.97 : 0.8)) { o.inR = true; tx = b.x; ty = b.y; face = e; } else { o.inR = false; tx = e.x; ty = e.y; }
+      } else if (e) { tx = e.x; ty = e.y; run = tDist(b, e) < (tIsHorse(b) ? 40 : 22); } break; }
     case 'flankL': case 'flankR': {
       let e = T.blocks.find(x => x.id === o.tgt); if (!e || !tAlive(e) || e.st === 'rout') { e = tFlankTarget(T, b, o.k === 'flankL' ? 'L' : 'R'); if (e) o.tgt = e.id; }
       if (!e) { tx = b.x; ty = b.y + fwd * 10; break; }
@@ -3961,6 +3970,17 @@ function tImpact(T, a, o, asp) {
 function tKill(T, b, n, by) { if (n <= 0 || !tAlive(b)) return; b._pend = (b._pend || 0) + n; b.hitT = T.t; }
 function tApply(T) { for (const b of T.blocks) { const n = Math.min(b._pend || 0, b.men); if (n > 0) { b.men -= n; b.lost += n; b._dmg = (b._dmg || 0) + n; } b._pend = 0; } }
 function tName(T, b) { return (b.sd === T.ps ? 'your ' : 'their ') + b.name.toLowerCase(); }
+// Bowmen sent at an enemy (or told to advance) do not run in like spearmen: they close to bowshot, halt and loose,
+// and follow if the enemy draws off. Only an order to Charge sends them in hand to hand.
+function tBowReach(T, b) { const r = trole(b); return r.range * (1 + clamp(tH(T, b.x, b.y) - 0.1, 0, 0.6) * 0.35); }
+function tBowman(b) { return tIsRanged(b) && (trole(b).range || 0) >= 40; }
+// arrows spent while shooting on an order: foot archers fall back behind the line, horse archers halt and wait for a new order
+function tBowSpent(T, b, fwd) {
+  if (b.cls === 'rng') { const cover = T.blocks.filter(f => f.sd === b.sd && tAlive(f) && f.st === 'ok' && f.cls === 'inf').sort((p, q) => tDist(p, b) - tDist(q, b))[0];
+    b.order = { k: 'move', x: cover ? cover.x : b.x, y: clamp((cover ? cover.y : b.y) - fwd * 22, TF.Y0 + 6, TF.Y1 - 6) }; b.falling = true; tacLog(T, `${tName(T, b)} have spent their arrows and fall back behind the line.`, 'info'); }
+  else { b.order = { k: 'hold', x: b.x, y: b.y, fx: b.fx, fy: b.fy }; tacLog(T, `${tName(T, b)} have spent their arrows and wait for your order.`, 'info'); }
+  return [b.order.x, b.order.y];
+}
 function tShoot(T, b, dt) {
   if (!b.fire || b.ammo <= 0 || b.eng.length || b.moving && b.cls !== 'cav' && !b.falling) return;
   const r = trole(b); const range = r.range * (1 + clamp(tH(T, b.x, b.y) - 0.1, 0, 0.6) * 0.35);
@@ -3969,7 +3989,7 @@ function tShoot(T, b, dt) {
     const dx = o.x - b.x, dy = o.y - b.y; if (!tIsHorse(b) && (dx * b.fx + dy * b.fy) / d < 0.35) continue;
     // never into a melee where our own men fight
     if (o.eng.some(x => x.sd === b.sd)) continue;
-    const s = d - (o.st === 'rout' ? 40 : 0) - (tIsRanged(o) ? 10 : 0); if (s < bd) { bd = s; best = o; } }
+    const s = d - (o.st === 'rout' ? 40 : 0) - (tIsRanged(o) ? 10 : 0) - (b.order.k === 'attack' && b.order.tgt === o.id ? 80 : 0); if (s < bd) { bd = s; best = o; } }
   if (!best) return;
   b._fireT = (b._fireT || 0) + dt; if (b._fireT < 1) return; b._fireT = 0;
   const d = tDist(b, best); const fall = clamp(1.25 - d / range * 0.6, 0.55, 1.15);
@@ -9958,7 +9978,8 @@ function tvGive(fn, quiet) {
 // where the enemy is, so a line that has moved turns to face them
 function tvFoeDir(b) { const en = TV.T.blocks.filter(o => o.sd !== b.sd && tAlive(o) && o.st !== 'gone'); if (!en.length) return { fx: b.fx, fy: b.fy }; const cx = sum(en, o => o.x) / en.length, cy = sum(en, o => o.y) / en.length; const dx = cx - b.x, dy = cy - b.y, d = Math.hypot(dx, dy) || 1; return Math.abs(dy) > Math.abs(dx) * 0.6 ? { fx: 0, fy: Math.sign(dy) || (b.sd === TV.ps ? -1 : 1) } : { fx: dx / d, fy: dy / d }; }
 function tvMoveTo(b, x, y) { const T = TV.T; const f = tvFoeDir(b); tGive(T, b, 'move', { x: clamp(x, 6, 194), y: clamp(y, TF.Y0 + 5, TF.Y1 - 5) }); if (Math.hypot(x - b.x, y - b.y) >= 4) { b.order.fx = f.fx; b.order.fy = f.fy; } }
-function tvAttack(b, e) { const T = TV.T; if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id }); }
+// a tap on an enemy: foot and horse close with him; bowmen with arrows left go to bowshot and loose (Charge sends them in)
+function tvAttack(b, e) { const T = TV.T; if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id, shoot: tBowman(b) && b.ammo > 0 }); }
 function tvCentroid(bl) { return { x: sum(bl, b => b.x) / bl.length, y: sum(bl, b => b.y) / bl.length }; }
 // the buttons for whatever is selected
 function tvActions(bl) {
@@ -10113,7 +10134,7 @@ function tvBlockCard(b, deploy) {
     <div class="tOrd">${ords.map(k => `<button class="${b.order.k === k ? 'on' : ''}" data-act="tvOrder" data-arg="${k}">${TORD[k].n}</button>`).join('')}${!deploy ? `<button data-act="tvOrder" data-arg="halt">Halt</button><button class="${b.order.k === 'withdraw' ? 'on' : ''}" data-act="tvOrder" data-arg="withdraw">Fall back</button>` : ''}${tIsRanged(b) && !deploy ? `<button class="${!b.fire ? 'on' : ''}" data-act="tvFire">${b.fire ? 'Cease fire' : 'Fire at will'}</button>` : ''}</div>
     ${tStanceList(b).length ? `<div class="tOrd tSt">${tStanceList(b).map(k => `<button class="${tStanceOn(b, k) ? 'on' : ''}" data-act="tvStance" data-arg="${k}">${k === 'dig' && b.dig > 0 && b.dig < 1 ? `Digging… ${Math.round(b.dig * 100)}%` : k === 'dig' && b.dug ? 'Dug in ✓' : TSTANCE[k].n}</button>`).join('')}</div>` : ''}
     ${!deploy && T.cmd[b.sd].front && !T.cmd[b.sd].down && T.cmd[b.sd].block !== b.id && b.sd === TV.ps && b.st === 'ok' ? `<div class="btnrow"><button class="btn sm" data-act="tvCmd" data-arg="front">${T.cmd[b.sd].ruler ? 'The king' : 'The general'} rides to join them</button></div>` : ''}
-    <div class="note">${esc(b.order.k === 'skirmish' ? `Skirmishing with ${(T.blocks.find(x => x.id === b.order.tgt) || { name: 'the enemy' }).name.toLowerCase()}: tap another enemy to switch. ` : b.order.k === 'chase' ? 'They broke ranks to chase the enemy horse! Order them to halt, or they will come back on their own. ' : b.order.k === 'attack' ? `Attacking ${(T.blocks.find(x => x.id === b.order.tgt) || { name: 'the enemy' }).name.toLowerCase()}. ` : (TORD[b.order.k] ? TORD[b.order.k].d + '. ' : ''))}${deploy ? 'Tap an enemy block to send them at it.' : 'Tap an enemy to attack it, or the ground to move there.'}</div></div>`;
+    <div class="note">${esc(b.order.k === 'skirmish' ? `Skirmishing with ${(T.blocks.find(x => x.id === b.order.tgt) || { name: 'the enemy' }).name.toLowerCase()}: tap another enemy to switch. ` : b.order.k === 'chase' ? 'They broke ranks to chase the enemy horse! Order them to halt, or they will come back on their own. ' : b.order.k === 'attack' && b.order.shoot ? `Shooting at ${(T.blocks.find(x => x.id === b.order.tgt) || { name: 'the enemy' }).name.toLowerCase()} from bowshot; they follow if he draws off. Charge sends them in hand to hand. ` : b.order.k === 'attack' ? `Attacking ${(T.blocks.find(x => x.id === b.order.tgt) || { name: 'the enemy' }).name.toLowerCase()}. ` : (TORD[b.order.k] ? TORD[b.order.k].d + '. ' : ''))}${deploy ? 'Tap an enemy block to send them at it.' : tBowman(b) && b.ammo > 0 ? 'Tap an enemy to shoot at it, or the ground to move there.' : 'Tap an enemy to attack it, or the ground to move there.'}</div></div>`;
   return h;
 }
 function tvResult() {
@@ -11726,7 +11747,7 @@ const GUIDE = [
 <li><b>Skip ▶▶</b> plays the rest of a round at once. <b>Let the general finish it</b> hands the rest of the battle to your general.</li>
 <li>Prefer it all in one flow? <b>Play continuously instead</b> runs the battle in real time, with pause and 1×, 2× and 4× speeds. You can switch back at any moment.</li>
 <li><b>Giving orders, like moving pieces on a board:</b> tap a block, or a group along the bottom, then <b>drag</b> from one of its blocks. Let go on an enemy block to attack it, or on open ground to march there: a group keeps its shape and turns to face the enemy, and you see where every block will stand before you let go. Dragging open ground slides the field.</li>
-<li>The <b>action bar</b> at the bottom holds the orders for whatever is selected: Hold, Shoot, Advance, Charge (the nearest enemy), Flank, Skirmish, Fall back, <b>Stance</b> (bracing, digging in, shields and about face) and Cease fire. <b>More…</b> lists every order for one block.</li>
+<li>The <b>action bar</b> at the bottom holds the orders for whatever is selected: Hold, Shoot, Advance, Charge (the nearest enemy), Flank, Skirmish, Fall back, <b>Stance</b> (bracing, digging in, shields and about face) and Cease fire. <b>More…</b> lists every order for one block. <b>Bowmen</b> sent at an enemy, or told to advance, halt at bowshot and loose, and follow if he draws off; when their arrows are spent they fall back behind the line. Only <b>Charge</b> sends them in hand to hand.</li>
 <li><b>Your whole plan is on the field:</b> while you plan, every block shows an arrow to where it is going and a small sign of its order. <b>Undo</b> takes back the last order.</li>
 <li><b>Command points.</b> In each round your commander can give only so many orders: two to six, more for a skilled general and one more for a king. An order to a whole group counts once, and changing your mind about the same block or group is free. Blocks without new orders carry on as before.</li>
 <li>Where blocks meet, a line of clashing steel glows; numbers rise as men fall (red for yours); an edge that burns red is being hit from the flank or rear.</li>
