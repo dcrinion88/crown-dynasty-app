@@ -123,6 +123,7 @@ button, .choice, .card[data-act], tr[data-act] { touch-action: manipulation; -we
 .confirmRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .warnNote { color: #f0d08e !important; }
 .sel { background: var(--panel2); color: var(--vellum); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; min-height: 44px; }
+.hist.prof { font-style: normal; } .hist.prof p { margin: 0 0 9px; } .hist.prof p:last-child { margin-bottom: 0; } .hist.prof b { color: var(--gold); font-weight: 700; } button.lnk.histMore { display: block; margin-top: 8px; padding: 8px 0; font-size: 14.5px; }
 .hist { font-size: 14.5px; line-height: 1.5; color: var(--vellum); border-left: 2px solid var(--gold-dim); padding: 2px 0 2px 12px; font-style: italic; max-width: 62ch; }
 .slot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
 .slot > div { min-width: 0; }
@@ -928,7 +929,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v99, 2026-11-29';
+const BUILD_ID = 'v100, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -1117,6 +1118,58 @@ const HISTORY = {
   TUS: 'The Tuscan cities — Florence, Siena, Lucca — grew rich on banking and cloth. Florence minted the gold florin in 1252, which became the dollar of medieval Europe.',
 };
 function historyOf(id) { return HISTORY[id] || null; }
+// ================= PROFILES: a fuller account of a realm in real history, 1180 to 1340 =================
+// who they are, where they stand in 1180, their notable rulers, and what happened to them. This is what really happened,
+// not what will happen in the player's game. A realm without a profile shows its short note above.
+const PROFILE = {
+  ANG: { who: "The lands of the house of Anjou: England, and by inheritance and marriage Normandy, Anjou and Aquitaine. A French-speaking court ruling an English people, with the best-run treasury and law courts in the West.",
+    then: "Henry II is at the height of his power: overlord of Scotland, Wales and Ireland, and master of more of France than the French king.",
+    rulers: "Henry II (to 1189) · Richard the Lionheart, crusader · John, who lost Normandy · Henry III · Edward I, conqueror of Wales · Edward II · Edward III.",
+    events: "John lost Normandy and Anjou to France in 1204 and was forced to seal Magna Carta in 1215. Edward I conquered Wales in 1282–83 and nearly Scotland, but Edward II was beaten at Bannockburn in 1314. In 1337 Edward III began the Hundred Years' War, and in 1340 he claimed the French crown." },
+  SCO: { who: "A kingdom of two halves: the Gaelic Highlands and Isles, and a Lowlands of trading burghs and Norman-descended lords. Catholic, with a Church answering to Rome and not to England.",
+    then: "William the Lion is Henry II's vassal, the price of his capture in 1174. He buys Scotland's freedom back in 1189.",
+    rulers: "William the Lion (to 1214) · Alexander II, who fixed the border with England · Alexander III, who won the Hebrides from Norway · Robert the Bruce (1306–29) · David II.",
+    events: "Alexander III's death in 1286 left no clear heir, and Edward I of England moved in. Wallace won at Stirling Bridge (1297), Bruce at Bannockburn (1314), and England recognised Scottish independence in 1328. By 1340 the war had begun again." },
+  ISL: { who: "A Norse-Gaelic sea kingdom of Man and the Hebrides, ruled from the Isle of Man by the heirs of Godred Crovan. Its strength is its galleys; its overlord, in name, is the king of Norway.",
+    then: "Godred Olafsson rules from Man, while the sons of Somerled hold much of the southern Hebrides and go their own way.",
+    rulers: "Godred Olafsson (to 1187) · Ragnvald, the great sea-king (1187–1226) · Olaf the Black · Magnus Olafsson, the last king (died 1265).",
+    events: "Norway's last attempt to hold the Isles failed at Largs in 1263, and by the Treaty of Perth in 1266 Man and the Hebrides passed to Scotland. Man was then fought over by Scots and English, while the Macdonalds rose in the Hebrides as Lords of the Isles." },
+  GWY: { who: "The mountain principality of north Wales, guarded by Snowdonia and fed by the grain of Anglesey. Welsh in speech and law, with its own princes of the house of Aberffraw.",
+    then: "The sons of Owain Gwynedd have divided the land between them and are at each other's throats.",
+    rulers: "Dafydd ab Owain · Llywelyn the Great (1195–1240) · Dafydd ap Llywelyn · Llywelyn ap Gruffudd, the Last (to 1282).",
+    events: "Llywelyn the Great made Gwynedd master of Wales, and in 1267 England recognised his grandson as Prince of Wales. Edward I broke him: Llywelyn was killed in 1282, his brother Dafydd executed in 1283, and Gwynedd was ringed with the great castles of Caernarfon, Conwy and Harlech." },
+  DEH: { who: "The Welsh kingdom of the south-west, with its seat at Dinefwr. A land of princes, poets and constant border war with the Norman lords of the March.",
+    then: "The Lord Rhys is the strongest ruler in Wales and Henry II's justiciar in the south. In 1176 he held the gathering of poets at Cardigan remembered as the first eisteddfod.",
+    rulers: "Rhys ap Gruffydd, the Lord Rhys (to 1197) · his quarrelling sons Gruffydd, Maelgwn and Rhys Gryg · Rhys ap Maredudd, the last to hold Dinefwr's lands.",
+    events: "When the Lord Rhys died in 1197 his sons tore the kingdom apart, and it never recovered. Its princes became clients of Gwynedd or of the English crown. Rhys ap Maredudd's revolt of 1287 was the last, and the lands passed to the king of England." },
+  CON: { who: "The western kingdom of Ireland beyond the Shannon, ruled by the Ua Conchobair. Gaelic in law and custom, a land of cattle lords, poets and old monasteries.",
+    then: "Ruaidrí Ua Conchobair, the last High King of Ireland, has accepted Henry II as overlord. He gives up the kingship in 1183 and dies a monk's guest at Cong in 1198.",
+    rulers: "Ruaidrí Ua Conchobair · Cathal Crobhdearg, 'of the red hand' (to 1224) · Felim (to 1265) · Áed na nGall (to 1274).",
+    events: "The de Burghs conquered most of Connacht in 1235, leaving the kings a remnant around Roscommon. Áed na nGall beat them at Áth an Chip in 1270. The kings joined Edward Bruce's invasion and were crushed at Athenry in 1316, but by 1340 the de Burghs themselves had turned Gaelic." },
+  THO: { who: "North Munster, the land of the Dál gCais around the lower Shannon, ruled from Limerick by the Ua Briain, descendants of Brian Boru.",
+    then: "Domnall Mór Ua Briain, founder of the cathedral of Limerick, has held off the Normans since his victory at Thurles in 1174.",
+    rulers: "Domnall Mór Ua Briain (to 1194) · Donnchadh Cairbreach, who moved the seat to Ennis · Conchobar na Siudaine · Muirchertach Ua Briain.",
+    events: "Limerick fell to the English after Domnall Mór's death, and the kingdom shrank to what is now Clare. The crown granted it to the de Clares, but at Dysert O'Dea in 1318 Richard de Clare was killed and his line driven out. Thomond stayed Gaelic for two more centuries." },
+  DES: { who: "South Munster: the mountains and long sea-inlets of Cork and Kerry, ruled by the Mac Carthaig, heirs of the old Eóganacht kings of Cashel.",
+    then: "Diarmait Mac Carthaig has submitted to Henry II and lost Cork city to the Normans. He is killed at a parley in 1185.",
+    rulers: "Diarmait Mac Carthaig (to 1185) · Domnall Mór Mac Carthaig · Fínghin of Ringrone, victor of Callann (died 1261).",
+    events: "The FitzGeralds pushed deep into Desmond until Fínghin Mac Carthaig destroyed their army at Callann in 1261. After that the south-west stayed in Mac Carthaig hands. The FitzGeralds kept the east and became earls of Desmond in 1329." },
+  TYR: { who: "The land of the Cenél nEógain in the north of Ireland, the proudest of the old Uí Néill kingdoms. Hill country and forest, far from Dublin and hard to invade.",
+    then: "The Mac Lochlainn and Ua Néill families are fighting over the kingship, while John de Courcy carves out a Norman lordship in Ulster to the east.",
+    rulers: "Áed Méith Ua Néill (to 1230) · Brian Ua Néill, 'of the battle of Down' · Domnall Ua Néill (to 1325).",
+    events: "Áed Méith kept the Normans out. Brian Ua Néill destroyed the Mac Lochlainn at Caméirge in 1241 and claimed the high kingship, but was killed at Down in 1260. Domnall Ua Néill invited Edward Bruce to Ireland in 1315. The Ua Néill ruled here until 1607." },
+};
+function profileOf(id) { return PROFILE[id] || null; }
+let histOpen = null;
+// the note as it is shown: a profile opens in two steps so that it does not push the rest of the sheet off a phone's screen
+function historyHtml(id, short) {
+  const p = profileOf(id), h = historyOf(id); if (!p) return h ? `<div class="hist">${esc(h)}</div>` : '';
+  const part = (label, text) => `<p><b>${label}</b> ${esc(text)}</p>`;
+  if (short) return `<div class="hist prof">${part('Who they are.', p.who)}</div>`;
+  const open = histOpen === id;
+  return `<div class="hist prof">${part('Who they are.', p.who)}${part('In 1180.', p.then)}${open ? part('Notable rulers.', p.rulers) + part('What happened.', p.events) : ''}</div><button class="lnk histMore" data-act="histMore" data-arg="${id}">${open ? 'Show less' : 'Read on: their rulers, and what became of them'}</button>`;
+}
+
 function firstSentence(t) { if (!t) return ''; const m = t.match(/^.*?[.!?](\s|$)/); return m ? m[0].trim() : t; }
 
 // ================= ENGINE =================
@@ -8156,7 +8209,7 @@ function sheetRealmView(id) {
   const r = R(id); const me = ME(); const t = treaty(S.player, id); const war = atWar(id, S.player);
   const myS = realmStrength(S.player), theirS = realmStrength(id);
   const hist = historyOf(id) || (r.rebel ? `Rebels who have risen against ${R(r.of) ? R(r.of).n : 'their lord'}.` : null);
-  let h = hist ? `<div class="sec"><h3>History</h3><div class="hist">${esc(hist)}</div></div>` : '';
+  let h = hist ? `<div class="sec"><h3>${profileOf(id) ? 'In history' : 'History'}</h3>${profileOf(id) ? historyHtml(id) : `<div class="hist">${esc(hist)}</div>`}</div>` : '';
   h += `<div class="sec">${kv([['Ruler', `${esc(rulerTitle(r))} ${esc(r.ruler.name)}${r.ruler.born != null ? ', ' + ageOf(r.ruler) : ''}`], ['Faith', RELIGIONS[r.rel].n], ['Culture', CULTURES[r.cul] ? CULTURES[r.cul].n : r.cul], ['Provinces', provsOf(id).length], ['Military', `${theirS > myS * 1.5 ? 'much stronger' : theirS > myS * 1.1 ? 'stronger' : theirS > myS * 0.9 ? 'equal' : theirS > myS * 0.5 ? 'weaker' : 'much weaker'} than you`], ['Opinion of you', Math.round(rel(id, S.player))], ...(() => { const ties = k => Object.keys(r.tr).filter(o => r.tr[o][k] && S.realms[o] && S.realms[o].alive).map(o => o === S.player ? 'you' : R(o).n); const al = ties('ally'), tr = ties('trade'), mr = ties('marriage'); return [['Allies', esc(al.join(', ') || 'none')], ['Trades with', esc(tr.join(', ') || 'no one')], ...(mr.length ? [['Married into', esc(mr.join(', '))]] : []), ['Learning', `${Object.keys(r.tech).filter(k => r.tech[k]).length} of ${TECHS.length} techniques`]]; })(), ['At war with', [...enemiesOf(id)].map(x => R(x) ? R(x).n : '').join(', ') || 'no one']])}</div>`;
   const acts = [];
   if (!war) {
@@ -8291,7 +8344,7 @@ function sheetProv(p) {
     if (st.ctrl === S.player) { const w = warBetween(S.player, st.o); h += `<div class="sec"><h3>Occupied by your army</h3><div class="note occNote">Your soldiers hold ${esc(s.n)}, which is why it is striped on the map, but it still belongs to ${esc(owner.n)}. <b>It becomes yours when ${esc(owner.n)} cedes it in a peace treaty.</b> Win battles and take more of their provinces to raise your war score${w ? ` (now ${Math.round(playerScore ? playerScore(w) : w.score || 0)})` : ''}, then open Diplomacy and offer peace terms that take the provinces you occupy.</div><div class="btnrow"><button class="btn primary" data-act="realmView" data-arg="${st.o}">Offer peace terms to ${esc(owner.n)}</button></div></div>`; }
     else if (atWar(S.player, holder) || atWar(S.player, st.o)) h += `<div class="sec"><h3>Attack ${esc(s.n)}</h3><div class="note">Your army will march there and lay siege to its ${FORT_NAMES[st.fort].toLowerCase()}. Expect ${esc(R(holder).n)} to send an army to break the siege.</div>${armyChoicesFor(p, 'Attack')}</div>`;
     else if (!owner.rebel) h += `<div class="sec"><h3>Attack ${esc(s.n)}?</h3><div class="note">You are at peace with ${esc(owner.n)}. To attack this province you must first declare war.</div><div class="btnrow"><button class="btn danger" data-act="diplo" data-arg="${st.o}:war">Declare war on ${esc(owner.n)}</button><button class="btn" data-act="realmView" data-arg="${st.o}">Diplomacy</button></div></div>`;
-    const hist = historyOf(st.o); if (hist) h += `<div class="sec"><h3>About ${esc(owner.n)}</h3><div class="hist">${esc(hist)}</div><button class="btn" data-act="realmView" data-arg="${st.o}">Open ${esc(owner.n)}</button></div>`;
+    const hist = historyOf(st.o); if (hist) h += `<div class="sec"><h3>About ${esc(owner.n)}</h3>${profileOf(st.o) ? historyHtml(st.o, true) : `<div class="hist">${esc(hist)}</div>`}<button class="btn" data-act="realmView" data-arg="${st.o}">Open ${esc(owner.n)}</button></div>`;
   }
   const here = armiesAt(p);
   if (here.length) h += `<div class="sec"><h3>Armies here</h3>${here.map(a => `<div class="card" data-act="selArmy" data-arg="${a.id}" style="cursor:pointer"><div class="t"><b><i class="sw" style="background:${R(a.o).col}"></i>${esc(R(a.o).n)}</b><small>${fmtK(armyMen(a))}${a.atSea ? ' · at sea' : ''}</small></div></div>`).join('')}</div>`;
@@ -8483,6 +8536,9 @@ function renderLegend() {
   if (mapMode === 'terrain') items = Object.entries({ p: '#8fa66a', h: '#a59a63', m: '#857a6e', f: '#4f7a4a', d: '#d0b77d', s: '#b7b06e', w: '#6f9a8a', j: '#3f7a52' }).map(([k, c]) => [c, TERRAIN[k].n]);
   lg.hidden = !items; if (items) lg.innerHTML = items.map(([c, n]) => `<div><i class="sw" style="background:${c}"></i>${esc(n)}</div>`).join('');
 }
+
+// a realm's profile: the second half (rulers, what happened) opens and closes in place
+ACT.histMore = id => { histOpen = histOpen === id ? null : id; renderSheet(); };
 
 // ---------- the family: the line by custom, the heir you choose, rivals, and the crowns your kin may bring ----------
 function rulerChar() { const ru = ME() && ME().ruler; const c = ru && ru.id ? S.chars[ru.id] : null; return c && c.born === ru.born && c.name === ru.name ? c : null; }
