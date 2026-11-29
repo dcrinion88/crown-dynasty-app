@@ -928,7 +928,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v98, 2026-11-29';
+const BUILD_ID = 'v99, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -2123,6 +2123,10 @@ function checkBattles() {
       if (!sideA.length || !sideB.length) continue;
       if (S.battle || (S.pendingBattles || []).some(pb => pb.loc === +loc)) return;
       const playerIn = sideA.some(x => x.o === S.player) || sideB.some(x => x.o === S.player);
+      if (playerIn) {   // your men inside the walls do not watch a relief army fight alone: they sally and join it
+        const mine = sideA.some(x => x.o === S.player) ? sideA : sideB, foes = mine === sideA ? sideB : sideA;
+        if (foes.some(x => x.siege)) for (const k in S.armies) { const gz = S.armies[k]; if (gz.o === S.player && gz.garrison && gz.loc === +loc && !(gz.rout > 0) && !mine.includes(gz)) { gz.garrison = false; mine.push(gz); log(`The garrison of ${SITES[loc].n} sallies out to join the battle.`, 'good', +loc); } }
+      }
       const pA = sum(sideA, armyPower), pB = sum(sideB, armyPower); const mA = sum(sideA, armyMen), mB = sum(sideB, armyMen); const plA = sideA.some(x => x.o === S.player); const plStrong = playerIn && (plA ? pA >= pB : pB >= pA); const ratio = Math.max(pA, pB) / Math.max(1, Math.min(pA, pB));
       // a hopeless scrap is settled without you: when you are the weaker, only a very small one; when you are the stronger, anything you outmatch four to one
       const lopsided = plStrong ? (ratio >= 4 && Math.min(mA, mB) < 800) || ratio >= 8 : ratio >= 6 && Math.min(mA, mB) < 400;
@@ -8102,6 +8106,7 @@ function warOdds(id) {
   const theirS = realmStrength(id) + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
   const ratio = myS / Math.max(1, theirS);
   const v = ratio >= 1.6 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger.'] : ratio >= 1.1 ? ['The odds favour you', 'var(--good)', 'You are stronger, but not by much: a lost battle could turn it.'] : ratio >= 0.85 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.55 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
+  { const both = theirAllies.filter(o => treaty(o, S.player).ally); if (both.length) v[2] += ` ${both.map(o => R(o).n).join(' and ')} ${both.length > 1 ? 'are' : 'is'} sworn to both of you and will stand aside.`; }
   if (ratio < 0.85 && myS / Math.max(1, realmStrength(id)) >= 1.1) v[2] = `Alone they are no match for you. The danger is their friends (${theirAllies.filter(o => allyW(o) > 0).map(o => R(o).n).join(', ')}): if they march, expect the worst; if they stay at home, the war is yours.`;
   // men, and how many of them stand within reach of the other side's lands
   const FRONT = 600; const myLand = myProvs(), theirLand = provsOf(id);
@@ -8743,20 +8748,22 @@ function ambitionChoices() {
   const pool = Object.entries(REIGN_AMB).filter(([, a]) => !a.ok || a.ok()).map(([k, a]) => ({ k, w: 1 + 3 * a.tr.filter(t => tr.includes(t)).length + rnd() }));
   return pool.sort((a, b) => b.w - a.w).slice(0, 3).map(x => x.k);
 }
-function setAmbition(k) { const a = REIGN_AMB[k]; const g = reignOf(); g.amb = { k, need: a.need(), base: a.base ? a.base() : null, done: false, set: S.day }; log(`${ruler().name} sets out to be remembered as ${a.n.toLowerCase().replace(/^the /, 'the ')}: ${a.d(g.amb).toLowerCase()}.`, 'good'); }
+// a further ambition (taken up after the first is fulfilled) counts only what is done from the day it is set
+function setAmbition(k) { const a = REIGN_AMB[k]; const g = reignOf(); const second = !!g.amb1; g.amb = { k, need: a.need(), base: a.base ? a.base() : null, done: false, set: S.day }; if (second) { g.amb.second = true; g.amb.from = Math.max(0, a.prog(reignStats())); } log(`${ruler().name} sets out to be remembered as ${a.n.toLowerCase().replace(/^the /, 'the ')}: ${a.d(g.amb).toLowerCase()}.`, 'good'); }
 // half as much again, and never less than thirty gold a month more: a tiny realm must truly grow rich
 function richTarget(base) { return Math.round(Math.max(base * 1.5, base + 30)); }
-function ambitionProgress() { const g = reignOf(); const am = g.amb; if (!am) return null; const a = REIGN_AMB[am.k]; const v = a.prog(reignStats()); return { a, am, v: Math.max(0, v), need: am.need, done: am.done || v >= am.need }; }
+function ambitionProgress() { const g = reignOf(); const am = g.amb; if (!am) return null; const a = REIGN_AMB[am.k]; const v = a.prog(reignStats()) - (am.from || 0); return { a, am, v: Math.max(0, v), need: am.need, done: am.done || v >= am.need }; }
 function ambitionCheck() {
   const p = ambitionProgress(); if (!p || p.am.done || p.v < p.need) return;
-  p.am.done = S.day; const r = p.a.rw; ME().prestige += r.prestige || 0; if (r.mod) mod({ ...r.mod }); p.am.gold = rewardGold('g'); ME().gold += p.am.gold;   // the work of a reign: the largest reward
-  log(`AMBITION FULFILLED: ${ruler().name} has done it. ${p.a.d(p.am)}. ${fmt(p.am.gold)} gold, prestige +${r.prestige}.`, 'big');
+  p.am.done = S.day; const r = p.a.rw; const more = !!p.am.second; const pr = Math.round((r.prestige || 0) * (more ? 0.5 : 1)); ME().prestige += pr; if (r.mod && !more) mod({ ...r.mod }); p.am.gold = rewardGold(more ? 'h' : 'g'); ME().gold += p.am.gold;   // the work of a reign: the largest reward; a further ambition, a lesser one
+  if (!more) reignOf().second = S.day + 360;   // a year on, the court asks what comes next
+  log(`${more ? 'A FURTHER AMBITION' : 'AMBITION'} FULFILLED: ${ruler().name} has done it. ${p.a.d(p.am)}. ${fmt(p.am.gold)} gold, prestige +${pr}.`, 'big');
   queueEvent('ambitionDone', { k: p.am.k, am: { ...p.am } }); if (typeof dynAdd === 'function') dynAdd('amb', DYN_PTS.amb);
 }
 
 // ---------- epithets and the reign report ----------
 function epithetFor(old, s) {
-  const tr = old.traits || []; const am = reignOf().amb;
+  const tr = old.traits || []; const am = reignOf().amb1 || reignOf().amb;   // the first ambition fulfilled gives the name
   if (am && am.done) return REIGN_AMB[am.k].ep;
   if (s.years < 3) return 'the Brief';
   if (s.best === 1 && s.years >= 10) return 'the Great';
@@ -8779,7 +8786,7 @@ function epithetFor(old, s) {
 }
 // called by crown(), before the old ruler is archived
 function reignClose(old, how) {
-  const s = reignStats(); const ep = epithetFor(old, s); const am = reignOf().amb;
+  const s = reignStats(); const ep = epithetFor(old, s); const am = reignOf().amb1 || reignOf().amb;
   old.epithet = ep; old.reignStats = { years: s.years, conq: s.conq, lostProvs: s.lostProvs, won: s.won, lost: s.lost, works: s.works, best: s.best, rank: s.rank, amb: am ? { k: am.k, done: !!am.done } : null };
   if (am && !am.done) { ME().prestige -= 15; }
   if (typeof dynReignClose === 'function') dynReignClose(old, true);
@@ -8861,12 +8868,13 @@ Object.assign(EVENTS, {
   },
   ambitionPick: {
     title: 'The Ambition of a Reign', scene: 'throne',
-    text: () => `Every reign is remembered for something. ${ruler().name} (${(ruler().traits || []).map(t => TRAITS[t] ? TRAITS[t].n : t).join(', ') || 'no marked traits'}) must choose what this one will be remembered for. Fulfil it before ${ruler().sex === 'F' ? 'she' : 'he'} dies for a great reward and a name that lasts. Fail, and the chroniclers will be unkind (prestige −15).`,
-    choices: d => d.opts.map(k => { const a = REIGN_AMB[k]; const tmp = { need: a.need(), base: a.base ? a.base() : null }; return [a.n, `${a.d(tmp)}. Reward: ${rewardGoldTxt('g')}, prestige +${a.rw.prestige}, and the name "${a.ep}"`, () => setAmbition(k)]; }),
+    text: () => reignOf().amb1 ? `${ruler().name} has already earned a name: ${REIGN_AMB[reignOf().amb1.k].ep}. But the reign is not over, and the court asks what comes next. A further ambition brings a lesser reward, and there is no shame in leaving it undone.` : `Every reign is remembered for something. ${ruler().name} (${(ruler().traits || []).map(t => TRAITS[t] ? TRAITS[t].n : t).join(', ') || 'no marked traits'}) must choose what this one will be remembered for. Fulfil it before ${ruler().sex === 'F' ? 'she' : 'he'} dies for a great reward and a name that lasts. Fail, and the chroniclers will be unkind (prestige −15).`,
+    choices: d => { const more = !!reignOf().amb1; const ch = d.opts.map(k => { const a = REIGN_AMB[k]; const tmp = { need: a.need(), base: a.base ? a.base() : null }; return [a.n, more ? `${a.d(tmp)}, from today. Reward: ${rewardGoldTxt('h')}, prestige +${Math.round(a.rw.prestige / 2)}` : `${a.d(tmp)}. Reward: ${rewardGoldTxt('g')}, prestige +${a.rw.prestige}, and the name "${a.ep}"`, () => setAmbition(k)]; });
+      if (more) ch.push(['Enough for one reign', 'No further ambition', () => { const g = reignOf(); g.amb = g.amb1; g.amb1 = null; }]); return ch; },
   },
   ambitionDone: {
     title: d => REIGN_AMB[d.k].n, scene: 'throne',
-    text: d => `${ruler().name} has fulfilled the ambition of the reign: ${REIGN_AMB[d.k].d(d.am || reignOf().amb || { need: 0 }).toLowerCase()}. The chroniclers already call ${ruler().sex === 'F' ? 'her' : 'him'} ${ruler().name} ${REIGN_AMB[d.k].ep}.\n\n${(d.am || reignOf().amb || {}).gold ? fmt((d.am || reignOf().amb).gold) + ' gold, p' : 'P'}restige +${REIGN_AMB[d.k].rw.prestige}, and the realm is proud for ten years.`,
+    text: d => d.am && d.am.second ? `${ruler().name} has fulfilled a further ambition: ${REIGN_AMB[d.k].d(d.am).toLowerCase()}.\n\n${d.am.gold ? fmt(d.am.gold) + ' gold, p' : 'P'}restige +${Math.round(REIGN_AMB[d.k].rw.prestige / 2)}.` : `${ruler().name} has fulfilled the ambition of the reign: ${REIGN_AMB[d.k].d(d.am || reignOf().amb || { need: 0 }).toLowerCase()}. The chroniclers already call ${ruler().sex === 'F' ? 'her' : 'him'} ${ruler().name} ${REIGN_AMB[d.k].ep}.\n\n${(d.am || reignOf().amb || {}).gold ? fmt((d.am || reignOf().amb).gold) + ' gold, p' : 'P'}restige +${REIGN_AMB[d.k].rw.prestige}, and the realm is proud for ten years.`,
     choices: () => [['Very well', '', () => { }]],
   },
   reignReport: {
@@ -8910,7 +8918,7 @@ function prerogHtml() {
 function ambitionHtml() {
   const p = ambitionProgress(); const g = reignOf();
   if (!p) return `<div class="sec"><h3>Ambition of the reign</h3><div class="note">No ambition chosen. <button class="btn sm" data-act="pickAmbition">Choose one</button></div></div>`;
-  return `<div class="sec"><h3>Ambition: ${esc(p.a.n)}</h3><div class="note ${p.done ? '' : 'warnNote'}">${p.done ? '✓ Fulfilled. ' : ''}${esc(p.a.d(p.am))}${p.done ? '' : `: <b>${Math.min(p.v, p.need)} of ${p.need}</b>${p.am.k === 'rich' || p.am.k === 'wise' ? '%' : ''}`}. ${p.done ? `${esc(ruler().name)} will be remembered as ${esc(p.a.ep)}.` : `Fulfil it before ${ruler().sex === 'F' ? 'she' : 'he'} dies: ${rewardGoldTxt('g')}, prestige +${p.a.rw.prestige} and the name "${esc(p.a.ep)}". Fail: prestige −15.`}</div>${g.firstMonths != null && ME().firstYear && !ME().firstYear.done ? `<div class="note">The first year of the reign: ${ME().firstYear.score} of 4 tests met so far.</div>` : ''}</div>`;
+  return `<div class="sec"><h3>Ambition: ${esc(p.a.n)}</h3><div class="note ${p.done ? '' : 'warnNote'}">${p.done ? '✓ Fulfilled. ' : ''}${esc(p.a.d(p.am))}${p.done ? '' : `: <b>${Math.min(p.v, p.need)} of ${p.need}</b>${p.am.k === 'rich' || p.am.k === 'wise' ? '%' : ''}`}. ${p.am.second ? (p.done ? 'A further ambition, fulfilled.' : `A further ambition: ${rewardGoldTxt('h')} and prestige +${Math.round(p.a.rw.prestige / 2)} if it is done in this reign; nothing is lost if it is not.`) + (reignOf().amb1 ? ` ${esc(ruler().name)} is already remembered as ${esc(REIGN_AMB[reignOf().amb1.k].ep)}.` : '') : p.done ? `${esc(ruler().name)} will be remembered as ${esc(p.a.ep)}.` : `Fulfil it before ${ruler().sex === 'F' ? 'she' : 'he'} dies: ${rewardGoldTxt('g')}, prestige +${p.a.rw.prestige} and the name "${esc(p.a.ep)}". Fail: prestige −15.`}</div>${g.firstMonths != null && ME().firstYear && !ME().firstYear.done ? `<div class="note">The first year of the reign: ${ME().firstYear.score} of 4 tests met so far.</div>` : ''}</div>`;
 }
 Object.assign(ACT, {
   prerog: k => { const p = PREROG[k]; if (!p || prerogState(k)) return; askConfirm({ title: p.n + '?', text: `${p.d}.${p.cost() ? ` Cost: ${fmt(p.cost())} gold.` : ''}`, ok: p.n, fn: () => { const me = ME(); me.gold -= p.cost(); (me.prerog ||= {})[k] = S.day; const msg = p.go(); log(msg, 'good'); toast(msg, 'good'); staticDirty = true; renderSheet(); } }); },
@@ -8944,7 +8952,9 @@ function reignMonthly() {
   if (!me.firstYear && S.gen > 1 && me.ruler.crowned != null && S.day - me.ruler.crowned < 330) me.firstYear = { start: me.ruler.crowned, i: 0, score: 0, done: false }; // a reign begun before this update
   g.best = Math.min(g.best || 99, reignRank());
   const calm = !S.wars.some(w => R(w.a[0]) && R(w.a[0]).rebel && R(w.a[0]).of === S.player) && myProvs().every(p => S.prov[p].unrest < 40); g.calm = calm ? (g.calm || 0) + 1 : 0;
-  if (!g.amb && !S.queue.some(q => q.key === 'ambitionPick') && S.day - g.start > 30 && !g.asked) { g.asked = 1; queueEvent('ambitionPick', { opts: ambitionChoices() }); }
+  if (g.amb && g.amb.done && !g.amb.second && !g.amb1 && g.second === undefined) g.second = Math.max(g.amb.done + 360, S.day + 30);   // an ambition fulfilled before this was possible
+  if (g.amb && g.amb.done && !g.amb.second && !g.amb1 && g.second && S.day >= g.second) { g.amb1 = g.amb; g.amb = null; g.asked = 1; g.second = null; queueEvent('ambitionPick', { opts: ambitionChoices().filter(k => k !== g.amb1.k) }); }   // the first is kept; the reign may take up another
+  if (!g.amb && !S.queue.some(q => q.key === 'ambitionPick') && S.day - g.start > 30 && !g.asked) { g.asked = 1; queueEvent('ambitionPick', { opts: ambitionChoices().filter(k => !g.amb1 || k !== g.amb1.k) }); }
   firstYearMonthly(); ambitionCheck(); renownMonthly(); heirGeneralsSweep();
   // rulers who died before epithets existed: the chroniclers give them one now
   if (!S._epBackfill) { S._epBackfill = 1; for (const id in S.chars) { const c = S.chars[id]; if (!c.ruled || c.epithet) continue; const yrs = c.reign ? Math.round((c.reign[1] - c.reign[0]) / 360) : 0; const st = S.gen === 2 ? { years: yrs, conq: S.stats.conquered || 0, won: S.stats.battlesWon || 0, lost: S.stats.battlesLost || 0, works: worksCount(), lostProvs: 0, best: Math.min(...(S.rankHist || []).map(h => h.pos || 99), 99), devGrowth: 0, glory: false } : { years: yrs, conq: 0, won: 0, lost: 0, works: 0, lostProvs: 0, best: 99, devGrowth: 0 }; const was = me.reign; me.reign = { amb: null }; c.epithet = epithetFor(c, st); me.reign = was; c.reignStats = c.reignStats || { years: yrs, conq: st.conq, won: st.won, lost: st.lost, works: st.works, best: st.best, rank: st.best }; } }
