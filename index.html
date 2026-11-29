@@ -928,7 +928,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v96, 2026-11-29';
+const BUILD_ID = 'v97, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -3051,7 +3051,7 @@ async function cloudLoad(slot) {
   let s = ''; for (let i = 0; i < (cloudMeta[slot].chunks || 1); i++) { const d = await cloud.db.doc(cloud.base + 'save_' + slot + '_' + i).get(); if (!d.exists) return null; s += d.data().d; }
   return s;
 }
-function localMeta(slot) { try { const m = localStorage.getItem(SLOTS[slot] + '_meta'); if (m) return JSON.parse(m); if (localStorage.getItem(SLOTS[slot])) return { ruler: '?', realm: 'Saved game', date: '', gen: 1 }; } catch (e) { } return null; }
+function localMeta(slot) { try { const m = localStorage.getItem(SLOTS[slot] + '_meta'); const q = slot === 'auto' ? quitMeta() : null; if (q && (!m || (q.saved || 0) > (JSON.parse(m).saved || 0))) return q; if (m) return JSON.parse(m); if (localStorage.getItem(SLOTS[slot])) return { ruler: '?', realm: 'Saved game', date: '', gen: 1 }; } catch (e) { } return null; }
 // the newer of the two copies
 function slotInfo(slot) { const l = localMeta(slot), c = cloudMeta[slot]; if (l && c) return (c.saved || 0) > (l.saved || 0) ? { ...c, where: 'cloud' } : { ...l, where: 'local' }; return l ? { ...l, where: 'local' } : c ? { ...c, where: 'cloud' } : null; }
 function hasSave() { return Object.keys(SLOTS).some(k => slotInfo(k)); }
@@ -3063,18 +3063,32 @@ function latestSlot() { let best = null, t = -1; for (const k of Object.keys(SLO
 const saveBusy = {}, saveWait = {};
 function saveGame(slot = 'auto', opts = {}) {
   if (!S || !S.realms || !S.realms[S.player]) return Promise.resolve(false);
-  const job = { json: snapState(), meta: saveMeta(S), opts };
+  const job = { json: opts.json || snapState(), meta: opts.meta || saveMeta(S), opts };
   if (saveBusy[slot]) { saveWait[slot] = job; return saveBusy[slot]; }
   return saveBusy[slot] = (async () => { let ok = false, j = job; try { while (j) { ok = await saveWrite(slot, j); j = saveWait[slot]; saveWait[slot] = null; } } finally { saveBusy[slot] = null; saveWait[slot] = null; } return ok; })();
+}
+// The save made as the app is put away. A packed save takes a moment, and a phone may freeze the page before it is done,
+// so the game is first written at once, unpacked, beside the autosave. Loading the autosave takes whichever is newer;
+// the next autosave that is safely written clears this copy.
+const QUIT_KEY = 'crownQuitSave'; let quitAt = 0, quitDay = -1;
+function quitMeta() { try { const m = localStorage.getItem(QUIT_KEY + '_meta'); return m && localStorage.getItem(QUIT_KEY) ? JSON.parse(m) : null; } catch (e) { return null; } }
+function quitClear() { try { localStorage.removeItem(QUIT_KEY); localStorage.removeItem(QUIT_KEY + '_meta'); } catch (e) { } }
+function saveOnLeave() {
+  if (!S || !S.realms || !S.realms[S.player]) return Promise.resolve(false);
+  if (Date.now() - quitAt < 1500 && quitDay === S.day) return Promise.resolve(true);   // hiding and leaving arrive together: once is enough
+  const json = snapState(), meta = saveMeta(S); quitAt = Date.now(); quitDay = S.day;
+  try { localStorage.removeItem(QUIT_KEY + '_meta'); localStorage.setItem(QUIT_KEY, json); localStorage.setItem(QUIT_KEY + '_meta', JSON.stringify(meta)); } catch (e) { quitClear(); }   // no room: the packed save below is still tried
+  return saveGame('auto', { force: true, json, meta: { ...meta, saved: meta.saved + 1 } });
 }
 async function saveWrite(slot, { json, meta, opts }) {
   const packed = await packJson(json);
   let ok = false;
-  // the simple store first (it is written at once, even as the page is closing), then the database, which has room for saves of any size
+  // the simple store first, then the database, which has room for saves of any size
   try { localStorage.setItem(SLOTS[slot] + '_meta', JSON.stringify(meta)); } catch (e) { }
   try { localStorage.setItem(SLOTS[slot], packed); ok = true; } catch (e) { try { localStorage.removeItem(SLOTS[slot]); } catch (e2) { } }
   try { await idbSet(SLOTS[slot], { t: meta.saved, data: packed }); ok = true; } catch (e) { }
   // the cloud copy: always for manual saves; the autosave at most every two minutes
+  if (ok && slot === 'auto') { const q = quitMeta(); if (q && (q.saved || 0) <= (meta.saved || 0)) quitClear(); }   // the copy made on leaving is no longer the newest
   if (cloud && (slot !== 'auto' || opts.force || Date.now() - cloudLast > 120000)) { const c = await cloudSave(slot, packed, meta); ok = ok || c; }
   return ok;
 }
@@ -3083,6 +3097,7 @@ async function loadGame(slot = 'auto') {
     const info = slotInfo(slot); if (!info) return null;
     let str = null;
     if (info.where === 'cloud') str = await cloudLoad(slot);
+    if (!str && slot === 'auto') { const q = quitMeta(); if (q && (q.saved || 0) >= (info.saved || 0)) { try { str = localStorage.getItem(QUIT_KEY); } catch (e) { } } }   // the copy made as the app was put away, if nothing newer was written
     if (!str) { let rec = null; try { rec = await idbGet(SLOTS[slot]); } catch (e) { } let ls = null; try { ls = localStorage.getItem(SLOTS[slot]); } catch (e) { }
       str = rec && rec.data && (!ls || rec.t >= (info.saved || 0)) ? rec.data : ls || (rec && rec.data) || null; }   // whichever copy is the newer
     if (!str && info.where !== 'cloud') str = await cloudLoad(slot);
@@ -3090,7 +3105,7 @@ async function loadGame(slot = 'auto') {
     const s_ = await unpackJson(str); if (!s_ || s_.v < 3) return null; return migrate(s_);
   } catch (e) { errCaught('load', e); return null; }
 }
-function deleteSlot(slot) { try { localStorage.removeItem(SLOTS[slot]); localStorage.removeItem(SLOTS[slot] + '_meta'); } catch (e) { } idbDel(SLOTS[slot]).catch(() => { }); }
+function deleteSlot(slot) { if (slot === 'auto') quitClear(); try { localStorage.removeItem(SLOTS[slot]); localStorage.removeItem(SLOTS[slot] + '_meta'); } catch (e) { } idbDel(SLOTS[slot]).catch(() => { }); }
 // ---- save files: a copy the player keeps themselves ----
 async function exportSave() {
   const packed = await packJson(snapState()); const me = ME(); const name = `crown-${(me.n || 'realm').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${yearOf(S.day)}.crownsave`;
@@ -12611,8 +12626,8 @@ function loop(t) {
 }
 function me_fab() { const me = ME(); if (me && me.fabricating && S.day >= me.fabricating.until) { me.claims[me.fabricating.on] = true; log(`Your spymaster has found a claim on ${R(me.fabricating.on).n}. You now have cause for war.`, 'good'); swiftSlow(`your claim on ${R(me.fabricating.on).n} is ready`); me.fabricating = null; } return false; }
 window.addEventListener('resize', () => { resize(); clampView(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && booted && !S.over) saveGame('auto', { force: true }); });
-window.addEventListener('pagehide', () => { if (S && booted && !S.over) saveGame('auto', { force: true }); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && booted && !S.over) saveOnLeave(); });
+window.addEventListener('pagehide', () => { if (S && booted && !S.over) saveOnLeave(); });
 function boot(hot) {
   resize();
   if (hot && hot.S) { S = migrate(hot.S); startPlaying(); return; }
