@@ -928,7 +928,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v94, 2026-11-29';
+const BUILD_ID = 'v95, 2026-11-29';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -1332,6 +1332,12 @@ function assignColors() {
 // a gentle start gives the player four extra years before neighbours may turn on them
 // A realm at least two and a half times the player's strength does not attack without a word: its envoys come first with
 // a demand that gold or tribute can answer. Refuse once and for ten years it does not ask again.
+// provinces the player has gained over the last ten years: what makes a stronger neighbour decide it has watched long enough
+function playerGrowth() {
+  const G = S.growLog || (S.growLog = []); const y = yearOf(S.day); const n = myProvs().length;
+  if (!G.length || G[G.length - 1][0] !== y) { G.push([y, n]); if (G.length > 11) G.shift(); }
+  return Math.max(0, n - Math.min(...G.map(x => x[1])));
+}
 function aiWarOnPlayer(id, cb) {
   const me = R(S.player); if (!me || !me.alive || atWar(id, S.player) || me.tributeTo === id) return;
   const ratio = realmStrength(id) / Math.max(1, realmStrength(S.player)); S.ultim = S.ultim || {};
@@ -1893,7 +1899,7 @@ function endWar(w, terms) {
   for (const id of [...w.a, ...w.d]) { const r = R(id); if (r && r.rebel) { if (provsOf(id).length === 0) killRealm(id); else { r.rebel = false; r.n = r.n.replace('Rebels of ', '').replace('Claimant ', ''); log(`${r.n} wins its independence.`, 'war'); } } }
   const pl = [...w.a, ...w.d].includes(S.player);
   if (pl || [...w.a, ...w.d].some(x => notable(x))) {
-    const what = terms.winner ? `${R(winners[0]).n} wins` : 'White peace';
+    const what = terms.winner ? `${R(winners[0]).n} wins` : [...w.a, ...w.d].some(x => R(x) && R(x).raider) ? 'the raiders are gone' : 'White peace';
     log(`Peace between ${R(w.a[0]) ? R(w.a[0]).n : '?'} and ${R(w.d[0]) ? R(w.d[0]).n : '?'}: ${what}${(terms.cede || []).length ? ', taking ' + terms.cede.map(p => SITES[p].n).join(', ') : ''}${terms.gold ? `, with ${Math.round(terms.paid ?? terms.gold)} gold paid` : ''}${terms.tribute ? ', and tribute owed' : ''}.`, pl ? (winners.includes(S.player) ? 'good' : terms.winner ? 'bad' : 'info') : 'war');
   }
   cacheRealmProvs();
@@ -2018,7 +2024,7 @@ function checkSiegeStart(a) {
     if (!st.siege || !R(st.siege.by) || !atWar(st.siege.by, st.ctrl || st.o)) {
       if (st.truce && st.truce.by === a.o && st.truce.until > S.day && !isPlayer(a.o)) return;
       st.siege = newSiege(p, a.o);
-      if ((st.o === S.player || st.ctrl === S.player) && a.o !== S.player) log(`${R(a.o).n} lays siege to ${SITES[p].n}!`, 'bad', p);
+      if ((st.o === S.player || st.ctrl === S.player) && a.o !== S.player) { const said = S.sgSaid || (S.sgSaid = {}); const key = a.o + ':' + p; if (!(said[key] > S.day - 90)) log(`${R(a.o).n} lays siege to ${SITES[p].n}!`, 'bad', p); said[key] = S.day; }
       if (a.o === S.player) log(effFort(p) === 0 ? `Your army reaches ${SITES[p].n}. It has no walls and will fall within days.` : `Your army begins the siege of ${SITES[p].n} (${FORT_NAMES[st.fort]}). Tap your army, then “Command the siege”, to choose how to take it.`, 'war', p);
     }
     if (st.siege.by === a.o || sideAlly(st.siege.by, a.o)) a.siege = true;
@@ -2451,12 +2457,13 @@ function aiMonthly() {
     // opportunism: a much stronger neighbour attacks a rich but weakly defended player
     if (!atw && !r.rebel && !r.vassal && !r.kin && ps.length && r.stab > 30 && S.realms[S.player] && S.realms[S.player].alive && yr >= graceYear() && !atWar(id, S.player) && playerNb().has(id)) {
       const t = treaty(id, S.player);
-      if (!(t.truce > S.day) && !t.ally && !t.nap && rel(id, S.player) < 25) {
+      const grown = playerGrowth();   // each province you have won in ten years makes them warier, and good relations count for less
+      if (!(t.truce > S.day) && !t.ally && !t.nap && rel(id, S.player) < 25 + grown * 8) {
         const plS = realmStrength(S.player) + sum(Object.keys(R(S.player).tr).filter(o => R(S.player).tr[o].ally && S.realms[o] && S.realms[o].alive), o => realmStrength(o) * 0.5);
         const ratio = realmStrength(id) / Math.max(1, plS);
         const rich = clamp(realmDev(S.player) / 60, 0.2, 3);   // a poor little realm is hardly worth the march
-        const chance = clamp(0.002 * (ratio - 1.3) * (1 + r.ai.aggr * 2) * rich, 0, 0.03) * (S.rival && S.rival.id === id ? 2.5 : 1);
-        if (chance > 0 && rnd() < chance) aiWarOnPlayer(id, relFam(R(S.player).rel) !== relFam(r.rel) ? 'holy' : 'conquest');
+        const chance = clamp(0.002 * (ratio - 1.3) * (1 + r.ai.aggr * 2) * rich * (1 + grown * 0.5), 0, 0.03 + grown * 0.006) * (S.rival && S.rival.id === id ? 2.5 : 1);
+        if (chance > 0 && rnd() < chance) { if (grown >= 2) log(`${r.n} has watched your conquests long enough.`, 'bad'); aiWarOnPlayer(id, relFam(R(S.player).rel) !== relFam(r.rel) ? 'holy' : 'conquest'); }
       }
     }
     // a thin margin of food: clear land, build farms and granaries
@@ -2846,7 +2853,7 @@ const SCRIPTED = [
     // crusader host arrives at Acre / Tyre region
     const land = ['Acre', 'Tyre', 'Beirut', 'Tripoli (Levant)', 'Antioch'].map(PID).find(p => p != null && ['JER', 'TRI', 'ANT'].includes(S.prov[p].o)) ?? PID('Acre');
     const host = ['ANG', 'FRA', 'HRE'].filter(x => R(x).alive);
-    for (const h of host) { const ar = newArmy(h, land); ar.units = { knight: 900, maa: 1400, xbow: 1200, spear: 1800 }; ar.gen = { name: h === 'ANG' ? 'Richard the Lionheart' : h === 'FRA' ? 'Philip Augustus' : 'Frederick of Swabia', mar: h === 'ANG' ? 10 : 7, traits: h === 'ANG' ? ['aggressive', 'inspiring'] : ['cautious'], wins: 5 }; ar.xp = 40; if (R('AYY').alive) { const w = warBetween('AYY', 'JER'); if (w) joinWar(h, w, 'd'); else startWar(h, 'AYY', 'crusade', { silent: true }); } }
+    for (const h of host) { const ar = newArmy(h, land); ar.units = { knight: 900, maa: 1400, xbow: 1200, spear: 1800 }; ar.gen = { name: h === 'ANG' ? 'Richard the Lionheart' : h === 'FRA' ? 'Philip Augustus' : 'Frederick of Swabia', mar: h === 'ANG' ? 10 : 7, traits: h === 'ANG' ? ['aggressive', 'inspiring'] : ['cautious'], wins: 5 }; ar.xp = 40; if (R('AYY').alive) { const w = warBetween('AYY', 'JER'); if (w) joinWar(h, w, 'd'); else { const cw = startWar(h, 'AYY', 'crusade', { silent: true }); if (cw && typeof CRUSADE_BOX !== 'undefined') cw.theatre = { box: CRUSADE_BOX }; } } }
     if (R(S.player).rel === 'catholic') queueEvent('crusade', { n: 3 });
   } },
   { d: [1192, 8], f: () => { { const cw = typeof crusadeWar === 'function' ? crusadeWar() : null; if (cw) { const gone = cw.a.filter(x => ['ANG', 'FRA', 'HRE'].includes(x) && !isPlayer(x)); if (gone.length) { cw.a = cw.a.filter(x => !gone.includes(x)); log(`The crusader kings make their own peace with the Sultan and sail for home. Your crusade fights on without them.`, 'bad'); } } }
@@ -4794,7 +4801,7 @@ function marriageCandidates(forId) {
   const out = realms.map(r => {
     const cul = CULTURES[r.cul] || CULTURES.anglo; const ts = Object.keys(TRAITS);
     const age = clamp(tAge + ((rnd() * 8) | 0) - 3, 15, 60);
-    return { name: pick(wantSex === 'M' ? cul.m : cul.f) + ' of ' + r.n.replace(/^(Kingdom|Principality|Duchy|County|Republic|Sultanate|Empire) of /, ''), sex: wantSex, age, born: S.day - age * 360, realm: r.id, rel: r.rel, traits: [pick(ts)], dowry: Math.round(20 + realmDev(r.id) * 2.5), prestige: Math.round(Math.min(25, realmDev(r.id) / 6)) };
+    return { name: pick(wantSex === 'M' ? cul.m : cul.f) + ' of ' + r.n.replace(/^(Kingdom|Principality|Duchy|County|Republic|Sultanate|Empire) of /, ''), sex: wantSex, age, born: S.day - age * 360, realm: r.id, rel: r.rel, traits: [pick(ts)], dowry: Math.round(20 + Math.min(realmDev(r.id), realmDev(S.player) * 1.5) * 2.5), prestige: Math.round(Math.min(25, realmDev(r.id) / 6)) };
   });
   const cul = CULTURES[me.cul];
   out.push({ name: pick(wantSex === 'M' ? cul.m : cul.f) + ' of a great house of your realm', sex: wantSex, age: clamp(tAge, 15, 60), born: S.day - clamp(tAge, 15, 60) * 360, realm: null, rel: me.rel, traits: [pick(Object.keys(TRAITS))], dowry: 40, prestige: 2, local: true });
@@ -5325,6 +5332,7 @@ function closeLockedWar(key, how, title) {
 }
 // armies in a locked war stay in its region: any found outside it go home
 function theatreMonthly() {
+  for (const w of S.wars) if (!w.theatre && (w.cb === 'crusade' || w.kind === 'crusade') && typeof CRUSADE_BOX !== 'undefined') w.theatre = { box: CRUSADE_BOX };   // older saves: a crusade is fought in the East, whoever leads it
   for (const w of S.wars) { if (!w.theatre) continue;
     for (const k in S.armies) { const a = S.armies[k]; if (isPlayer(a.o) || !(w.a.includes(a.o) || w.d.includes(a.o)) || a.atSea || inTheatre(w, a.loc)) continue;
       const h = S.prov[a.loc].ctrl || S.prov[a.loc].o; const theirSide = w.a.includes(a.o) ? w.d : w.a; const tgt = a.path.length ? a.path[a.path.length - 1] : null; const th = tgt != null ? (S.prov[tgt].ctrl || S.prov[tgt].o) : null;
@@ -5339,7 +5347,7 @@ function msnFocus(id) { const m = S.msn && S.msn.active.find(x => x.id === id); 
 function missionsMonthly() {
   if (!S.realms[S.player] || !R(S.player).alive || ME().cap == null) return;
   const M = msnState(); const y = yearOf(S.day);
-  msnHoldTick(); theatreMonthly();
+  msnHoldTick(); theatreMonthly(); if (typeof playerGrowth === 'function' && S.realms[S.player] && S.realms[S.player].alive) playerGrowth();
   msnTakeLocals(); msnLocalsMonthly(); msnBonusCheck(); msnRoadMonthly();
   checkMissions();
   windDaily();
@@ -5432,7 +5440,8 @@ function missionBattle(lo, bt, w, l) {
     const s = SITES[bt.loc];
     const hit = b === 'mongol' ? MONGOLS.includes(lo) : b === 'baltcath' ? (R(lo) && R(lo).rel === 'catholic' && s.lon > 18 && s.lon < 42 && s.lat > 53 && s.lat < 64) : b.includes(lo);
     if (!hit) continue;
-    if (msnDecisive(bt, w, l)) { if ((bt.start[l] || 0) >= (m.bigNeed || (msnDef(m.id).bonus || {}).big || 1e9)) m.big = S.day; m.n++; m.lastWin = `at ${s.n}, where ${R(lo) ? R(lo).n : 'the enemy'} lost ${fmt(Math.round(bt.losses[l]))} men`; }
+    const ownBand = Array.isArray(b) && R(lo) && R(lo).raider && (bt.losses[l] || 0) > (bt.losses[w] || 0);   // the mission's own band: a beating counts whatever its size
+    if (msnDecisive(bt, w, l) || ownBand) { if ((bt.start[l] || 0) >= (m.bigNeed || (msnDef(m.id).bonus || {}).big || 1e9)) m.big = S.day; m.n++; m.lastWin = `at ${s.n}, where ${R(lo) ? R(lo).n : 'the enemy'} lost ${fmt(Math.round(bt.losses[l]))} men`; }
     else log(`A victory at ${s.n}, but too small to count for your mission "${msnDef(m.id).title}": the enemy army must be at least 2,000 strong and lose more men than you.`, 'info', bt.loc);
   }
   msnBonusCheck(); checkMissions();
@@ -5488,7 +5497,7 @@ function msnObjectives(m) {
     L.push({ ok: (m.held || 0) >= MSN_HOLD || msnOutright(m), t: `Hold ${g.need > 1 ? 'them all together' : 'it'} for six months (${Math.round(Math.min(m.held || 0, MSN_HOLD) / 30)} of 6), ${by}. If it is retaken the count starts again; winning it outright in a peace treaty completes the mission at once` });
   }
   if (g.hold) L.push({ ok: g.hold.every(n => msnHeld(PID(n))), t: `Keep ${g.hold.join(' and ')} in your hands ${by}. If an enemy takes it, the mission fails` });
-  if (g.beat) L.push({ ok: m.n >= g.need, t: `Win a decisive battle against ${g.beatName ? g.beatName : g.beat === 'mongol' ? 'a Mongol army' : g.beat === 'baltcath' ? 'a Catholic army (Swedes, Danes or Germans) in the north' : g.beat.map(x => R(x) ? R(x).n : x).join(' or ')}, ${by}: their army at least 2,000 strong, and they lose more men than you (${m.n} of ${g.need})` });
+  if (g.beat) L.push({ ok: m.n >= g.need, t: `Win a decisive battle against ${g.beatName ? g.beatName : g.beat === 'mongol' ? 'a Mongol army' : g.beat === 'baltcath' ? 'a Catholic army (Swedes, Danes or Germans) in the north' : g.beat.map(x => R(x) ? R(x).n : x).join(' or ')}, ${by}: ${g.beatName ? 'they must lose more men than you' : 'their army at least 2,000 strong, and they lose more men than you'} (${m.n} of ${g.need})` });
   if (m.mainDone) L.forEach(o => { o.ok = true; });
   if (d.bonus) L.push({ ok: !!m.bonus || msnBonusDone(m), t: `Bonus: ${msnBTxt(m, d)} (prestige +25${d.bonus.take ? ', and the city\'s plunder' : ''})`, bonus: true });
   if (g.work) { const done = !!(S.worksDone || {})[g.work]; L.push({ ok: done || !!(S.works || {})[g.work], t: 'Begin the great work (Realm → Great Works)' }); L.push({ ok: done, t: `Complete it ${by}` }); }
@@ -6378,6 +6387,7 @@ function diploFactors(target, kind, extra = {}) {
   if (kind === 'nap') f.push(['A pact costs them little', 20], [strong ? 'You are the stronger' : 'You are the weaker', strong ? 10 : -10]);
   if (kind === 'ally') { f.push(['Alliances are a heavy commitment', -25], ['Your size compared to theirs', Math.round(Math.min(30, sizeRatio * 15))]); if (enemiesOf(target).size) f.push(['They need friends in their wars', 15]); }
   if (kind === 'tribute') f.push(['No realm wants to pay', -60], ['Your strength compared to theirs', Math.round(Math.min(80, (realmStrength(S.player) / Math.max(1, realmStrength(target)) - 1) * 40))]);
+  if (kind === 'marry' && sizeRatio < 0.4) f.push(['Their house is far greater than yours', -Math.round((0.4 - sizeRatio) * 320)]);
   if (kind === 'marry') f.push(['Marrying beneath or above them', Math.round(-10 + Math.min(40, sizeRatio * 20))], ['Your prestige', Math.round(extra.prestige || 0)]);
   if (enemiesOf(target).has(S.player)) f.push(['You are at war with them', -200]);
   const v = sum(f, x => x[1]);
@@ -6462,7 +6472,7 @@ function resolveEnvoy(e) {
     const c = e.data.cand, forId = e.data.forId; const who = forId === 'ruler' ? me.ruler : S.chars[forId];
     const free = who && (forId === 'ruler' ? !me.ruler.spouse : !who.spouseObj) && who.alive !== false;
     if (!free) { out.title = 'The Match Is No Longer Needed'; out.lines.push('The marriage had already been settled another way.'); }
-    else if (out.ok) { doMarriage(forId, c); out.title = 'A Marriage Is Agreed'; out.lines.push(`${c.name} of ${r.n} accepts. ${c.dowry ? `A dowry of ${c.dowry} gold arrives, and ` : ''}an alliance is sealed.`); }
+    else if (out.ok) { doMarriage(forId, c); out.title = 'A Marriage Is Agreed'; out.lines.push(`${c.name} accepts. ${c.dowry ? `A dowry of ${c.dowry} gold arrives, and ` : ''}an alliance is sealed.`); }
     else { addRel(S.player, e.to, -5); out.title = 'The Match Is Refused'; out.lines.push(`${r.n} declines the match with ${c.name}.`); }
   }
   if (typeof staticDirty !== 'undefined') staticDirty = true;
@@ -7887,7 +7897,7 @@ function sheetRealm(sub) {
   if (tab === 'works') h += worksTab();
   if (tab === 'treasury') {
     h += `<div class="sec"><h3>Monthly accounts</h3>${kv([['Taxes', '+' + (L.tax || 0).toFixed(1), 'pos'], ['Trade', '+' + (L.trade || 0).toFixed(1), 'pos'], ['Mines & resources', '+' + (L.mine || 0).toFixed(1), 'pos'], ...(L.deals ? [['Trade agreements', '+' + L.deals.toFixed(1), 'pos']] : []), ...(L.demesne ? [['Royal demesne', '+' + L.demesne.toFixed(1), 'pos']] : []), ...(L.grainSold ? [['Surplus grain sold', '+' + L.grainSold.toFixed(1), 'pos']] : []), ...(L.tribute ? [['Tribute received', '+' + L.tribute.toFixed(1), 'pos']] : []), [`Army upkeep${me.payNote && (me.payNote.wage > 1.02 || me.payNote.war) ? ` <small>(${[me.payNote.war ? 'on campaign +50%' : '', me.payNote.wage > 1.02 ? `wages ×${me.payNote.wage.toFixed(2)}` : ''].filter(Boolean).join(', ')})</small>` : ''}`, '−' + (L.upkeep || 0).toFixed(1), 'neg'], ['Forts & garrisons', '−' + (L.forts || 0).toFixed(1), 'neg'], ...(L.watch ? [['City watch', '−' + L.watch.toFixed(1), 'neg']] : []), ...(L.gov ? [["Governors' share", '−' + L.gov.toFixed(1), 'neg']] : []), ...(L.ships ? [['Fleet', '−' + L.ships.toFixed(1), 'neg']] : []), [myProvs().length > 10 ? 'Court and administration' : 'Court', '−' + (L.court || 0).toFixed(1), 'neg'], ...(L.interest ? [['Loan interest', '−' + L.interest.toFixed(1), 'neg']] : []), ...(L.tributePaid ? [['Tribute paid', '−' + L.tributePaid.toFixed(1), 'neg']] : []), ...(L.missions ? [['Missionaries', '−' + L.missions.toFixed(1), 'neg']] : []), ['Balance', sgn(L.net || 0), (L.net || 0) >= 0 ? 'pos' : 'neg'], ['Treasury', fmt(me.gold) + ' gold']])}
-    <div class="note">Only ${Math.round(me.eff * 100)}% of taxes reach you: the rest is lost to distance and corruption. ${me.eff < 0.95 ? 'Chanceries, roads and a central capital help.' : ''}</div></div>`;
+    <div class="note">${me.eff >= 0.995 ? 'All your taxes reach you.' : `Only ${Math.round(me.eff * 100)}% of taxes reach you: the rest is lost to distance and corruption.`} ${me.eff < 0.95 ? 'Chanceries, roads and a central capital help.' : ''}</div></div>`;
     h += `<div class="sec"><h3>Taxation</h3><div class="seg">${TAX_NAMES.map((n, i) => `<button class="${me.tax === i ? 'on' : ''}" data-act="setTax" data-arg="${i}" ${me.tax === i ? '' : `data-two="Set ${n}?"`}>${n}</button>`).join('')}</div>
     <div class="note">Tap twice to change. Heavier taxes raise more but breed unrest and anger the towns. People accept a war tax while at war; without a reason, every rise is remembered as a grievance (now ${Math.round(me.grievance)}).${S.flags.charter ? ' Under the Great Charter, taxes above Customary need the barons\' consent: stability suffers.' : ''}</div></div>`;
     h += debaseHtml();
@@ -8025,8 +8035,8 @@ function warCard(w) {
   return `<div class="card"><div class="t"><b>${w.crusade ? 'Crusade against' : 'War with'} ${esc(them.map(x => R(x) ? R(x).n : '?').join(', '))}</b><small>since ${shortDate(w.start)}</small></div>${w.crusade && S.crusade && S.crusade.war === w.id && crusadeStatus() ? `<div class="note ${crusadeStatus().k === 'good' ? '' : 'warnNote'}">${esc(crusadeStatus().t)}</div>` : ''}
   <div class="meterRow"><span>War score</span><span class="m"><i style="width:${clamp(50 + ps / 2, 0, 100)}%;background:${ps >= 0 ? 'var(--good)' : 'var(--bad)'}"></i></span><b>${ps}</b></div>
   ${occupied.length ? `<div class="note ${peaceVerdict(w, { cede: occupied }).ok ? '' : 'warnNote'}">If you demand the lands you hold: ${esc(peaceVerdict(w, { cede: occupied }).why.join(' '))}</div>` : ''}
-  <div class="note">Your allies in this war: ${esc(us.filter(x => x !== S.player).map(x => { const ax = auxOf(w, x); const a = ax && S.armies[ax.army]; return R(x).n + (ax ? (a ? ` (an army of ${fmtK(armyMen(a))}${ax.mode === 'attack' ? ', paid for' : ''})` : ' (their army is gone)') : ''); }).join(', ') || 'none')}${them.some(x => auxOf(w, x)) ? `. Helping them: ${esc(them.filter(x => auxOf(w, x)).map(x => { const a = S.armies[auxOf(w, x).army]; return R(x).n + (a ? ` (an army of ${fmtK(armyMen(a))})` : ' (their army is gone)'); }).join(', '))}` : ''}. You occupy ${occupied.length} of their provinces${occupied.length ? ' (' + esc(occupied.map(p => SITES[p].n).join(', ')) + ')' : ''}; they hold ${lost.length} of yours. Win battles and take their castles to raise the score.</div>
-  ${them.some(x => R(x) && R(x).rebel) ? `<div class="btnrow"><button class="btn sm primary" data-act="rebelTalks" data-arg="${them.find(x => R(x) && R(x).rebel)}">Hear the rebels' demands</button></div>` : ''}${w.locked ? lockedWarHtml(w) : `<div class="btnrow"><button class="btn sm" data-act="peace" data-arg="${w.id}:white">Offer white peace (${peaceVerdict(w, {}).ok ? 'they should agree' : 'they will refuse for now'})</button>${occupied.length ? `<button class="btn sm primary" data-act="peace" data-arg="${w.id}:take">Demand occupied lands (${peaceVerdict(w, { cede: occupied }).ok ? 'they should agree' : 'they will refuse for now'})</button>` : ''}<button class="btn sm" data-act="peace" data-arg="${w.id}:gold">Demand ${Math.round(Math.max(30, (R(them[0]).last.income || 5) * 6))} gold</button>${ps > 30 ? `<button class="btn sm" data-act="peace" data-arg="${w.id}:tribute">Demand tribute</button>` : ''}<button class="btn sm danger" data-act="peace" data-arg="${w.id}:surrender">Surrender</button>`}</div></div>`;
+  <div class="note">Your allies in this war: ${esc(us.filter(x => x !== S.player).map(x => { const ax = auxOf(w, x); const a = ax && S.armies[ax.army]; return R(x).n + (ax ? (a ? ` (an army of ${fmtK(armyMen(a))}${ax.mode === 'attack' ? ', paid for' : ''})` : ' (their army is gone)') : ''); }).join(', ') || 'none')}${them.some(x => auxOf(w, x)) ? `. Helping them: ${esc(them.filter(x => auxOf(w, x)).map(x => { const a = S.armies[auxOf(w, x).army]; return R(x).n + (a ? ` (an army of ${fmtK(armyMen(a))})` : ' (their army is gone)'); }).join(', '))}` : ''}. You occupy ${occupied.length} of their provinces${occupied.length ? ' (' + esc(occupied.map(p => SITES[p].n).join(', ')) + ')' : ''}; they hold ${lost.length} of ${us.length > 1 ? "your side's" : 'yours'}. Win battles and take their castles to raise the score.</div>
+  ${them.some(x => R(x) && R(x).rebel) ? `<div class="btnrow"><button class="btn sm primary" data-act="rebelTalks" data-arg="${them.find(x => R(x) && R(x).rebel)}">${R(them.find(x => R(x) && R(x).rebel)).raider ? 'Hear what they want to go away' : "Hear the rebels' demands"}</button></div>` : ''}${w.locked ? lockedWarHtml(w) : `<div class="btnrow"><button class="btn sm" data-act="peace" data-arg="${w.id}:white">Offer white peace (${peaceVerdict(w, {}).ok ? 'they should agree' : 'they will refuse for now'})</button>${occupied.length ? `<button class="btn sm primary" data-act="peace" data-arg="${w.id}:take">Demand occupied lands (${peaceVerdict(w, { cede: occupied }).ok ? 'they should agree' : 'they will refuse for now'})</button>` : ''}<button class="btn sm" data-act="peace" data-arg="${w.id}:gold">Demand ${Math.round(Math.max(30, (R(them[0]).last.income || 5) * 6))} gold</button>${ps > 30 ? `<button class="btn sm" data-act="peace" data-arg="${w.id}:tribute">Demand tribute</button>` : ''}<button class="btn sm danger" data-act="peace" data-arg="${w.id}:surrender">Surrender</button>`}</div></div>`;
 }
 function sheetDiplo(sub) {
   const me = ME(); let h = '';
@@ -8273,7 +8283,7 @@ const ACT = {
   relPolicy: k => { ME().policy.relg = k; renderSheet(); }, consc: k => { ME().policy.consc = +k; renderSheet(); }, kidsPolicy: k => { ME().policy.children = k === 'true'; renderSheet(); },
   marry: id => { sheetArg = { marry: id }; renderSheet(); $('#sheetBody').scrollTop = 0; }, courtBack: () => { sheetArg = null; renderSheet(); },
   propose: i => { const c = sheetArg.cands[+i]; const forId = sheetArg.marry; const target = forId === 'ruler' ? ruler() : S.chars[forId];
-    askConfirm({ title: `Propose marriage to ${c.name}?`, text: `${target.name} would marry ${c.name}${c.realm ? ` of ${R(c.realm).n}. If they accept, you gain a dowry of ${c.dowry} gold and an alliance — and may be called into their wars` : `, of a great house of your own realm`}.${c.rel !== ME().rel ? ' A spouse of another faith upsets your clergy.' : ''}`, ok: 'Send the proposal', fn: () => { if (!c.realm) { proposeMarriage(forId, c); toast(`${c.name} accepts.`, 'good'); sheetArg = null; renderSheet(); return; } if (envoyPending(c.realm, 'marry')) { toast(`Envoys are already discussing a match with ${R(c.realm).n}.`, 'bad'); return; } const d = sendEnvoy(c.realm, 'marry', { forId, cand: c }); toast(`Envoys carry your proposal to ${R(c.realm).n}. An answer in about ${d} days.`, 'good'); sheetArg = null; renderSheet(); } }); },
+    askConfirm({ title: `Propose marriage to ${c.name}?`, text: `${target.name} would marry ${c.name}${c.realm ? `. If they accept, you gain a dowry of ${c.dowry} gold and an alliance — and may be called into their wars` : `, of a great house of your own realm`}.${c.rel !== ME().rel ? ' A spouse of another faith upsets your clergy.' : ''}`, ok: 'Send the proposal', fn: () => { if (!c.realm) { proposeMarriage(forId, c); toast(`${c.name} accepts.`, 'good'); sheetArg = null; renderSheet(); return; } if (envoyPending(c.realm, 'marry')) { toast(`Envoys are already discussing a match with ${R(c.realm).n}.`, 'bad'); return; } const d = sendEnvoy(c.realm, 'marry', { forId, cand: c }); toast(`Envoys carry your proposal to ${R(c.realm).n}. An answer in about ${d} days.`, 'good'); sheetArg = null; renderSheet(); } }); },
   famOpen: () => openSheet('family'),
   setHeir: id => ACT.famHeir(id),
   setHeirOld: id => askConfirm({ title: `Name ${S.chars[id].name} as heir?`, text: heirCandidates().slice().sort((a, b) => a.born - b.born)[0].id !== id ? 'This child is not your eldest. Passing over the eldest will anger the nobility when the crown passes, and an ambitious elder child may rise against the new ruler.' : 'The eldest child: the nobility will accept this choice.', ok: 'Name heir', fn: () => { ME().heir = id; toast(`${S.chars[id].name} is named heir.`, 'good'); renderSheet(); } }),
@@ -10218,7 +10228,7 @@ ACT.tvCmp = () => { if (!TV) return; TV.cmp = !TV.cmp; tvPanel(true); };
 function tvOddsStart() {
   const T = TV.T; const snap = JSON.stringify(T); TV.odds = { n: 0, w: 0, N: 20, T };
   const run = () => { if (!TV || TV.odds.T !== T || TV.odds.n >= TV.odds.N) return;
-    for (let i = 0; i < 2 && TV.odds.n < TV.odds.N; i++) { const C = JSON.parse(snap); for (const b of C.blocks) b.eng = []; tacQuick(C); TV.odds.n++; if (C.over === T.ps) TV.odds.w++; }
+    for (let i = 0; i < 2 && TV.odds.n < TV.odds.N; i++) { const C = JSON.parse(snap); for (const b of C.blocks) { b.eng = []; b.luck = 0.85 + rnd() * 0.3; } tacQuick(C); TV.odds.n++; if (C.over === T.ps) TV.odds.w++; }
     if (TV.T.phase === 'deploy') tvPanel(); setTimeout(run, 25); };
   setTimeout(run, 150);
 }
@@ -10296,7 +10306,8 @@ ACT.tvCmd = k => { if (!TV) return; const T = TV.T; const c = T.cmd[TV.ps]; tvSn
   if (k === 'back') { c.front = false; c.block = null; }
   else { const b = tvSel().find(x => x.cls !== 'rng') || T.blocks.filter(x => x.sd === TV.ps && x.cls !== 'rng').sort((x, y) => y.men - x.men)[0]; if (!b) return; c.front = true; c.block = b.id; }
   tvPanel(true); };
-ACT.tvBegin = () => { if (!TV) return; const T = TV.T; T.phase = 'battle'; T.speed = 1; T.rounds = !(S.opt && S.opt.tacRT); TV.planning = false; TV.round = 0; TV.roundEnd = null; TV.more = false; TV.undo = []; tvSetSel([]); for (const b of T.blocks) if (b.order.k === 'hold' && b.order.x == null) { b.order.x = b.x; b.order.y = b.y; } tacLog(T, 'The trumpets sound. The battle begins.', 'info'); tvPanel(true); };
+ACT.tvBegin = () => { if (!TV) return; const T = TV.T; if (T.phase === 'deploy') for (const b of T.blocks) b.luck = 0.85 + rnd() * 0.3;   // fortune is decided on the day, not when the general gave his estimate
+  T.phase = 'battle'; T.speed = 1; T.rounds = !(S.opt && S.opt.tacRT); TV.planning = false; TV.round = 0; TV.roundEnd = null; TV.more = false; TV.undo = []; tvSetSel([]); for (const b of T.blocks) if (b.order.k === 'hold' && b.order.x == null) { b.order.x = b.x; b.order.y = b.y; } tacLog(T, 'The trumpets sound. The battle begins.', 'info'); tvPanel(true); };
 ACT.tvAuto = () => { if (!TV) return; const T = TV.T; tacQuick(T); TV.res = tacFinish(T, TV.bt); T.phase = 'done'; tvPanel(true); };
 ACT.tvRetreat = () => { if (!TV) return; askConfirm({ title: 'Sound the retreat?', text: 'Your army leaves the field and the battle is lost, but men who withdraw in order are spared the worst of the pursuit.', ok: 'Sound the retreat', danger: true, fn: () => { const T = TV.T; T.over = T.os; T.why = 'withdraw'; } }); };
 ACT.tvClose = () => closeTactic();
