@@ -14,6 +14,11 @@ on:
         description: Version shown on the App Store
         type: string
         default: '1.0.0'
+      machine:
+        description: Which of GitHub's Macs to use (try another when the usual ones are all busy)
+        type: choice
+        default: macos-latest
+        options: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
   push:
     branches: [main]
     paths: ['native/**', '.github/workflows/ios.yml']
@@ -25,7 +30,7 @@ concurrency:
 jobs:
   build:
     name: Wrap and build
-    runs-on: macos-latest
+    runs-on: ${{ inputs.machine || 'macos-latest' }}
     timeout-minutes: 45
     defaults:
       run:
