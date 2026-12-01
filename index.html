@@ -931,7 +931,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v108, 2026-11-30';
+const BUILD_ID = 'v109, 2026-12-01';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -2339,7 +2339,7 @@ function unrestParts(p, r, overload, capP) {
   add('Grievances remembered (tax rises, broken promises)', r.grievance * 0.6);
   if (st.cul !== r.cul) add(`Foreign culture (${CULTURES[st.cul] ? CULTURES[st.cul].n : 'another people'})`, 10);
   if (st.rel !== r.rel) add(`Another faith (${RELIGIONS[st.rel] ? RELIGIONS[st.rel].n : 'other'})`, relFam(st.rel) === relFam(r.rel) ? 6 : 16);
-  if (st.conq > 0) add('Recently conquered', 8 + st.conq / 8);
+  if (st.conq > 0) add(st.unjust ? 'Taken in a war without cause' : 'Recently conquered', 8 + st.conq / 8);
   if (r.famine) add('Famine', 22 + (r.famineMonths || 0) * 2);
   if (st.sick) add('Sickness in the province', 10);
   add('War weariness', (r.warEx || 0) * 0.35);
@@ -2361,7 +2361,7 @@ function unrestParts(p, r, overload, capP) {
 }
 function monthlyProvince(p, r, overload, capP) {
   const st = S.prov[p], s = SITES[p];
-  if (st.conq > 0) st.conq--;
+  if (st.conq > 0) st.conq--; else if (st.unjust) delete st.unjust;
   const occ = st.ctrl && st.ctrl !== st.o;
   let target = sum(unrestParts(p, r, overload, capP), x => x[1]);
   if (!isPlayer(r.id)) target *= 0.75;
@@ -2458,10 +2458,11 @@ function disbandWeakest(id) { const arr = Object.values(S.armies).filter(a => a.
 function startWar(att, def, cb, opt = {}) {
   if (!S.realms[att] || !S.realms[def] || !S.realms[att].alive || !S.realms[def].alive || att === def || atWar(att, def)) return null;
   const w = { id: 'W' + (S.nid++), a: [att], d: [def], start: S.day, cb, score: 0, battles: 0, lead: att, target: def };
+  if (opt.unjust) w.unjust = true;   // begun by the player with no claim, faith or mission behind it
   S.wars.push(w);
   setTreaty(att, def, 'ally', false); setTreaty(att, def, 'nap', false); setTreaty(att, def, 'trade', false);
   addRel(att, def, -40);
-  if (!opt.silent && (notable(att) || notable(def))) log(`${R(att).n} declares war on ${R(def).n}${cb === 'holy' ? ' in the name of God' : cb === 'claim' ? ', pressing an old claim' : ''}.`, isPlayer(def) ? 'bad' : 'war', R(def).cap);
+  if (!opt.silent && (notable(att) || notable(def))) log(`${R(att).n} declares war on ${R(def).n}${cb === 'holy' ? ' in the name of God' : cb === 'claim' ? ', pressing an old claim' : cb === 'mission' ? ', as its mission demands' : w.unjust ? ' without cause' : ''}.`, isPlayer(def) ? 'bad' : 'war', R(def).cap);
   // allies of the defender answer
   if (!opt.noAllies) {
     for (const o in R(def).tr) { const t = R(def).tr[o]; if (t.ally && S.realms[o] && S.realms[o].alive && o !== att && !atWar(o, def)) {
@@ -2471,6 +2472,7 @@ function startWar(att, def, cb, opt = {}) {
         if (treaty(o, att).ally && allyChoice(o, att, def) === att) { if (isPlayer(att) || notable(o)) log(`${R(o).n}, allied to both ${R(att).n} and ${R(def).n}, stays out of the war.`, 'info', null, isPlayer(att) ? 'me' : 'world'); continue; }
         // the more they like you, the readier they are; a realm busy with its own war is slower to come
         let ch = clamp(0.3 + rel(o, def) / 120, 0.1, 0.97); if ([...enemiesOf(o)].some(x => atWarReal(o, x))) ch *= 0.5;
+        if (w.unjust) ch = Math.min(0.97, ch + 0.25);   // an attack without cause brings their friends running
         if (rnd() >= ch) { auxRefuse(o, def); continue; }
         const e = sendAux(o, w, 'd');
         if (e) { if (isPlayer(def)) log(`${R(o).n} answers your call: ${e.gen.name} marches to your aid with ${fmtK(armyMen(e))} men.`, 'good', e.loc, 'me'); else if (isPlayer(att)) log(`${R(o).n} sends ${fmtK(armyMen(e))} men to help defend ${R(def).n}.`, 'bad', e.loc, 'me'); }
@@ -2503,7 +2505,7 @@ function endWar(w, terms) {
     const mine = provsOf(S.player); const left = mine.filter(p => !terms.cede.includes(p));
     if (!left.length) { const keep = mine.includes(R(S.player).cap) ? R(S.player).cap : mine[0]; terms.cede = terms.cede.filter(p => p !== keep); terms.tribute = true; }
   }
-  for (const p of terms.cede || []) transferProv(p, w.cb === 'coalition' && S.prov[p].ctrl && winners.includes(S.prov[p].ctrl) ? S.prov[p].ctrl : (terms.to || winners[0]));   // in a league's peace each member keeps what it holds
+  for (const p of terms.cede || []) { transferProv(p, w.cb === 'coalition' && S.prov[p].ctrl && winners.includes(S.prov[p].ctrl) ? S.prov[p].ctrl : (terms.to || winners[0])); if (w.unjust && S.prov[p].o === S.player) { S.prov[p].conq = Math.max(S.prov[p].conq, 180); S.prov[p].unjust = 1; } }   // in a league's peace each member keeps what it holds
   if (w.cb === 'coalition') { for (const k in S.armies) if (S.armies[k].league === w.id) delete S.armies[k]; if (terms.winner && !winners.includes(S.player) && [...w.a, ...w.d].includes(S.player)) S.threat = Math.max(0, (S.threat || 0) - 25); }   // the league host goes home; a humbled realm is feared less
   for (const x of w.a) for (const y of w.d) { setTreaty(x, y, 'truce', S.day + 360 * 5); addRel(x, y, 20); }
   if (terms.winner && winners.includes(S.player) && R(S.player)) R(S.player).warEx = Math.max(0, (R(S.player).warEx || 0) - 8);   // a war won lifts the realm
@@ -2524,7 +2526,7 @@ function endWar(w, terms) {
 }
 function transferProv(p, to) {
   const st = S.prov[p]; const from = st.o; if (from === to) return;
-  st.o = to; st.ctrl = null; st.conq = 120; st.siege = null; st.builds = []; st.unrest = Math.max(st.unrest, 35);
+  st.o = to; st.ctrl = null; st.conq = 120; delete st.unjust; st.siege = null; st.builds = []; st.unrest = Math.max(st.unrest, 35);
   if (from && S.realms[from] && S.realms[from].cap === p) { const rest = realmProvs(from); S.realms[from].cap = rest.length ? rest.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b) : null; }
   if (to === S.player && S.rival && from === S.rival.id) S.rival.taken = (S.rival.taken || 0) + 1;
   if (to === S.player) { S.stats.conquered++; if (from && S.realms[from]) S.threat = Math.min(100, (S.threat || 0) + 3 + S.prov[p].dev * 0.4); }
@@ -6140,7 +6142,7 @@ function msnObjectives(m) {
   if (d.journey) { L.push({ ok: true, t: `Set out for ${m.data.dest || 'the shrine'}` }); L.push({ ok: S.day >= m.due, t: `Return home (${shortDate(m.due)})` }); return L; }
   if (g.take) {
     const open = g.take.filter(n => !msnHeld(PID(n))); const owners = [...new Set(open.map(n => S.prov[PID(n)].ctrl || S.prov[PID(n)].o).filter(o => o && o !== S.player && R(o)))];
-    if (open.length && owners.length) L.push({ ok: owners.some(o => atWar(S.player, o)), t: `Be at war with ${owners.map(o => R(o).n).join(' or ')}${owners.some(o => ME().claims[o]) ? ' (you hold a claim)' : relFam(R(owners[0]).rel) !== relFam(ME().rel) ? ' (a holy war needs no other cause)' : ''}` });
+    if (open.length && owners.length) L.push({ ok: owners.some(o => atWar(S.player, o)), t: `Be at war with ${owners.map(o => R(o).n).join(' or ')}${owners.some(o => ME().claims[o]) ? ' (you hold a claim)' : relFam(R(owners[0]).rel) !== relFam(ME().rel) ? ' (a holy war needs no other cause)' : ' (the mission is cause enough: no claim is needed)'}` });
     const t = msnTravel(msnNearest(open.map(PID))); if (t && t.sea) L.push({ ok: shipsFree(S.player, t.a) >= armyMen(t.a), t: `Ships to carry your army across the sea (room for ${fmt(fleetCap(S.player))}; your army has ${fmt(armyMen(t.a))})` });
     if (g.need >= g.take.length) for (const n of g.take) { const p = PID(n); L.push({ ok: msnHeld(p), t: `Take ${n}${msnHeld(p) ? '' : ` (held by ${R(S.prov[p].ctrl || S.prov[p].o) ? R(S.prov[p].ctrl || S.prov[p].o).n : 'no one'})`}` }); }
     else L.push({ ok: g.take.filter(n => msnHeld(PID(n))).length >= g.need, t: `Take any ${g.need > 1 ? g.need : 'one'} of ${g.take.map(n => n + (msnHeld(PID(n)) ? ' ✓' : '')).join(', ')}` });
@@ -7053,6 +7055,7 @@ const ENVOY_WHAT = { trade: 'a trade agreement', nap: 'a pact of non-aggression'
 function aidCost(o, w) { const side = w ? sideOf(w, S.player) : null; const n = side ? auxWant(o, w, side).want : 2000; return Math.round(Math.max(120, n * 0.25)); }
 function aidVerdict(o, w) {
   const side = sideOf(w, S.player); const foes = side === 'a' ? w.d : w.a; const foe = foes[0]; const why = []; const op = rel(o, S.player);
+  if (w.unjust && side === 'a') why.push('You began this war without cause: they will not march in it.');
   if (op < 25) why.push(`They do not like you enough (opinion ${Math.round(op)}; they need 25).`);
   if (foes.some(x => treaty(o, x).ally)) why.push(`They are allied to ${R(foes.find(x => treaty(o, x).ally)).n}.`);
   if (rel(o, foe) > op - 10) why.push(`They think as well of ${R(foe).n} as of you.`);
@@ -8735,11 +8738,16 @@ function warOdds(id) {
   const allyMen = sum(theirAllies, o => { const m = sum(Object.values(S.armies).filter(a => a.o === o && !a.garrison), armyMen); return m * (0.2 + 0.2 * clamp((rel(o, id) + 100) / 200, 0, 1)); });
   return { theirAllies, myAllies, theirS, myS, ratio, v, myMen, myNear, theirMen, theirNear, allyMen };
 }
+// what gives the player the right to attack this realm: a claim, another faith, or a mission (or crusade) that names them
+function warCause(id) { const me = ME(), r = R(id); if (!me || !r) return null; return me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : (typeof msnFoes === 'function' && msnFoes().has(id)) ? 'mission' : null; }
+const NO_CAUSE = { stab: 20, prestige: 25, rel: 5, threat: 12, conq: 180 };
+const NO_CAUSE_TXT = `stability −${NO_CAUSE.stab} for three years and prestige −${NO_CAUSE.prestige}; every realm trusts you less and your neighbours grow afraid of you; no ally will send men for a war subsidy, and their allies are surer to come; land you win stays restless half as long again`;
+const CAUSE_TXT = { claim: 'You hold a claim: this is a just war.', holy: 'A holy war against the unbeliever: a just cause in the eyes of your clergy.', mission: 'Your mission names them: that is cause enough, and this war costs you nothing in the eyes of the world.' };
 // realms allied to both you and them
 function o_shared(me, r) { return Object.keys(r.tr).filter(o => r.tr[o].ally && me.tr[o] && me.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== S.player && o !== r.id); }
 function warWarningHtml(id) {
   const me = ME(); const r = R(id); const t = treaty(S.player, id); const o = warOdds(id);
-  const cb = me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : null;
+  const cb = warCause(id);
   const capThreat = Object.values(S.armies).filter(a => a.o === id || o.theirAllies.includes(a.o)).some(a => kmBetween(a.loc, me.cap) < 700);
   const sideBox = (n, s, list, men, nearMen, whose, extra) => `<div class="side"><div class="nm">${esc(n)}</div><div class="men">${fmtK(Math.round(s * 10))}<small> strength</small></div><div class="note"><b>${fmtK(Math.round(men))} men</b>, ${fmtK(Math.round(nearMen))} of them within reach of ${whose} lands${extra ? `<br>+ about ${fmtK(Math.round(extra))} men from allies` : ''}</div><div class="note">${list.length ? 'With ' + list.map(x => esc(R(x).n)).join(', ') : 'No allies'}</div></div>`;
   let h = `<div class="warVerdict" style="border-color:${o.v[1]}"><b style="color:${o.v[1]}">${o.v[0]}</b><span>${o.v[2]}</span></div>`;
@@ -8752,16 +8760,16 @@ function warWarningHtml(id) {
   else if (t.truce > S.day) notes.push(`⚠ You have a truce with ${r.n} until ${yearOf(t.truce)}, from the last peace between you. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less. Wait until ${yearOf(t.truce)} to attack with clean hands.`);
   // a friend of both: they must choose
   for (const o of o_shared(me, r)) { const pick = allyChoice(o, S.player, id); notes.push(pick === id ? `⚠ ${R(o).n} is allied to both you and ${r.n}. If they come to ${r.n}'s aid, as they most likely will, your alliance with them ends and they fight you.` : `${R(o).n} is allied to both you and ${r.n}. They value your friendship more, and will most likely stay out of the war.`); }
-  notes.push(cb === 'claim' ? 'You hold a claim: this is a just war.' : cb === 'holy' ? 'A holy war against the unbeliever: a just cause in the eyes of your clergy.' : '⚠ You have no just cause: stability −15 and prestige −15, and every realm will trust you less. Your spymaster can forge a claim first.');
+  notes.push(cb ? CAUSE_TXT[cb] : `⚠ You have no just cause: ${NO_CAUSE_TXT}. Your spymaster can forge a claim first${me.fabricating && me.fabricating.on === id ? ` (yours will be ready in about ${Math.max(1, Math.ceil((me.fabricating.until - S.day) / 30))} months)` : ' (about six months)'}.`);
   { const own = o.theirAllies.filter(x => !o_shared(me, r).includes(x)); if (own.length) notes.push(`Their allies may each send an army to help defend them (the better they like ${r.n}, the more likely and the bigger): ${own.map(x => R(x).n).join(', ')}.`); }
-  { const mine = Object.keys(me.tr).filter(x => me.tr[x].ally && S.realms[x] && S.realms[x].alive && x !== id); if (mine.length) notes.push(`Your allies (${mine.map(x => R(x).n).join(', ')}) will not join a war you start. Once it begins you can offer one of them a war subsidy for an army.`); }
+  { const mine = Object.keys(me.tr).filter(x => me.tr[x].ally && S.realms[x] && S.realms[x].alive && x !== id); if (mine.length) notes.push(`Your allies (${mine.map(x => R(x).n).join(', ')}) will not join a war you start. ${cb ? 'Once it begins you can offer one of them a war subsidy for an army.' : 'In a war without cause they will not take a war subsidy either.'}`); }
   if (capThreat) notes.push(`⚠ Their armies are within reach of ${SITES[me.cap].n}. Keep a force at home: if your capital falls, you may die.`);
   return h + notes.map(n => `<div class="note ${n.startsWith('⚠') ? 'warnNote' : ''}">${esc(n)}</div>`).join('');
 }
 function warWarning(id) {
   const me = ME(); const r = R(id); const t = treaty(S.player, id); const out = [];
-  const cb = me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : null;
-  out.push(cb === 'claim' ? 'You hold a claim: this is a just war.' : cb === 'holy' ? 'A holy war against the unbeliever: a just cause in the eyes of your clergy.' : 'You have no just cause: stability −15 and prestige −15, and every realm will trust you less.');
+  const cb = warCause(id);
+  out.push(cb ? CAUSE_TXT[cb] : `You have no just cause: ${NO_CAUSE_TXT}.`);
   if (t.ally) out.push('They are your ally: breaking the alliance costs stability −15, nobles −10, prestige −25.'); else if (t.nap) out.push('You would break your pact of non-aggression: stability −15, nobles −10, prestige −25.'); else if (t.truce > S.day) out.push(`You would break your truce, which runs until ${yearOf(t.truce)}: stability −15, nobles −10, prestige −25.`);
   for (const o of o_shared(me, r)) out.push(`${R(o).n} is allied to you both: ${allyChoice(o, S.player, id) === id ? `they will most likely side with ${r.n} and end your alliance` : 'they will most likely stay out'}.`);
   const allies = Object.keys(r.tr).filter(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== S.player);
@@ -8786,8 +8794,8 @@ function sheetRealmView(id) {
     if ((S.embargoes || []).some(e => e.by === S.player && e.on === id && e.until > S.day)) acts.push(['liftEmb', 'Lift your embargo']); else acts.push(['embargo', 'Declare an embargo']);
     if (r.tributeTo !== S.player) acts.push(['tribute', 'Demand tribute', diploAccept(id, 'tribute').ok]);
     if (me.tributeTo === id) acts.push(['freedom', 'Stop paying tribute (war)']);
-    if (!me.claims[id] && !me.fabricating) acts.push(['claim', `Fabricate a claim (6 months, ${fmt(price(0.5, 60))} gold)`]);
-    const cb = me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : null;
+    if (!warCause(id) && !me.fabricating) acts.push(['claim', `Fabricate a claim (6 months, ${fmt(price(0.5, 60))} gold)`]);
+    const cb = warCause(id);
     acts.push(['war', cb === 'claim' ? 'Declare war (you hold a claim)' : cb === 'holy' ? 'Declare holy war' : 'Declare war without cause']);
   }
   if (t.ally && !war) { const ws = warsOf(S.player).filter(w => !sideOf(w, id) && !w.locked && sideOf(w, S.player) && !(sideOf(w, S.player) === 'a' ? w.d : w.a).some(x => treaty(id, x).ally));
@@ -9062,10 +9070,10 @@ function diploAction(id, k, terms) {
   if (k === 'freedom') { me.tributeTo = null; me.tributeUntil = null; startWar(id, S.player, 'tribute'); me.prestige += 10; mod({ m: 24, nob: 8, label: 'Free again' }); msg = `You refuse the tribute. ${r.n} is coming.`; good = false; }
   if (k === 'claim') { const cc = price(0.5, 60); if (me.gold < cc) { toast('Not enough gold.', 'bad'); return; } me.gold -= cc; me.fabricating = { on: id, start: S.day, until: S.day + 180 - me.council.spymaster.sk * 6 }; msg = 'Your spymaster begins searching the archives.'; }
   if (k === 'war') {
-    const t = treaty(S.player, id); const cb = me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : null;
-    if (!cb) { me.mods.push({ m: 36, stab: -15, label: 'War without cause' }); me.prestige -= 15; for (const o in S.realms) addRel(S.player, o, -5); }
+    const t = treaty(S.player, id); const cb = warCause(id);
+    if (!cb) { me.mods.push({ m: 36, stab: -NO_CAUSE.stab, label: 'War without cause' }); me.prestige -= NO_CAUSE.prestige; for (const o in S.realms) addRel(S.player, o, -NO_CAUSE.rel); S.threat = Math.min(100, (S.threat || 0) + NO_CAUSE.threat); }
     if (t.truce > S.day || t.ally || t.nap) { me.mods.push({ m: 60, stab: -15, nob: -10, label: 'Broke a treaty' }); me.prestige -= 25; for (const o in S.realms) addRel(S.player, o, -10); }
-    const w = startWar(S.player, id, cb || 'conquest'); if (w) { msg = `War is declared on ${r.n}.`; delete me.claims[id]; } good = false;
+    const w = startWar(S.player, id, cb || 'conquest', cb ? {} : { unjust: true }); if (w) { msg = `War is declared on ${r.n}.`; if (cb === 'claim') delete me.claims[id]; } good = false;
   }
   toast(msg, good ? 'good' : 'bad'); staticDirty = true; renderSheet();
 }
@@ -12385,7 +12393,7 @@ const GUIDE = [
 <li><b>Alliance:</b> each defends the other, and allies may march through each other's land. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and they each send it an army, not their whole might.</li>
 <li><b>Military access:</b> your armies may pass through their land.</li>
 <li><b>Demand tribute:</b> a weaker realm pays you 15% of its income, or goes to war.</li>
-<li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war.</li>
+<li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war. A war for a mission needs no claim.</li>
 </ul>
 <h4>A living world</h4>
 <p>Other realms do all of this too. They sign trade agreements, swear defensive alliances when a strong neighbour threatens them, marry into each other's houses, embargo their rivals, send grain to hungry friends, and train scholars of their own. Before you attack, open the target's realm page: <b>Allies</b> shows who may march to their aid, and <b>Trades with</b> shows whose goods you would cut off. The chronicle reports the big alliances, weddings and embargoes as they happen.</p>
@@ -12532,7 +12540,7 @@ const GUIDE = [
 </ul>` },
   { id: 'war', t: 'War and peace', b: `
 <ul>
-<li>To declare war you need a <b>cause</b>: a claim (from your spymaster) or a holy war against another faith. War without cause costs stability, prestige and the world's good opinion. Breaking a treaty or truce costs far more.</li>
+<li>To declare war you need a <b>cause</b>: a claim (from your spymaster), a holy war against another faith, or a mission that names the enemy. War without cause is a heavy step: stability −20 for three years, prestige −25, every realm trusts you less and your neighbours grow afraid of you sooner, no ally will send men for a war subsidy, the enemy's allies are surer to come, and the land you win stays restless half as long again. Breaking a treaty or truce costs more still.</li>
 <li><b>War score</b> rises as you win battles and occupy enemy provinces, weighted by their value.</li>
 <li>Peace options: <b>white peace</b>, <b>demand occupied lands</b>, <b>demand gold</b>, <b>demand tribute</b>, or surrender.</li>
 <li><b>Ultimatums.</b> A realm at least two and a half times your strength does not attack without a word. Its envoys come first, and you may buy five years of peace with gold (eight months of income), bend the knee and pay tribute, or refuse and fight. A realm you pay tribute to leaves you in peace. Refuse once, and for ten years it will not ask again.</li>
