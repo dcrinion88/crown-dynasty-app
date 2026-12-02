@@ -934,7 +934,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v111, 2026-12-02';
+const BUILD_ID = 'v112, 2026-12-02';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -1815,6 +1815,17 @@ function armyPower(a) {
 // mercenaries cost two and a half times the pay of your own men, whether they march alone or within one of your armies
 function mercFrac(a, k) { return a.merc ? 1 : (a.mercF && a.mercF[k]) || 0; }
 function mercMen(a) { let n = 0; for (const k in a.units) n += a.units[k] * mercFrac(a, k); return n; }
+// THE COST OF EMPIRE (v112). Two things keep gold a choice to the end:
+//  - the larger the host, the dearer each man: wagons, paymasters, captains. Every realm pays it; 5,000 men hardly notice,
+//    80,000 cost twice as much a man, 160,000 three times. A realm can no longer keep 300,000 men for the price of a village.
+//  - a wide realm costs more to rule (the player only): a share of income that rises from nothing at 20 provinces to a sixth at 100.
+// A game begun under the old rules meets them over five years (S.costFrom is set when it is first loaded).
+const HOST_MEN = 80000;
+function costRamp() { return S.costFrom ? clamp((S.day - S.costFrom) / (360 * 5), 0, 1) : 1; }
+function hostFactor(men) { return 1 + Math.max(0, men) / HOST_MEN * costRamp(); }
+// how many men a purse that would pay for T men at the plain rate can keep, once the host's own weight is counted
+function hostAfford(T) { const k = costRamp(); return k < 0.01 ? T : (Math.sqrt(1 + 4 * k * T / HOST_MEN) - 1) * HOST_MEN / (2 * k); }
+function adminShare(n) { return clamp((n - 20) / 500, 0, 0.16) * levelK() * costRamp(); }
 // soldiers' wages follow the wealth of the land: nothing extra in a poor realm, up to double in a rich one
 function wageLevel(r) { const n = provsOf(r.id).length; return n ? clamp(1 + (realmDev(r.id) / n - 4) * 0.12, 1, 2) : 1; }
 function armyUpkeep(a) { const realm = R(a.o); const horses = realm && stratAccess(realm.id).horses; let c = 0; for (const k in a.units) { const u = unitDef(a.mil || realm, k); const base = a.units[k] / u.men * u.upk; const f = mercFrac(a, k); c += base * (1 - f) * (horses && u.cls === 'cav' ? 0.85 : 1) + base * f * 2.5; } return a.garrison ? c * 0.6 : c; }
@@ -2253,11 +2264,12 @@ function monthlyRealm(id) {
   let upkeep = 0, armyFood = 0, armyMenTot = 0; const campaign = isPlayer(id) && warsOf(id).length > 0;
   for (const k in S.armies) { const a = S.armies[k]; if (a.o !== id) continue; if (!a.league) upkeep += armyUpkeep(a) * (campaign && !a.garrison ? 1.5 : 1); const men = armyMen(a); armyMenTot += men; const lo = S.prov[a.loc].o; if (lo === id || !atWar(id, lo)) armyFood += men / 1000 * 1.2; }
   if (r.tech.treasury) upkeep *= 0.9;
-  if (isPlayer(id)) { upkeep *= PAY[r.policy.armyPay || 'normal'].upk * wageLevel(r); r.payNote = { wage: wageLevel(r), war: campaign }; }
+  const hostF = hostFactor(armyMenTot); upkeep *= hostF;
+  if (isPlayer(id)) { upkeep *= PAY[r.policy.armyPay || 'normal'].upk * wageLevel(r); r.payNote = { wage: wageLevel(r), war: campaign, host: hostF, men: armyMenTot }; }
   const watch = isPlayer(id) ? watchCost(r) : 0;
   const forts = sum(ps, p => S.prov[p].fort * 0.25 + (S.prov[p].gar || 0) / 1000 * 0.15);
   // the court, and for the player the clerks, judges and couriers a wide realm cannot be ruled without (nothing up to ten provinces, then steeply more)
-  const court = 1 + ps.length * 0.08 + (isPlayer(id) ? Math.pow(Math.max(0, ps.length - 10), 1.5) * 0.35 * levelK() : 0);
+  const court0 = 1 + ps.length * 0.08 + (isPlayer(id) ? Math.pow(Math.max(0, ps.length - 10), 1.5) * 0.35 * levelK() : 0);
   const interest = sum(r.loans, l => l.amt * (r.tech.exchange ? 0.006 : 0.012));
   let tribute = 0;
   for (const o in r.tr) { const t = r.tr[o]; if (t.tributeTo && S.realms[t.tributeTo]) { /* paid in other loop */ } }
@@ -2273,6 +2285,8 @@ function monthlyRealm(id) {
   // the royal demesne: the crown's own manors, tolls and mints
   const demesne = isPlayer(id) ? 5 + S.prov[r.cap ?? ps[0]].dev * 0.6 : 0;
   const income = (tax + trade + mine + tribute + grainSold + deals + demesne) * (1 + (r.incBonus || 0) + sum(r.mods, m => m.inc || 0));
+  // ...and the clerks, judges and couriers of a wide realm take their share of what it yields
+  const court = court0 + (isPlayer(id) ? (income - grainSold) * adminShare(ps.length) : 0);
   const expense = upkeep + forts + court + interest + tributePaid + missions + ships + watch + govCut;
   r.gold += income - expense;
   // a steady view of income, so one good harvest sale does not look like a fortune
@@ -2971,7 +2985,8 @@ function levelKey() { return S.opt && LEVELS[S.opt.level] ? S.opt.level : 'stand
 function levelK() { return LEVELS[levelKey()].k; }
 // the largest realm within the player's reach, and the fear the player's size alone keeps alive
 function bigNeighbour() { let best = null, n = 0; for (const r of leagueReach()) { const k = provsOf(r.id).length; if (k > n) { n = k; best = r; } } return best ? { r: best, n } : null; }
-function threatRest() { const mine = myProvs().length; if (mine < 12) return 0; const b = bigNeighbour(); return Math.round(clamp((mine / Math.max(8, b ? b.n : 8) - 1.3) * 50 * levelK(), 0, 70)); }
+// (from 1250 the gap alone frightens more: with no rival near your size, the courts talk of a league again once each truce runs out)
+function threatRest() { const mine = myProvs().length; if (mine < 12) return 0; const b = bigNeighbour(); const ratio = mine / Math.max(8, b ? b.n : 8); const late = yearOf(S.day) >= 1250 && mine >= 25; return Math.round(clamp((late ? (ratio - 1.2) * 65 : (ratio - 1.3) * 50) * levelK(), 0, 70)); }
 // the great powers of the age: the largest realms, re-counted each year. They press their neighbours harder, and arm when one realm overshadows them
 function greatPowers() {
   if (S._gp && S._gp.day <= S.day && S._gp.day > S.day - 360) return S._gp.ids;
@@ -3009,6 +3024,7 @@ function absorbRealm(id, into, how) {
   for (let i = 0; i < NS; i++) if (S.prov[i].ctrl === id) S.prov[i].ctrl = into;
   g.gold += Math.max(0, r.gold || 0); g.mp = (g.mp || 0) + (r.mp || 0); r._inherited = true; cacheRealmProvs(); killRealm(id); cacheRealmProvs();
   S.stats.protected = (S.stats.protected || 0) + 1;
+  if (how === 'quiet') return;
   if (how === 'union') { S.stats.unions = (S.stats.unions || 0) + 1; log(`The crowns of ${g.n} and ${n} are joined: ${ps.length} provinces and all their soldiers now follow ${g.n}.`, 'bad', g.cap ?? null, 'me'); queueEvent('unionOfCrowns', { n, into: g.n, k: ps.length, total: provsOf(into).length }); return; }
   log(`Fearing your power, ${n} places itself under the protection of ${g.n}: its ${ps.length} province${ps.length === 1 ? '' : 's'} and its soldiers are theirs now.`, 'bad', g.cap ?? null, 'me');
   if (!S.flags.protectionSeen) { S.flags.protectionSeen = 1; queueEvent('protection', { n, into: g.n, k: ps.length }); }
@@ -3069,12 +3085,13 @@ function aiMonthly() {
     const horde = (id === 'MON' || ['GHD', 'ILK', 'CHG', 'YUA'].includes(id)) && yr >= 1206 && yr < 1290;
     if (horde) { r.gold = Math.max(r.gold, id === 'MON' ? 500 : 250) + (id === 'MON' ? 160 : 50); r.mp = Math.max(r.mp, id === 'MON' ? 60000 : 25000); }
     const inc = Math.max(1, r.incAvg ?? r.last.income ?? 1);
-    let target = inc * (atw ? 0.45 : 0.28) / 0.0042; // men affordable on an average month's income
+    let target = hostAfford(inc * (atw ? 0.45 : 0.28) / 0.0042); // men affordable on an average month's income, counting the weight of a large host
     if (r.kind === 'T') target *= 1.3; if (id === 'MON' && yr >= 1206 && yr < 1265) target = clamp(target * 3.5, 60000, 120000); else if (horde) target = clamp(target * 1.5, 20000, 60000);
     if (r.rebel) target = 0;
     // a great power overshadowed by the player arms to match: its frightened neighbours help to pay
     const gp = !horde && isGreatPower(id);
-    if (gp && (S.arming || []).includes(id)) { const want = Math.min(menOf(S.player) * 0.6 * levelK(), target * (1.3 + 0.5 * levelK())); if (want > target) { r.gold += (want - target) * 0.006; r.mp = Math.max(r.mp, 5000); target = want; r.arming = S.day; } }
+    const great = S.rival && S.rival.great && S.rival.id === id;   // the great rival keeps nine men in the field for every ten of yours, as far as its lands can bear
+    if (great || (gp && (S.arming || []).includes(id))) { const want = great ? Math.min(menOf(S.player) * 0.9 * levelK(), target * (1.6 + 0.8 * levelK())) : Math.min(menOf(S.player) * 0.6 * levelK(), target * (1.3 + 0.5 * levelK())); if (want > target) { r.gold += (want - target) * 0.0042 * hostFactor(want) * 1.25; r.mp = Math.max(r.mp, 5000); target = want; r.arming = S.day; } }
     const cur = sum(Object.values(S.armies).filter(a => a.o === id && !a.league), a => armyMen(a));
     if (cur < target && r.gold > 25 && r.mp > 300 && ps.length) {
       const roster = rosterOf(r); const safe = p => S.prov[p].o === id && !S.prov[p].ctrl && !S.prov[p].siege && !armiesAt(p).some(b => atWar(id, b.o)); const loc = r.cap != null && safe(r.cap) ? r.cap : ps.find(safe); if (loc == null) continue;
@@ -3132,7 +3149,13 @@ function aiMonthly() {
 function aiArmies() {
   for (const k in S.armies) {
     const a = S.armies[k]; if (!a || isPlayer(a.o) || a.must > 0) continue;
-    if (a.path.length) continue;
+    if (a.path.length) {
+      // on the march against you, it looks again: if your host now stands where it was going, and outmatches it and all who march with it, it halts and thinks afresh
+      if (!a.atSea && !a.league && !a.aux && a.invade == null && !(a.holdUntil > S.day) && warsOf(a.o).some(w => sideOf(w, S.player) && sideOf(w, S.player) !== sideOf(w, a.o))) {
+        const dest = a.path[a.path.length - 1]; const there = playerStackAt(dest);
+        if (there > 0) { const with_ = armyPower(a) + sum(Object.values(S.armies).filter(b => b !== a && !isPlayer(b.o) && !(b.rout > 0) && (b.o === a.o || sideAlly(b.o, a.o)) && (b.loc === a.loc || (b.path.length && b.path[b.path.length - 1] === dest))), armyPower);
+          if (there > with_ * 1.05) { a.path = a.prog > 0 ? [a.path[0]] : []; if (!a.path.length) a.prog = 0; } } }
+      continue; }
     const enemies = armyEnemies(a);
     const realm = R(a.o); if (!realm) continue;
     // a host held back (the Sultan's great armies in the months after a crusade lands): it keeps to its station and fights only if found
@@ -3203,6 +3226,21 @@ function aiArmies() {
       if (host === a) { myP += sum(armiesAt(a.loc).filter(b => b !== a && lw.a.includes(b.o) && !b.garrison && !(b.rout > 0)), armyPower);
         if (S.day - lw.start < 45 && S.prov[a.loc].o === a.o && !armiesAt(a.loc).some(b => hostileArmies(a, b))) continue; }   // it waits six weeks for the league to gather
     }
+    // Against you, the armies of one side march as one host when none of them could face your army alone (and together they nearly can):
+    // the smaller ones go to the strongest, stay at its side and share its sieges; the strongest waits six weeks for them. No more beating them one by one.
+    if (!lw && enemies.has(S.player) && !a.exp && !a.local && !a.keep && !a.aux && a.invade == null) {
+      const pm = playerHostNear(a.loc, 1400);
+      if (pm > 0 && myP < pm) {
+        const side = Object.values(S.armies).filter(b => !isPlayer(b.o) && (b.o === a.o || sideAlly(b.o, a.o)) && !b.atSea && !(b.rout > 0) && !b.garrison && !b.local && !b.exp && !b.aux && !b.league && b.invade == null && armyMen(b) >= 300 && kmBetween(b.loc, a.loc) < 900 && armyEnemies(b).has(S.player));
+        if (side.length > 1 && sum(side, armyPower) >= pm * 0.8) {
+          const host = side.slice().sort((x, y) => armyPower(y) - armyPower(x) || (x.id < y.id ? -1 : 1))[0];
+          if (host !== a) { const dest = host.path.length ? host.path[host.path.length - 1] : host.loc;
+            if (a.loc === dest) { if (!host.path.length && !a.siege) checkSiegeStart(a); continue; }   // with the host: it stays at its side
+            const r2 = findPath(a, a.loc, u => u === dest, 60, { pass: true }); if (r2 && !r2.path.some((q, i) => isSeaEdge(i ? r2.path[i - 1] : a.loc, q))) { a.path = r2.path; a.prog = 0; setEdge(a); continue; } }
+          else { const coming = side.some(b => b !== a && b.loc !== a.loc && !b.siege && (!b.path.length || b.path[b.path.length - 1] === a.loc));
+            if (a._gather && S.day - a._gather > 400) a._gather = null;   // a new season, a new muster
+            if (coming) { a._gather = a._gather || S.day; if (S.day - a._gather < 45 && !armiesAt(a.loc).some(b => hostileArmies(a, b))) continue; } }
+        } } }
     // armies standing together count as one host when they weigh a fight
     if (!lw) { const mates = armiesAt(a.loc).filter(b => b !== a && !b.garrison && !(b.rout > 0) && !b.atSea && !isPlayer(b.o) && (b.o === a.o || sideAlly(b.o, a.o))); if (mates.length) myP += sum(mates, armyPower); }
     const avoid = new Set();
@@ -3287,6 +3325,9 @@ function climateYear() {
 function setEdge(a) { const e = SITES[a.loc].adj.find(x => x[0] === a.path[0]); const sea = !!(e && (e[2] || (a.atSea && coastHop(a.loc, a.path[0])))); a.edge = e ? Math.max(1, edgeDays(a, a.loc, a.path[0], e[1], sea) - (sea && a.atSea ? 5 : 0)) : 3; a.edgeSea = sea; }
 // two shores side by side: a ship already at sea can sail from one to the other
 function coastHop(u, v) { return !!SITES[u].adj.some(x => x[0] === v && !x[2] && x[3]); } // the map marks which land borders the sea also joins
+// your field armies: the strength of all that stand in one place, and of your strongest stack within reach of a spot
+function playerStackAt(p) { let n = 0; for (const k in S.armies) { const b = S.armies[k]; if (b.o === S.player && b.loc === p && !b.garrison && !b.atSea && !(b.rout > 0)) n += armyPower(b); } return n; }
+function playerHostNear(p, km) { const at = {}; for (const k in S.armies) { const b = S.armies[k]; if (b.o !== S.player || b.garrison || b.atSea || b.rout > 0 || kmBetween(b.loc, p) > km) continue; at[b.loc] = (at[b.loc] || 0) + armyPower(b); } let best = 0; for (const q in at) if (at[q] > best) best = at[q]; return best; }
 function nearestEnemyArmy(a, maxDays) {
   let best = null, bd = 1e9; const en = armyEnemies(a);
   for (const k in S.armies) { const b = S.armies[k]; if (!en.has(b.o) || b.garrison || !hostileArmies(a, b)) continue; const d = kmBetween(a.loc, b.loc) / 22; if (d < maxDays && d < bd) { bd = d; best = b; } }
@@ -5216,6 +5257,29 @@ const EVENTS = {
     text: d => { const kids = heirCandidates(); return `${d.forced ? `${ruler().name} ${d.how || 'is dying'}. ` : ''}Your children wait. Choose who will wear the crown.\n\n${kids.map(c => `${c.name} (${ageOf(c)}, ${c.sex === 'F' ? 'daughter' : 'son'}): ${c.traits.map(t => TRAITS[t].n).and() || 'unformed'} — War ${c.sk.mar}, Admin ${c.sk.adm}, Diplomacy ${c.sk.dip}, Stewardship ${c.sk.ste}`).join('\n')}\n\nPassing over the eldest will anger the nobility. An ambitious child who is passed over may rise against the new ruler.`; },
     choices: d => heirCandidates().map(c => [c.name, `${ageOf(c)} years · ${c.traits.map(t => TRAITS[t].n).and() || 'no traits'}`, () => { ME().heir = c.id; if (d.forced) { ME()._awaitHeir = false; crown(c.id); } }]),
   },
+  baronsLeague: {
+    title: 'The Lords Come to Court Together', scene: 'court',
+    text: d => { const ps = d.ps.filter(p => S.prov[p].o === S.player && S.prov[p].gv); const names = ps.slice(0, 4).map(p => { const g = S.prov[p].gv.name, n = SITES[p].n; return g.endsWith(' of ' + n) ? g : `${g} of ${n}`; });
+      return `${d.n} of your lords have sworn to stand together, ${names.and()} at their head. A realm of ${myProvs().length} provinces cannot be watched from one court, and they know it. They ask for lighter dues and a say in who is set over them.\n\nRefuse, and they will close their gates as one.`; },
+    choices: d => { const me = ME(); const c = price(5, 250); const ps = d.ps.filter(p => S.prov[p].o === S.player && S.prov[p].gv && !S.prov[p].ctrl);
+      const lift = (list, v) => { for (const p of list) { const g = S.prov[p].gv; if (g) g.loy = clamp((g.loy ?? 60) + v, 0, 100); } };
+      return [['Grant what they ask', 'Income −6% for ten years; these lords\' loyalty +22', () => { me.mods.push({ m: 120, inc: -0.06, label: 'Dues lightened for the lords' }); lift(ps, 22); }],
+        ['Divide them with gold', `${fmt(c)} gold: half of them are won over (+25), the rest are left sullen (−4)`, () => { if (me.gold < c) { toast('The treasury cannot bear it: their demands are granted instead.', 'warn'); me.mods.push({ m: 120, inc: -0.06, label: 'Dues lightened for the lords' }); lift(ps, 22); return; } me.gold -= c; const h = Math.ceil(ps.length / 2); lift(ps.slice(h), 25); lift(ps.slice(0, h), -4); S.baronsCd = Math.min(S.baronsCd || 0, S.day + 360 * 4); }],
+        ['Refuse them', 'They rise together', () => { lordsRising(ps); }]]; },
+  },
+  lordsCharter: {
+    title: 'The Lords Demand a Charter', scene: 'court',
+    text: d => `${d.name} is crowned, but the great lords of the realm do not go home. They were not sure of this heir (standing ${d.v} of 100; 60 would have satisfied them), and before they swear they want their liberties written down: no tax without their counsel, their courts their own, their sons to follow them.`,
+    choices: d => { const me = ME(); const c = price(6, 300);
+      return [['Seal the charter', 'Income −8% for twenty years; every lord\'s loyalty +15, nobles +10', () => { me.mods.push({ m: 240, inc: -0.08, nob: 10, label: 'The charter of liberties' }); for (const p of governorsOf()) { const g = S.prov[p].gv; if (g && g.kind !== 'kid') g.loy = Math.min(100, (g.loy ?? 60) + 15); } S.stats.charters = (S.stats.charters || 0) + 1; }],
+        [`Buy their oaths`, `${fmt(c)} gold in gifts and offices; every lord's loyalty +8`, () => { if (me.gold < c) { toast('The treasury cannot bear it: the charter is sealed instead.', 'warn'); me.mods.push({ m: 240, inc: -0.08, nob: 10, label: 'The charter of liberties' }); return; } me.gold -= c; for (const p of governorsOf()) { const g = S.prov[p].gv; if (g && g.kind !== 'kid') g.loy = Math.min(100, (g.loy ?? 60) + 8); } }],
+        ['Refuse them', 'Stability −5; the least loyal of them will rise', () => { me.stab = Math.max(0, me.stab - 5); const worst = restlessOrAll().slice(0, 4); if (worst.length >= 2) lordsRising(worst); else if (worst.length) govRevolt(worst[0]); }]]; },
+  },
+  successionFails: {
+    title: 'A Disputed Succession', scene: 'revolt',
+    text: d => `${d.name} has been crowned, and half the realm will not have it (standing ${d.v} of 100; 40 would have kept the peace). ${d.who ? `${d.who} has raised a banner and called the far provinces out.` : 'The least loyal of the lords have closed their gates.'}\n\nAn heir is judged on the day the old ruler dies: by age, by blood, by whether he has governed, by the loyalty of the lords and the mood of the nobles. The Court shows how the next one stands.`,
+    choices: () => [['To arms', 'Civil war', () => { }], ['Open the Court', 'See how the next heir stands', () => { if (typeof openSheet === 'function') openSheet('court'); }]],
+  },
   newReign: {
     title: 'Long Live the Sovereign', scene: 'throne',
     text: d => { const c = S.chars[d.id] || ruler(); return `${ruler().name} is crowned in the year ${yearOf(S.day)}, the ${ordinal(S.gen)} ruler of your line.\n\n${yearsLeft()} years remain until 1340, when the world will judge your dynasty: only first place, held to the end, with an heir ready, is victory.${!ruler().spouse ? ' Marry soon: there can be no heir without a spouse.' : ''}${ME().regency ? '\n\nThe new ruler is not yet sixteen. A regency council governs and the nobles test its strength.' : ''}`; },
@@ -5367,6 +5431,11 @@ const EVENTS = {
     title: 'Men, Scholars and Laurels', scene: 'throne',
     text: () => { const me = ME(); return `More has changed since this game was last played.\n\n• Manpower: the reserve is now the men not already under arms, far and foreign provinces give fewer, and it refills over years, not months. You have ${fmtK(me.mp)} men left to call up${me.mpRegen ? ` and about ${fmtK(me.mpRegen * 12)} new men a year` : ''}. Costly battles add to the weariness of war.\n• Enemy armies gather before they fight, and judge your whole stack.\n• The score of your house (Rankings) counts everything your line has done, with Bronze, Silver and Gold laurels to earn. Yours stands at ${dynScore()}.\n• Twelve later techniques keep your scholars busy to 1340.\n• Great works now cost months of your income, less than before for a rich realm, and six works of a great house open once five great works stand.\n• A wide realm costs more to rule: Treasury shows it as Court and administration.`; },
     choices: () => [['Very well', '', () => { }], ['Open Rankings', 'See the score of your house', () => { if (typeof openSheet === 'function') openSheet('ranks'); }]],
+  },
+  newRules8: {
+    title: 'A Harder Crown to Keep', scene: 'throne',
+    text: () => { const me = ME(); const men = sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen); const n = myProvs().length; return `The world has changed since this game was last played, most of all for a realm that leads it.\n\n• A great rival. Once you stand far above every other realm (from 1240), the world gathers behind one great power: its neighbours join it until it is nearly your size, it arms as you arm, and it attacks when it dares. The Court shows it.\n• Enemy armies march as one host when none of them could face yours alone.\n• The larger the host, the dearer each man: twice the pay at 80,000 men, three times at 160,000. You have ${fmtK(men)} under arms. Every realm pays this, so their armies shrink as well.\n• A wide realm costs more to rule: a share of income, from nothing at 20 provinces to a sixth at 100. You hold ${n}.\n• The succession is tested. In a realm of thirty provinces or more, the lords weigh each new ruler: a prepared heir is crowned quietly, a middling one must seal a charter, a weak one faces a pretender. The Court shows how your heir stands and why.\n• Discontented lords find one another. When a tenth of them are disaffected they come to court together, to be satisfied, divided or fought.\n\nThe two new costs come in gently, over the next five years. Treasury shows both.`; },
+    choices: () => [['Open the Treasury', '', () => { if (typeof openSheet === 'function') openSheet('realm', 'treasury'); }], ['Very well', '', () => { }]],
   },
   newRules7: {
     title: 'Less Noise, Fewer Chores', scene: 'court',
@@ -5575,6 +5644,8 @@ function whispers() {
     else if (heir && ageOf(heir) >= 25 && !heir.spouseObj && !(heir.kids || []).length) add('heirUnwed', 'warn', `Your heir ${heir.name} is ${ageOf(heir)} and unmarried. Arrange a match in the Court: heirs' children carry the line.`, { go: 'court' });
     else if (ageOf(me.ruler) >= 60 && heir && !(heir.kids || []).length && ageOf(heir) >= 30) add('heirChildless', 'warn', `You are ${ageOf(me.ruler)}, and your heir ${heir.name} has no children yet. Your line is fragile.`, { go: 'court' });
     else if (L.length > 1 && L.filter(c => ageOf(c) < 40).length < 2) add('lineOld', 'bad', `Your house is growing old: of ${L.length} in line, ${L.filter(c => ageOf(c) < 40).length ? 'only one is' : 'none is'} under forty. Marry your kin now, or the line will end with them.`, { go: 'court' }); }
+  { const nx = typeof successionNext === 'function' ? successionNext() : null; const so = nx ? successionOutlook(nx) : null;   // the heir would not be accepted quietly, and the ruler is no longer young
+    if (so && so.k !== 'small' && so.k !== 'smooth' && ageOf(me.ruler) >= 45) add('succWeak', so.k === 'pretender' ? 'bad' : 'warn', so.k === 'pretender' ? `If ${me.ruler.name} died today the succession would be disputed: ${nx.name} stands at ${so.v} of 100 with the lords. The Court shows what would mend it.` : `If ${me.ruler.name} died today the lords would demand a charter of ${nx.name} (standing ${so.v} of 100; 60 is safe). The Court shows what would mend it.`, { go: 'court' }); }
   if ((S.threat || 0) >= 40) add('threat', S.threat >= 55 ? 'bad' : 'warn', `Your conquests alarm your neighbours (threat ${Math.round(S.threat)}). Above 55 they may swear a league against you: Diplomacy shows who would join.`, { go: 'diplo' });
   const embOn = (S.embargoes || []).find(e => e.on === S.player && e.until > S.day && S.realms[e.by]); if (embOn) add('embargo_' + embOn.by, 'warn', `${R(embOn.by).n} has closed its markets to you: your trade is down 12%. Improve relations to end it sooner.`, { go: 'realm', arg: 'trade' });
   { const cs = typeof crusadeStatus === 'function' ? crusadeStatus() : null; if (cs && S.crusade && !S.crusade.done && !S.crusade.over && crusadeDaysLeft() < 240) add('crusade', cs.k, 'Crusade vow: ' + cs.t, { go: 'diplo' }); }
@@ -7598,13 +7669,61 @@ function dynastyMonthly() {
 }
 
 // death from any cause: the crown passes to the named heir, the eldest child, or a brother or sister
+// ---------- THE SUCCESSION TEST (v112) ----------
+// In a realm of thirty provinces or more, a change of ruler is the moment the lords weigh the crown. The heir's standing is
+// reckoned from how well he was prepared; a strong heir is crowned without a murmur, a middling one must answer the lords'
+// demand for a charter, and a weak one faces a pretender (and perhaps the great rival behind him). The Court shows the
+// standing while the old ruler lives, with every reason, so that it can be mended in time.
+const SUCC_MIN = 30;
+function successionParts(c) {
+  const me = ME(); const P = []; const add = (l, v) => { if (Math.abs(v) >= 0.5) P.push([l, Math.round(v)]); }; if (!c) return P;
+  const age = ageOf(c); const rel = c._rel || 'kin';
+  add('The custom of the realm', 50);
+  add(age < 16 ? 'A child: a regency' : age < 21 ? 'Young and untried' : age <= 55 ? 'Of full age' : 'Old already', age < 16 ? -22 : age < 21 ? -8 : age <= 55 ? 6 : -6);
+  add(['son', 'daughter'].includes(rel) ? 'The ruler\'s own child' : /grand/.test(rel) ? 'A grandchild' : ['brother', 'sister'].includes(rel) ? 'A brother or sister' : 'A distant heir', ['son', 'daughter'].includes(rel) ? 8 : /grand/.test(rel) ? 2 : ['brother', 'sister'].includes(rel) ? -4 : -12);
+  if (me.heir === c.id) add('Named heir before the court', 6);
+  if (c.gov != null) add(`Has governed ${SITES[c.gov].n}`, 10); else if (age >= 18) add('Has never governed', -6);
+  if (c.spouseObj) add('Married', 3); if ((c.kids || []).some(k => S.chars[k] && S.chars[k].alive !== false)) add('Has children of his own'.replace('his', c.sex === 'F' ? 'her' : 'his'), 5);
+  const sk = c.sk ? (c.sk.mar + c.sk.adm + c.sk.dip) / 3 : 5; add(sk >= 5 ? 'Able' : 'Of small ability', (sk - 5) * 3);
+  const lords = governorsOf().map(q => S.prov[q].gv).filter(g => g && g.kind !== 'kid'); const loy = lords.length ? sum(lords, g => g.loy ?? 60) / lords.length : 60;
+  add(loy >= 55 ? 'Loyal lords' : 'Restless lords', (loy - 55) * 0.5);
+  add((me.est.nob ?? 55) >= 50 ? 'A contented nobility' : 'A sullen nobility', ((me.est.nob ?? 55) - 50) * 0.35);
+  add(me.stab >= 50 ? 'A stable realm' : 'An unstable realm', (me.stab - 50) * 0.2);
+  const n = myProvs().length; add('The weight of a wide realm', -clamp((n - SUCC_MIN) * 0.18, 0, 16) * levelK());
+  if (S.rival && S.rival.great && R(S.rival.id) && R(S.rival.id).alive) add(`${R(S.rival.id).n} waits for its chance`, -5);
+  if (warsOf(S.player).some(w => !w.locked && playerScore(w) < -15)) add('A war going badly', -8);
+  return P;
+}
+function successionStanding(c) { return clamp(sum(successionParts(c), x => x[1]), 0, 100); }
+// 'smooth' at 60 or more, 'charter' from 40, 'pretender' below
+function successionOutlook(c) { const v = successionStanding(c); return { v, k: myProvs().length < SUCC_MIN ? 'small' : v >= 60 ? 'smooth' : v >= 40 ? 'charter' : 'pretender' }; }
+function successionNext() { const L = lineOrder(); const me = ME(); return (me.heir ? L.find(c => c.id === me.heir) : null) || L[0] || null; }
+// the one who would raise his banner: the nearest adult in line after the heir, else the least loyal of the lords
+function successionRival(heirId) { return lineOrder().find(c => c.id !== heirId && ageOf(c) >= 16 && !c.lost && !/^(son|daughter|grand)/.test(c._rel || '')) || null; }   // never the new ruler's own children
+function successionTest(heir, out) {
+  const me = ME(); if (out.k === 'small') return;
+  if (S.wars.some(w => w.cb === 'civilwar' && (w.a.includes(S.player) || w.d.includes(S.player)) && S.day - (w.start ?? S.day) < 30)) return;   // a passed-over heir has already risen: one quarrel at a time
+  if (out.k === 'smooth') { log(`The lords do homage to ${heir.name} without a murmur: ${heShe(heir)} was well prepared (standing ${out.v}).`, 'good'); S.stats.successions = (S.stats.successions || 0) + 1; return; }
+  S.stats.succTests = (S.stats.succTests || 0) + 1;
+  if (out.k === 'charter') { queueEvent('lordsCharter', { v: out.v, name: heir.name }); return; }
+  const c = successionRival(heir.id);
+  if (c) { log(`${c.name} will not kneel to ${heir.name}.`, 'bad'); successionWar(c, 0.25 + clamp((40 - out.v) / 100, 0, 0.1));
+    // the great rival sees its chance
+    const rv = S.rival && S.rival.great ? S.rival : null; const w = rv && c.claimantOf ? S.wars.find(x => x.a.includes(c.claimantOf) || x.d.includes(c.claimantOf)) : null;
+    if (w && !atWar(rv.id, S.player) && !treaty(rv.id, S.player).ally && rnd() < 0.5 * levelK()) { const e = sendAux(rv.id, w, sideOf(w, c.claimantOf), 'attack'); if (e) log(`${R(rv.id).n} sends ${fmtK(armyMen(e))} men to back the pretender.`, 'bad', null, 'me'); }
+  } else { const worst = restlessOrAll().slice(0, 5); if (worst.length >= 2) lordsRising(worst); else if (worst.length) govRevolt(worst[0]); }
+  queueEvent('successionFails', { v: out.v, name: heir.name, who: c ? c.name : null });
+}
+function restlessOrAll() { return governorsOf().filter(p => { const g = S.prov[p].gv; return g && g.kind !== 'kid' && p !== ME().cap && !S.prov[p].ctrl; }).sort((a, b) => (S.prov[a].gv.loy ?? 60) - (S.prov[b].gv.loy ?? 60)); }
 function rulerDies(how) {
   const me = R(S.player); if (!me || me._dying || me._awaitHeir) return;
   me._diedHow = how;
   const L = lineOrder();
   if (!L.length) { log(`${me.ruler.name} ${how}. No child or kin survives to take the crown.`, 'big'); gameOver('noheir'); return; }
   const named = me.heir ? L.find(c => c.id === me.heir) : null; const next = named || L[0];
+  const out = successionOutlook(next);   // weighed as the old ruler dies, with the realm as he left it
   crown(next.id, next._rel);
+  if (!S.over && S.realms[S.player] && S.realms[S.player].alive) successionTest(S.chars[next.id] || next, out);
 }
 function crown(id, kind) {
   const me = R(S.player); const old = me.ruler; const heir = S.chars[id];
@@ -8699,7 +8818,8 @@ function sheetRealm(sub) {
   }
   if (tab === 'works') h += worksTab();
   if (tab === 'treasury') {
-    h += `<div class="sec"><h3>Monthly accounts</h3>${kv([['Taxes', '+' + (L.tax || 0).toFixed(1), 'pos'], ['Trade', '+' + (L.trade || 0).toFixed(1), 'pos'], ['Mines & resources', '+' + (L.mine || 0).toFixed(1), 'pos'], ...(L.deals ? [['Trade agreements', '+' + L.deals.toFixed(1), 'pos']] : []), ...(L.demesne ? [['Royal demesne', '+' + L.demesne.toFixed(1), 'pos']] : []), ...(L.grainSold ? [['Surplus grain sold', '+' + L.grainSold.toFixed(1), 'pos']] : []), ...(L.tribute ? [['Tribute received', '+' + L.tribute.toFixed(1), 'pos']] : []), [`Army upkeep${me.payNote && (me.payNote.wage > 1.02 || me.payNote.war) ? ` <small>(${[me.payNote.war ? 'on campaign +50%' : '', me.payNote.wage > 1.02 ? `wages ×${me.payNote.wage.toFixed(2)}` : ''].filter(Boolean).and()})</small>` : ''}`, '−' + (L.upkeep || 0).toFixed(1), 'neg'], ['Forts & garrisons', '−' + (L.forts || 0).toFixed(1), 'neg'], ...(L.watch ? [['City watch', '−' + L.watch.toFixed(1), 'neg']] : []), ...(L.gov ? [["Governors' share", '−' + L.gov.toFixed(1), 'neg']] : []), ...(L.ships ? [['Fleet', '−' + L.ships.toFixed(1), 'neg']] : []), [myProvs().length > 10 ? 'Court and administration' : 'Court', '−' + (L.court || 0).toFixed(1), 'neg'], ...(L.interest ? [['Loan interest', '−' + L.interest.toFixed(1), 'neg']] : []), ...(L.tributePaid ? [['Tribute paid', '−' + L.tributePaid.toFixed(1), 'neg']] : []), ...(L.missions ? [['Missionaries', '−' + L.missions.toFixed(1), 'neg']] : []), ['Balance', sgn(L.net || 0), (L.net || 0) >= 0 ? 'pos' : 'neg'], ['Treasury', fmt(me.gold) + ' gold']])}
+    h += `<div class="sec"><h3>Monthly accounts</h3>${kv([['Taxes', '+' + (L.tax || 0).toFixed(1), 'pos'], ['Trade', '+' + (L.trade || 0).toFixed(1), 'pos'], ['Mines & resources', '+' + (L.mine || 0).toFixed(1), 'pos'], ...(L.deals ? [['Trade agreements', '+' + L.deals.toFixed(1), 'pos']] : []), ...(L.demesne ? [['Royal demesne', '+' + L.demesne.toFixed(1), 'pos']] : []), ...(L.grainSold ? [['Surplus grain sold', '+' + L.grainSold.toFixed(1), 'pos']] : []), ...(L.tribute ? [['Tribute received', '+' + L.tribute.toFixed(1), 'pos']] : []), [`Army upkeep${me.payNote && (me.payNote.wage > 1.02 || me.payNote.war || me.payNote.host > 1.05) ? ` <small>(${[me.payNote.war ? 'on campaign +50%' : '', me.payNote.wage > 1.02 ? `wages ×${me.payNote.wage.toFixed(2)}` : '', me.payNote.host > 1.05 ? `a host of ${fmtK(me.payNote.men)} ×${me.payNote.host.toFixed(2)}` : ''].filter(Boolean).and()})</small>` : ''}`, '−' + (L.upkeep || 0).toFixed(1), 'neg'], ['Forts & garrisons', '−' + (L.forts || 0).toFixed(1), 'neg'], ...(L.watch ? [['City watch', '−' + L.watch.toFixed(1), 'neg']] : []), ...(L.gov ? [["Governors' share", '−' + L.gov.toFixed(1), 'neg']] : []), ...(L.ships ? [['Fleet', '−' + L.ships.toFixed(1), 'neg']] : []), [myProvs().length > 10 ? 'Court and administration' : 'Court', '−' + (L.court || 0).toFixed(1), 'neg'], ...(L.interest ? [['Loan interest', '−' + L.interest.toFixed(1), 'neg']] : []), ...(L.tributePaid ? [['Tribute paid', '−' + L.tributePaid.toFixed(1), 'neg']] : []), ...(L.missions ? [['Missionaries', '−' + L.missions.toFixed(1), 'neg']] : []), ['Balance', sgn(L.net || 0), (L.net || 0) >= 0 ? 'pos' : 'neg'], ['Treasury', fmt(me.gold) + ' gold']])}
+    ${me.payNote && me.payNote.host > 1.25 ? `<div class="note">The larger the host, the dearer each man: at ${fmtK(me.payNote.men)} men, each soldier costs ${me.payNote.host.toFixed(1)} times what he would in a small army (double at 80k, three times at 160k). Disbanding a tenth of the army would save about ${fmt(Math.round((L.upkeep || 0) * (1 - 0.9 * hostFactor(me.payNote.men * 0.9) / me.payNote.host)))} gold a month.</div>` : ''}${adminShare(myProvs().length) > 0.005 ? `<div class="note">Ruling ${myProvs().length} provinces takes ${Math.round(adminShare(myProvs().length) * 100)}% of your income in clerks, judges and couriers (nothing up to 20 provinces, a sixth at 100).</div>` : ''}
     <div class="note">${me.eff >= 0.995 ? 'All your taxes reach you.' : `Only ${Math.round(me.eff * 100)}% of taxes reach you: the rest is lost to distance and corruption.`} ${me.eff < 0.95 ? 'Chanceries, roads and a central capital help.' : ''}</div></div>`;
     h += `<div class="sec"><h3>Taxation</h3><div class="seg">${TAX_NAMES.map((n, i) => `<button class="${me.tax === i ? 'on' : ''}" data-act="setTax" data-arg="${i}" ${me.tax === i ? '' : `data-two="Set ${n}?"`}>${n}</button>`).join('')}</div>
     <div class="note">Tap twice to change. Heavier taxes raise more but breed unrest and anger the towns. People accept a war tax while at war; without a reason, every rise is remembered as a grievance (now ${Math.round(me.grievance)}).${S.flags.charter ? ' Under the Great Charter, taxes above Customary need the barons\' consent: stability suffers.' : ''}</div></div>`;
@@ -8795,7 +8915,9 @@ function sheetCourt(sub) {
   h += `<div class="sec"><h3>Children</h3>${kids.length ? kids.map(c => charCard(c, { sub: (c.sex === 'F' ? 'Daughter' : 'Son') + ' · ', extra: `<div class="btnrow">${me.heir === c.id ? '<span class="chip g">Named heir</span>' : `<button class="btn sm" data-act="setHeir" data-arg="${c.id}">Name as heir</button>`}${ageOf(c) >= 16 && !c.spouseObj ? `<button class="btn sm" data-act="marry" data-arg="${c.id}">Arrange marriage</button>` : c.spouseObj ? `<span class="chip">married to ${esc(c.spouseObj.name)}</span>` : ''}${ageOf(c) >= 16 ? (c.gov != null ? `<span class="chip y">governs ${esc(SITES[c.gov].n)}</span><button class="btn sm" data-act="recallGov" data-arg="${c.id}">Recall to court</button>` : `<button class="btn sm" data-act="makeGov" data-arg="${c.id}">Make governor</button>`) : ''}${!c.tutor && ageOf(c) >= 6 && ageOf(c) < 16 ? `<button class="btn sm" data-act="pickTutor" data-arg="${c.id}">Choose tutor</button>` : ''}</div>` })).join('') : `<div class="note">${ageOf(ru) < 40 ? 'No children yet — none can be born before the ruler turns 40.' : ru.spouse ? 'No children yet. Each year after 40 brings a chance of a birth.' : 'No children and no spouse.'}</div>`}</div>`;
   h += `<div class="note">${kids.length ? 'When the sovereign dies, the named heir takes the crown (or the heir by custom, if none is named). Grown children can govern a province: they learn to rule, the province is calmer, and if the capital falls they are safe far away.' : 'Without a child, the crown would pass to your nearest kin: see the line of succession below. With no one left in line, the dynasty ends.'}</div>`;
   { const L = successionLine(); const st = lineStrength(); const cls = st.k === 'secure' ? '' : 'warnNote';
-    h += `<div class="sec"><h3>Line of succession</h3><div class="note ${cls}"><b>${esc(st.t)}</b></div>${L.slice(0, 10).map((c, i) => `<div class="unitrow"><div><div class="nm">${i + 1}. ${esc(c.name)}${me.heir === c.id ? ' · named heir' : ''}</div><div class="st">${esc(c._rel)}, ${ageOf(c)}${c.spouseObj ? ` · married to ${esc(c.spouseObj.name)}` : ageOf(c) >= 16 ? ' · unmarried' : ''}${(c.kids || []).filter(k => S.chars[k] && S.chars[k].alive !== false).length ? ` · ${(c.kids || []).filter(k => S.chars[k] && S.chars[k].alive !== false).length} children` : ''}${c.gov != null ? ` · governs ${esc(SITES[c.gov].n)}` : ''}</div></div>${ageOf(c) >= 16 && !c.spouseObj ? `<button class="btn sm" data-act="marry" data-arg="${c.id}">Arrange marriage</button>` : ''}</div>`).join('') || '<div class="note">No one at all.</div>'}<div class="note">Your named heir comes first. After them the line follows custom: the eldest line first, sons before daughters, and a child who has died is followed by their own children; then your brothers and sisters and theirs. You can name anyone in the line as heir from the Family tree. Married sons and daughters have children of their own, so marry your heirs young. If no one is left in line, your house ends.</div></div>`; }
+    const nx = successionNext(); const so = nx ? successionOutlook(nx) : null;
+    const soHtml = so && so.k !== 'small' ? `<div class="note ${so.k === 'smooth' ? '' : 'warnNote'}"><b>If the crown passed today: ${so.k === 'smooth' ? 'the lords would do homage without a murmur' : so.k === 'charter' ? 'the lords would demand a charter before they swore' : 'the succession would be disputed, and a pretender would rise'}.</b> ${esc(nx.name)}'s standing is ${so.v} of 100 (60 for a quiet succession, under 40 for a disputed one).</div><ul class="ceff">${successionParts(nx).map(([l, v]) => `<li>${esc(l)}: ${v > 0 ? '+' : '−'}${Math.abs(v)}</li>`).join('')}</ul>` : '';
+    h += `<div class="sec"><h3>Line of succession</h3><div class="note ${cls}"><b>${esc(st.t)}</b></div>${soHtml}${L.slice(0, 10).map((c, i) => `<div class="unitrow"><div><div class="nm">${i + 1}. ${esc(c.name)}${me.heir === c.id ? ' · named heir' : ''}</div><div class="st">${esc(c._rel)}, ${ageOf(c)}${c.spouseObj ? ` · married to ${esc(c.spouseObj.name)}` : ageOf(c) >= 16 ? ' · unmarried' : ''}${(c.kids || []).filter(k => S.chars[k] && S.chars[k].alive !== false).length ? ` · ${(c.kids || []).filter(k => S.chars[k] && S.chars[k].alive !== false).length} children` : ''}${c.gov != null ? ` · governs ${esc(SITES[c.gov].n)}` : ''}</div></div>${ageOf(c) >= 16 && !c.spouseObj ? `<button class="btn sm" data-act="marry" data-arg="${c.id}">Arrange marriage</button>` : ''}</div>`).join('') || '<div class="note">No one at all.</div>'}<div class="note">Your named heir comes first. After them the line follows custom: the eldest line first, sons before daughters, and a child who has died is followed by their own children; then your brothers and sisters and theirs. You can name anyone in the line as heir from the Family tree. Married sons and daughters have children of their own, so marry your heirs young. If no one is left in line, your house ends.</div></div>`; }
   h += prisonersCourtHtml() + govCourtHtml() + `<div class="sec"><h3>Council</h3>${Object.entries(me.council).map(([k, c]) => `<div class="unitrow"><div><div class="nm">${{ chancellor: 'Chancellor', marshal: 'Marshal', steward: 'Steward', spymaster: 'Spymaster', chaplain: 'Chaplain' }[k]}: ${esc(c.name)}</div><div class="st">Skill ${c.sk} · ${c.noble ? 'noble' : 'commoner'}</div><ul class="ceff">${councilEffects(k, c.sk).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><button class="btn sm" data-act="replaceCouncil" data-arg="${k}">Replace</button></div>`).join('')}<div class="note">Skill runs from about 2 to 10; every point counts, so a skill-9 steward collects 6% more tax than a skill-5 one. Replacing a noble with a commoner brings skill but angers the nobility.</div></div>`;
   return ['Court', h];
 }
@@ -8822,7 +8944,7 @@ function sheetArmy(sub) {
   const roster = rosterOf(me);
   const cost = sum(roster, u => (q[u.id] || 0) * u.cost), men = sum(roster, u => (q[u.id] || 0) * u.men);
   h += `<div class="sec"><h3>Raise troops</h3><label class="note" for="recLoc">Muster at</label><select id="recLoc" data-act="recLoc" class="sel">${locs.map(p => `<option value="${p}" ${p === loc ? 'selected' : ''}>${esc(SITES[p].n)}${S.prov[p].b.barracks ? ' (barracks)' : ''}</option>`).join('')}</select>
-  <div class="note">${(() => { const a = stratAccess(S.player); const have = ['horses', 'iron'].filter(g => a[g]); const miss = ['horses', 'iron'].filter(g => !a[g]); return (have.length ? 'Your supply of ' + have.join(' and ') + ' makes some troops cheaper. ' : '') + (miss.length ? 'A trade partner with ' + miss.join(' or ') + ' would make ' + (miss.includes('horses') ? 'cavalry' : '') + (miss.length === 2 ? ' and ' : '') + (miss.includes('iron') ? 'armoured troops' : '') + ' cheaper (Realm → Trade). ' : ''); })()}${MIL_NAME[milOf(me)]} tradition. Companies muster in ${S.prov[loc].b.barracks ? 15 : 30} days. Choose companies, then recruit.</div>
+  <div class="note">${(() => { const a = stratAccess(S.player); const have = ['horses', 'iron'].filter(g => a[g]); const miss = ['horses', 'iron'].filter(g => !a[g]); return (have.length ? 'Your supply of ' + have.join(' and ') + ' makes some troops cheaper. ' : '') + (miss.length ? 'A trade partner with ' + miss.join(' or ') + ' would make ' + (miss.includes('horses') ? 'cavalry' : '') + (miss.length === 2 ? ' and ' : '') + (miss.includes('iron') ? 'armoured troops' : '') + ' cheaper (Realm → Trade). ' : ''); })()}${MIL_NAME[milOf(me)]} tradition. Companies muster in ${S.prov[loc].b.barracks ? 15 : 30} days. Choose companies, then recruit.</div>${(() => { const now = sum(mine, armyMen); const f = hostFactor(now + men); return f > 1.15 ? `<div class="note">The larger the host, the dearer each man. With ${fmtK(now + men)} men under arms, every company costs ${f.toFixed(1)} times the upkeep listed below${warsOf(S.player).length ? ' (and half as much again on campaign)' : ''}.</div>` : ''; })()}
   ${roster.map(u => `<div class="unitrow"><div><div class="nm">${esc(u.name)}</div><div class="st">${u.men} men · ${u.cost} gold${u.strat ? ` <span class="chip g">${u.cls === 'cav' && stratAccess(S.player).horses ? 'horses' : 'iron'} discount</span>` : ''} · upkeep ${u.upk.toFixed(2)}/mo · atk ${(u.atk * u.mult).toFixed(0)} def ${(u.def * u.mult).toFixed(0)}${u.ra ? ' volley ' + (u.ra * u.mult).toFixed(0) : ''}${u.req && u.req.building && !S.prov[loc].b[u.req.building] ? ' · needs ' + BUILDINGS[u.req.building].n : ''}</div></div><div class="stepper"><button data-act="q" data-arg="${u.id}:-1" aria-label="fewer" ${(armyQ.q[u.id] || 0) > 0 ? '' : 'disabled'}>−</button><span>${q[u.id] || 0}</span><button data-act="q" data-arg="${u.id}:1" aria-label="more">+</button></div></div>`).join('')}
   <div class="btnrow"><button class="btn primary" data-act="doRecruit" data-arg="${loc}" ${!men || cost > me.gold || men > me.mp ? 'disabled' : ''}>Recruit ${fmt(men)} men for ${cost} gold</button></div>${men > me.mp ? '<div class="note" style="color:var(--bad)">Not enough manpower.</div>' : ''}</div>`;
   armyQ = { loc, q };
@@ -9336,11 +9458,11 @@ function successionCrisis(rid, nid) {
   else { S.flags.claimant = { id: c.id, until: S.day + 360 * 3 }; log(`${c.name}, passed over for the crown, bends the knee for now. ${heShe(c, true)} will bear watching.`, 'warn'); }
 }
 // civil war: provinces declare for the claimant, and their own kingdom or their in-laws may take their side
-function successionWar(c) {
+function successionWar(c, share = 0.25) {
   const me = ME(); const ps = myProvs().filter(p => p !== me.cap && !S.prov[p].ctrl && !S.prov[p].siege); if (!ps.length || !inLine(c)) return;
   if (S.flags.claimant && S.flags.claimant.id === c.id) S.flags.claimant = null;   // the quarrel is in the open now: no second rising
   ps.sort((a, b) => kmBetween(me.cap, b) - kmBetween(me.cap, a)); if (c.gov != null && ps.includes(c.gov)) { ps.splice(ps.indexOf(c.gov), 1); ps.unshift(c.gov); }
-  const take = ps.slice(0, Math.max(1, Math.round(ps.length * 0.25)));
+  const take = ps.slice(0, Math.max(1, Math.round(ps.length * share)));
   const reb = makeRebelRealm(S.player, 'Claimant ' + c.name, me.cul, me.rel); reb.claimant = c.name; reb.claimChar = c.id;
   const w = startWar(reb.id, S.player, 'civilwar', { noAllies: true, silent: true });
   for (const p of take) { S.prov[p].ctrl = reb.id; const a = newArmy(reb.id, p); a.mil = milOf(me); a.units = { levy: Math.round(S.prov[p].pop * 10), maa: Math.round(S.prov[p].pop * 3), knight: 150 }; a.xp = 18; }
@@ -9914,12 +10036,69 @@ function rivalPick() {
   // a rival is someone you can reach and who can reach you: a neighbour counts for much, distance against
   return L.map(r => ({ id: r.id, d: Math.abs(Math.log((realmStrength(r.id) + realmDev(r.id) * 5 + 1) / (myS + 1))) + near(r) / 900 - (nb.has(r.id) ? 0.8 : 0) })).sort((a, b) => a.d - b.d)[0]?.id || null;
 }
+// ---------- the great rival: the balance of power ----------
+// From 1240, a realm that stands far above every other finds the world gathering behind one great power. That power grows
+// (crowns are joined to it, small realms swear to it), arms to match, and goes to war when it dares. It is how the second
+// half of the game stays a contest: either a rival holds you in check, or the courts league against you (see threatRest).
+const GREAT_FROM = 1240;
+function worldBiggest() { let n = 0, id = null; for (const r of Object.values(S.realms)) { if (!r.alive || r.player || r.rebel || MONGOLS.includes(r.id)) continue; const k = provsOf(r.id).length; if (k > n) { n = k; id = r.id; } } return { id, n }; }
+function greatRivalDue() { const mine = myProvs().length; return yearOf(S.day) >= GREAT_FROM && mine >= 25 && mine >= worldBiggest().n * 1.25 && !(S.greatRest > S.day); }
+function greatRivalPick() {
+  const reach = new Set(leagueReach().map(r => r.id)); const me = ME();
+  const ok = r => r && r.alive && !r.vassal && !r.kin && r.tributeTo !== S.player && r.id !== 'PAP' && !treaty(S.player, r.id).ally && !atWar(S.player, r.id) && r.cap != null;
+  // the strongest great power, and one that can reach you counts for half as much again
+  return greatPowers().map(R).filter(ok).map(r => ({ id: r.id, v: provsOf(r.id).length * (reach.has(r.id) ? 1.5 : 1) })).sort((a, b) => b.v - a.v)[0]?.id || null;
+}
+// the share of your size the great rival is gathered up to: four fifths on Standard
+function greatShare() { return clamp(0.8 * (0.6 + 0.4 * levelK()), 0.55, 0.95); }
+// a neighbour of the rival that could be joined to it: never your ally, vassal or enemy of the moment, nor a realm a mission is about
+function greatJoiner(rv) {
+  const size = id => provsOf(id).length; const mine = myProvs().length; const gap = mine * greatShare() - size(rv.id); if (gap < 2) return null;
+  const busy = new Set(); for (const m of (S.msn ? S.msn.active : [])) { for (const x of (Array.isArray(m.g && m.g.beat) ? m.g.beat : [])) busy.add(x); for (const nm of (m.g && m.g.take) || []) { const q = PID(nm); if (q != null && S.prov[q].o) busy.add(S.prov[q].o); } } if (S.crusade && S.crusade.foe) busy.add(S.crusade.foe);
+  const r0 = R(rv.id); const fam = relFam(r0.rel);
+  const L = neighbours(rv.id).map(R).filter(r => r && r.alive && !r.player && !r.rebel && !r.raider && !r.vassal && !r.kin && !MONGOLS.includes(r.id) && r.id !== 'PAP' && r.tributeTo !== S.player && !treaty(S.player, r.id).ally && !atWar(S.player, r.id) && !busy.has(r.id) && size(r.id) >= 1 && size(r.id) <= Math.min(size(rv.id), gap + 4));
+  if (!L.length) return null;
+  // one of its own faith comes by marriage or fealty; another must be conquered. The largest that fits is taken first: a rival is built from kingdoms, not villages
+  const same = L.filter(r => relFam(r.rel) === fam).sort((a, b) => size(b.id) - size(a.id))[0]; if (same) return { r: same, how: size(same.id) >= 6 ? 'union' : 'fealty' };
+  return { r: L.sort((a, b) => size(a.id) - size(b.id))[0], how: 'conquest' };
+}
+function greatRivalGrows(rv) {
+  if (S.day < (rv.grow || 0) || warsOf(rv.id).some(w => sideOf(w, S.player))) return;
+  rv.grow = S.day + Math.round((540 + rnd() * 720) / levelK());   // every two or three years
+  const j = greatJoiner(rv); if (!j) return; const g = R(rv.id), r = j.r; const n = r.n, k = provsOf(r.id).length, cap = g.cap;
+  // absorbRealm does the work; its own chronicle line is replaced by one that says how it came about
+  const L0 = S.log.length; absorbRealm(r.id, rv.id, 'quiet'); S.stats.gathered = (S.stats.gathered || 0) + 1; rv.gained = (rv.gained || 0) + k;
+  const t = j.how === 'union' ? `The crowns of ${g.n} and ${n} are joined by marriage: ${k} provinces more for your rival.` : j.how === 'fealty' ? `${n} swears fealty to ${g.n}, your rival, sooner than stand alone beside you: ${k} province${k === 1 ? '' : 's'} more for them.` : `${g.n}, your rival, has conquered ${n}: ${k} province${k === 1 ? '' : 's'} more for them.`;
+  log(t, 'bad', cap ?? null, 'me');
+  if (!rv.toldGrow) { rv.toldGrow = 1; queueEvent('greatGrows', { id: rv.id, n, k, how: j.how }); }
+}
+// it goes to war when it dares: once its strength (with half its friends') is seven tenths of yours (with half of yours)
+function greatRivalWar(rv) {
+  const t = treaty(rv.id, S.player); if (atWar(rv.id, S.player) || t.truce > S.day || t.ally || t.nap || S.day < (rv.warNext || 0) || warsOf(rv.id).length) return;
+  const friends = id => sum(Object.keys(R(id).tr).filter(o => R(id).tr[o].ally && R(o) && R(o).alive), o => realmStrength(o) * 0.5);
+  const ratio = (realmStrength(rv.id) + friends(rv.id)) / Math.max(1, realmStrength(S.player) + friends(S.player));
+  if (ratio < 0.7 || rnd() >= 0.012 * levelK() * clamp(ratio, 0.7, 1.6)) return;
+  rv.warNext = S.day + 360 * 6; rv.wars = (rv.wars || 0) + 1;
+  log(`${R(rv.id).n} judges that its hour has come.`, 'bad', R(rv.id).cap, 'me'); aiWarOnPlayer(rv.id, relFam(R(S.player).rel) !== relFam(R(rv.id).rel) ? 'holy' : 'conquest');
+}
+function greatRivalMonthly() {
+  const rv = S.rival;
+  if (rv && rv.great) { if (!R(rv.id) || !R(rv.id).alive) return;
+    // an ally cannot be your rival: the rivalry ends, and in five years the world finds another champion
+    if (treaty(rv.id, S.player).ally) { log(`${R(rv.id).n} is your ally now, and your rival no longer. The courts will look for another champion.`, 'good', null, 'me'); S.rival = null; S.greatRest = S.day + 360 * 5; return; }
+    greatRivalGrows(rv); greatRivalWar(rv); return; }
+  if (!greatRivalDue()) return;
+  const id = greatRivalPick(); if (!id) return;
+  S.rival = { id, since: S.day, taken: rv && rv.id === id ? rv.taken || 0 : 0, next: S.day + 240, great: true, grow: S.day + 360 };
+  addRel(S.player, id, -15); log(`The courts of the world look to ${R(id).n} to hold you in check. It is your great rival now.`, 'warn', R(id).cap, 'me'); queueEvent('greatRival', { id });
+}
 function rivalMonthly() {
-  const me = ME(); const y = yearOf(S.day);
+  const me = ME(); const y = yearOf(S.day); greatRivalMonthly();
   if (!S.rival && y >= 1186) { const id = rivalPick(); if (id) { S.rival = { id, since: S.day, taken: 0, next: S.day + 240 }; addRel(S.player, id, -20); log(`${R(id).n} has become your rival. Its ruler, ${R(id).ruler.name}, measures every deed against yours.`, 'warn', R(id).cap, 'me'); queueEvent('rivalNamed', { id }); } return; }
   const rv = S.rival; if (!rv) return; const r = R(rv.id);
-  if (!r || !r.alive || provsOf(rv.id).length === 0) { me.prestige += 40; const paid = payReward('h', 'Prestige +40'); log(`Your rival ${r ? r.n : 'is'} is no more. ${paid}.`, 'big'); queueEvent('rivalWon', { n: r ? r.n : 'Your rival', how: 'fallen', paid }); S.rival = null; return; }
-  if (rv.taken >= 3 && !rv.won) { rv.won = S.day; me.prestige += 40; mod({ m: 60, nob: 8, label: 'The rival humbled' }); const paid = payReward('h', 'Prestige +40, nobles +8 for five years'); queueEvent('rivalWon', { n: r.n, how: 'humbled', paid }); S.rival = null; return; }
+  if (!r || !r.alive || provsOf(rv.id).length === 0) { if (rv.great) S.greatRest = S.day + 360 * 10; me.prestige += 40; const paid = payReward('h', 'Prestige +40'); log(`Your rival ${r ? r.n : 'is'} is no more. ${paid}.`, 'big'); queueEvent('rivalWon', { n: r ? r.n : 'Your rival', how: 'fallen', paid }); S.rival = null; return; }
+  if (rv.great && rv.taken >= 5 && !rv.won) { rv.won = S.day; me.prestige += 80; mod({ m: 120, nob: 10, label: 'The great rival humbled' }); const paid = payReward('h', 'Prestige +80, nobles +10 for ten years'); queueEvent('rivalWon', { n: r.n, how: 'humbled', paid, great: true }); S.rival = null; S.greatRest = S.day + 360 * 10; return; }
+  if (!rv.great && rv.taken >= 3 && !rv.won) { rv.won = S.day; me.prestige += 40; mod({ m: 60, nob: 8, label: 'The rival humbled' }); const paid = payReward('h', 'Prestige +40, nobles +8 for five years'); queueEvent('rivalWon', { n: r.n, how: 'humbled', paid }); S.rival = null; return; }
   if (S.day < rv.next || atWar(S.player, rv.id)) return;
   rv.next = S.day + 360 + Math.round(rnd() * 360);
   const k = rnd() < 0.15 ? 'insult' : pick(['ally', 'rebels', 'race']);
@@ -9939,9 +10118,17 @@ function leagueHtml() {
 function rivalHtml() {
   const rv = S.rival; if (!rv || !R(rv.id)) return '';
   const r = R(rv.id); const theirs = (S.rank || []).findIndex(x => x.id === rv.id) + 1;
+  if (rv.great) { const n = provsOf(rv.id).length, mine = myProvs().length, aim = Math.round(mine * greatShare());
+    return `<div class="sec"><h3>Your great rival</h3><div class="card" data-act="realmView" data-arg="${rv.id}" style="cursor:pointer"><div class="t"><b><i class="sw" style="background:${r.col}"></i>${esc(r.n)}</b><small>since ${yearOf(rv.since)}</small></div>${meter(`${n} provinces to your ${mine}`, Math.min(100, n / Math.max(1, mine) * 100))}<div class="note">The world looks to ${esc(r.n)} to hold you in check. ${n < aim ? `Every two or three years a realm on its borders joins it, until it holds about ${aim} provinces` : 'It has gathered all it can for now'}${rv.gained ? ` (${rv.gained} gained so far)` : ''}. It keeps nearly as many men under arms as you do, and will attack when it dares. Your allies will not join it. Provinces taken from them: ${rv.taken} of 5. Take five, or make them your ally, to end the rivalry (${esc(rewardJoin(rewardGoldTxt('h'), 'prestige +80'))} for humbling them).</div></div></div>`; }
   return `<div class="sec"><h3>Your rival</h3><div class="card" data-act="realmView" data-arg="${rv.id}" style="cursor:pointer"><div class="t"><b><i class="sw" style="background:${r.col}"></i>${esc(r.n)}</b><small>rival since ${yearOf(rv.since)}</small></div><div class="note">${esc(r.ruler.name)} of ${esc(r.n.replace(/^(Kingdom|Principality|Duchy|County|Republic|Sultanate|Emirate|Empire) of (the )?/, ''))} measures every deed against yours. They rank ${ordinal(theirs || 99)}, you rank ${ordinal(reignRank())}. Their army is ${realmStrength(rv.id) > realmStrength(S.player) * 1.2 ? 'stronger than' : realmStrength(rv.id) < realmStrength(S.player) * 0.8 ? 'weaker than' : 'about equal to'} yours. Provinces taken from them: ${rv.taken} of 3. Take three of their provinces, or destroy them, to win the rivalry (${esc(rewardJoin(rewardGoldTxt('h'), 'prestige +40'))}). Expect them to court your allies, stir up your border provinces and insult you.</div></div></div>`;
 }
 Object.assign(EVENTS, {
+  greatRival: { title: d => `The Great Rival: ${R(d.id) ? R(d.id).n : ''}`, scene: 'court',
+    text: d => { const r = R(d.id); const n = provsOf(d.id).length, mine = myProvs().length; return `No realm now living is a match for yours, and the courts of the world know it. They have begun to look to ${r.n} (${n} provinces to your ${mine}) as the one power that might hold you in check.\n\nExpect three things. Realms on its borders will join it, by marriage, by oath or by the sword, until it is nearly your size. It will arm as you arm. And when it thinks itself strong enough, it will come for you.\n\nA realm allied to you will not go over to it. Take five of its provinces and it is humbled.`; },
+    choices: d => [['So be it', 'The Court shows your rival and how it grows', () => { }], ['Send gifts to its court', `Opinion +15 for ${giftCost(d.id)} gold: an ally cannot be your rival`, () => { const me = ME(); const c = giftCost(d.id); if (me.gold >= c) { me.gold -= c; addRel(d.id, S.player, 15); } }]] },
+  greatGrows: { title: d => `${R(d.id) ? R(d.id).n : 'Your rival'} Grows`, scene: 'envoy',
+    text: d => `${d.how === 'union' ? `A marriage has joined the crown of ${d.n} to that of ${R(d.id).n}.` : d.how === 'fealty' ? `${d.n} has sworn fealty to ${R(d.id).n}.` : `${R(d.id).n} has conquered ${d.n}.`} Your great rival is ${d.k} province${d.k === 1 ? '' : 's'} larger, and it will happen again: every two or three years another neighbour will be gathered in, until ${R(d.id).n} is nearly your size.\n\nYou can slow it. An ally of yours will not join them, and neither will a realm you are at war with. Or strike first, while the gap is wide.`,
+    choices: () => [['I understand', 'Later gains are noted in the chronicle', () => { }]] },
   rivalNamed: { title: d => `A Rival: ${R(d.id) ? R(d.id).n : ''}`, scene: 'court', text: d => `${R(d.id).n} is close to you in strength and ambition, and its ruler, ${R(d.id).ruler.name}, has begun to treat you as the one to beat. Expect them to court your allies, stir up trouble in your border provinces and insult your envoys, and to strike if you look weak.\n\nTake three of their provinces, or destroy them, to win the rivalry. Diplomacy shows where the rivalry stands.`, choices: () => [['So be it', '', () => { }]] },
   rivalWon: { title: 'The Rivalry Is Won', scene: 'throne', text: d => d.how === 'fallen' ? `${d.n} is no more. The long rivalry is over, and yours is the name the chroniclers remember.\n\n${d.paid || 'Prestige +40'}. In time another realm will take its place.` : `You have taken three provinces from ${d.n}. Its ruler is humbled, and no one now doubts which of you is greater.\n\n${d.paid || 'Prestige +40, nobles +8 for five years'}. In time another realm will take its place.`, choices: () => [['Very well', '', () => { }]] },
   rivalInsult: { title: d => `An Insult from ${R(d.id) ? R(d.id).n : 'Your Rival'}`, scene: 'envoy',
@@ -11913,6 +12100,20 @@ function governorsMonthly() {
     if ((g.purse || 0) > Math.max(30, want)) { const back = g.purse - Math.max(30, want); g.purse -= back; me.gold += back; g.sent = back; } else g.sent = 0;
     if (g.kind !== 'kid') govLoyalty(p, g);
   }
+  baronsLeagueMonthly();
+}
+// ---- the strain of a wide realm (v112): discontented lords find one another ----
+// In a realm of 25 lords or more, when enough of them are disaffected (loyalty under 38) they stop grumbling one by one and
+// come to court together. The crown may grant what they ask, divide them with gold, or refuse and fight them.
+const BARONS_AT = 38;
+function baronsLeague() { const L = governorsOf().filter(p => { const g = S.prov[p].gv; return g.kind !== 'kid' && !S.prov[p].ctrl && p !== ME().cap && g.loy < BARONS_AT && !(g.favour > S.day); }).sort((a, b) => S.prov[a].gv.loy - S.prov[b].gv.loy);
+  const lords = governorsOf().filter(p => S.prov[p].gv.kind !== 'kid').length; return { L, lords, need: Math.max(5, Math.round(lords * 0.1)) }; }
+function baronsLeagueMonthly() {
+  if (S.baronsCd > S.day || pendingKey('baronsLeague') || S.wars.some(w => ['revolt', 'civilwar'].includes(w.cb) && w.d.includes(S.player))) return;
+  const b = baronsLeague(); if (b.lords < 25 || b.L.length < b.need) return;
+  if (rnd() > 0.04 * levelK()) return;
+  S.baronsCd = S.day + Math.round(360 * 8 / levelK()); S.stats.barons = (S.stats.barons || 0) + 1;
+  queueEvent('baronsLeague', { ps: b.L.slice(0, 8), n: b.L.length });
 }
 // loyalty: every reason, like unrest
 function govLoyaltyParts(p, g) {
@@ -13416,7 +13617,7 @@ $('#setup').addEventListener('click', e => {
   if (a === 'loadFile') { importSave(s_ => { if (s_) { S = s_; startPlaying(true); } else { el.textContent = 'That file is not a Sword & Succession save.'; setTimeout(() => renderSetup(), 2000); } }); return; }
   if (a === 'load') { el.disabled = true; el.textContent = 'Loading…'; loadGame(arg).then(s => { if (s) { S = s; startPlaying(true); } else { el.textContent = 'Could not read this save'; } }); return; }
   if (a === 'level') st.level = arg;
-  if (a === 'begin') { newGame({ level: st.level, provs: st.provs, cul: cultureOfStart(st.provs), rel: faithOfStart(st.provs), name: st.name.trim() || 'Aed', sex: st.sex, kingdom: st.kingdom.trim() || 'Kingdom of Breifne', traits: st.traits, color: st.color, autoBattle: false, gentle: !!(st.region && st.region.startsWith('g:')) }); S.flags.rules5 = 1; S.flags.rules6 = 1; S.flags.rules7 = 1; S.speed = 0; queueEvent('intro', {}); queueEvent('firstCouncil', {}); startPlaying(); return; }
+  if (a === 'begin') { newGame({ level: st.level, provs: st.provs, cul: cultureOfStart(st.provs), rel: faithOfStart(st.provs), name: st.name.trim() || 'Aed', sex: st.sex, kingdom: st.kingdom.trim() || 'Kingdom of Breifne', traits: st.traits, color: st.color, autoBattle: false, gentle: !!(st.region && st.region.startsWith('g:')) }); S.flags.rules5 = 1; S.flags.rules6 = 1; S.flags.rules7 = 1; S.flags.rules8 = 1; S.speed = 0; queueEvent('intro', {}); queueEvent('firstCouncil', {}); startPlaying(); return; }
   renderSetup();
   if (a === 'region' || a === 'gentle') { const pv = $('#preview'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 });
@@ -13439,6 +13640,7 @@ function startPlaying(loaded) {
   if (loaded && S.day > 30 && !S.flags.rules5 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules5 = 1; if (!S.queue.some(q => q.key === 'worldChanged')) queueEvent('worldChanged', {}); }
   if (loaded && S.day > 30 && !S.flags.rules6 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules6 = 1; if (!S.queue.some(q => q.key === 'newRules6')) queueEvent('newRules6', {}); }
   if (loaded && S.day > 30 && !S.flags.rules7 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules7 = 1; if (!S.queue.some(q => q.key === 'newRules7')) queueEvent('newRules7', {}); }
+  if (loaded && S.day > 30 && !S.flags.rules8 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules8 = 1; S.costFrom = S.day; if (!S.queue.some(q => q.key === 'newRules8')) queueEvent('newRules8', {}); }
   if (loaded && S.speed > 3) S.speed = 1;
   if (loaded) S.pref = Math.min(S.pref || 1, 3);   // a loaded game does not leap off at Swift after the first decision
   // an older save: sort its chronicle into what matters and what is routine
