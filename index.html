@@ -835,19 +835,19 @@ const TECHS = [
   ['adm', 'univ', 'Universities', 1210, 140, 'Research +25%'],
   ['adm', 'justice', 'Royal Courts of Justice', 1240, 190, 'Administration +3, stability +5'],
   ['adm', 'treasury', 'Exchequer', 1270, 230, 'Army upkeep −10%'],
-  // the later age: these keep the scholars busy to the end of the game
+  // the later age: these keep the scholars busy to the end of the game (a field may be studied at most 25 years early)
   ['mil', 'pikes', 'Pike Squares', 1285, 300, 'Infantry +10% attack'],
-  ['mil', 'standing', 'Standing Companies', 1305, 380, 'New men each year +25%'],
-  ['mil', 'ordinance', 'Ordinances of War', 1325, 460, 'All armies +8% morale'],
-  ['sie', 'bombard', 'Bombards', 1290, 320, 'Siege progress +25%'],
-  ['sie', 'bastion', 'Thick Low Walls', 1310, 400, 'Your garrisons +20%'],
-  ['sie', 'engineers', 'Corps of Engineers', 1330, 480, 'Buildings cost 10% less'],
-  ['eco', 'banking', 'Banking Houses', 1280, 300, 'Tax income +8%'],
+  ['mil', 'standing', 'Standing Companies', 1305, 380, 'An army can be kept in permanent pay as a standing company; new men each year +10%'],
+  ['mil', 'ordinance', 'Ordinances of War', 1325, 460, 'All armies +8% morale; one more standing company'],
+  ['sie', 'engineers', 'Corps of Engineers', 1300, 340, 'Buildings cost 10% less'],
+  ['sie', 'bombard', 'Bombards', 1320, 420, 'Bombards can be brought up at sieges; siege progress +25%'],
+  ['sie', 'bastion', 'Thick Low Walls', 1335, 480, 'Your garrisons +20%; bombards do two fifths less to your walls'],
+  ['eco', 'banking', 'Banking Houses', 1280, 300, 'Tax income +8%; gold placed with the bankers earns more'],
   ['eco', 'carracks', 'Great Ships', 1300, 380, 'Trade income +15%'],
-  ['eco', 'ledgers', 'Double-Entry Ledgers', 1320, 460, 'Tax income +8%'],
+  ['eco', 'ledgers', 'Double-Entry Ledgers', 1320, 460, 'Tax income +8%; gold placed with the bankers earns more'],
   ['adm', 'registers', 'Land Registers', 1290, 320, 'Administration capacity +4'],
-  ['adm', 'posts', 'Royal Posts', 1310, 400, 'Unrest −4 everywhere; lords far from court are easier to hold'],
-  ['adm', 'parliament', 'Estates of the Realm', 1330, 480, 'Stability +5; nobles and commons +5'],
+  ['adm', 'parliament', 'Estates of the Realm', 1300, 380, 'Stability +5; nobles and commons +5; the Estates may meet every six years and vote a fifth more'],
+  ['adm', 'posts', 'Royal Posts', 1315, 440, 'Unrest −4 everywhere; lords far from court are easier to hold'],
 ];
 const TREES = { mil: 'Military', sie: 'Siegecraft', eco: 'Economy', adm: 'Administration' };
 
@@ -934,7 +934,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v113, 2026-12-02';
+const BUILD_ID = 'v114, 2026-12-02';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -2262,7 +2262,7 @@ function monthlyRealm(id) {
   }
   // armies
   let upkeep = 0, armyFood = 0, armyMenTot = 0; const campaign = isPlayer(id) && warsOf(id).length > 0;
-  for (const k in S.armies) { const a = S.armies[k]; if (a.o !== id) continue; if (!a.league) upkeep += armyUpkeep(a) * (campaign && !a.garrison ? 1.5 : 1); const men = armyMen(a); armyMenTot += men; const lo = S.prov[a.loc].o; if (lo === id || !atWar(id, lo)) armyFood += men / 1000 * 1.2; }
+  for (const k in S.armies) { const a = S.armies[k]; if (a.o !== id) continue; if (!a.league) upkeep += armyUpkeep(a) * (campaign && !a.garrison ? 1.5 : 1) * (a.standing ? STANDING_PAY : 1); const men = armyMen(a); armyMenTot += men; const lo = S.prov[a.loc].o; if (lo === id || !atWar(id, lo)) armyFood += men / 1000 * 1.2; }
   if (r.tech.treasury) upkeep *= 0.9;
   const hostF = hostFactor(armyMenTot); upkeep *= hostF;
   if (isPlayer(id)) { upkeep *= PAY[r.policy.armyPay || 'normal'].upk * wageLevel(r); r.payNote = { wage: wageLevel(r), war: campaign, host: hostF, men: armyMenTot }; }
@@ -2315,7 +2315,7 @@ function monthlyRealm(id) {
   // and the wider the realm, the smaller the share of its men the crown can call out (all of them up to 15 provinces, little more than half beyond 60)
   const popMil = sum(ps, p => S.prov[p].pop * milShare(p, r)) * clamp(1.15 - ps.length / 100, 0.55, 1);
   const mpAll = popMil * 30 * r.policy.consc * (r.tech.muster ? 1.2 : 1); const mpMax = Math.max(0, mpAll - armyMenTot);   // with more men under arms than the land can give, there is no one left to call
-  const regen = popMil * 0.5 * r.policy.consc * (1 + sum(ps, p => [0, 0.4, 0.6, 0.8][blv(S.prov[p], 'barracks')]) / Math.max(1, ps.length)) * (r.tech.standing ? 1.25 : 1) * (isPlayer(id) ? 1.6 - 0.6 * levelK() : 1.3);
+  const regen = popMil * 0.5 * r.policy.consc * (1 + sum(ps, p => [0, 0.4, 0.6, 0.8][blv(S.prov[p], 'barracks')]) / Math.max(1, ps.length)) * (r.tech.standing ? 1.1 : 1) * (isPlayer(id) ? 1.6 - 0.6 * levelK() : 1.3);
   r.mp = clamp(r.mp + regen, 0, mpMax); r.mpMax = mpMax; r.mpAll = mpAll; r.mpRegen = regen;
   // provinces: unrest, growth, disease, building
   const overload = 1 - adm.eff; const capP = r.cap ?? ps[0];
@@ -2355,7 +2355,8 @@ function researchRate(r) { const ps = provsOf(r.id); const univ = sum(ps, p => {
 // a field can be studied up to 15 years before its time, at 4% extra cost per year early
 function techEarly(t) { return Math.max(0, t[3] - yearOf(S.day)); }
 // how far ahead of its time a field may be studied: fifteen years, or, when every field within fifteen years is known, as far as the nearest one still unknown
-function techReach(r) { r = r || ME(); if (!r || !r.tech) return 15; const open = TECHS.filter(t => !r.tech[t[1]] && !(r.research && r.research.id === t[1])); if (!open.length || open.some(t => techEarly(t) <= 15)) return 15; return Math.min(...open.map(techEarly)); }
+function techReach(r) { r = r || ME(); if (!r || !r.tech) return 15; const open = TECHS.filter(t => !r.tech[t[1]] && !(r.research && r.research.id === t[1])); if (!open.length || open.some(t => techEarly(t) <= 15)) return 15; return Math.min(TECH_FAR, ...open.map(techEarly)); }   // ...but never more than 25 years: before v114 a great realm had learned everything by 1255
+const TECH_FAR = 25;
 function techCost(r, t) { return Math.round(t[4] * (1 + provsOf(r.id).length * 0.03) * (1 + techEarly(t) * 0.04)); }
 // every cause of a province's unrest, with its weight: the same list drives the game and the province screen
 function unrestParts(p, r, overload, capP) {
@@ -2486,6 +2487,7 @@ function startWar(att, def, cb, opt = {}) {
   if (!S.realms[att] || !S.realms[def] || !S.realms[att].alive || !S.realms[def].alive || att === def || atWar(att, def)) return null;
   const w = { id: 'W' + (S.nid++), a: [att], d: [def], start: S.day, cb, score: 0, battles: 0, lead: att, target: def };
   if (opt.unjust) w.unjust = true;   // begun by the player with no claim, faith or mission behind it
+  if (att === S.player && typeof ageAggr === 'function') ageAggr();
   S.wars.push(w);
   setTreaty(att, def, 'ally', false); setTreaty(att, def, 'nap', false); setTreaty(att, def, 'trade', false);
   addRel(att, def, -40);
@@ -2523,7 +2525,7 @@ function warScore(w) {
   return clamp(occA / devD * 100 * 1.4 - occD / devA * 100 * 1.4 + (w.bs || 0), -100, 100);
 }
 function endWar(w, terms) {
-  S.wars = S.wars.filter(x => x !== w);
+  S.wars = S.wars.filter(x => x !== w); if (typeof ageWarEnd === 'function') ageWarEnd(w, terms);
   const winners = terms.winner === 'a' ? w.a : terms.winner === 'd' ? w.d : [];
   // return occupations
   for (let i = 0; i < NS; i++) { const st = S.prov[i]; if (!st.ctrl) continue; const involved = (w.a.includes(st.o) && w.d.includes(st.ctrl)) || (w.d.includes(st.o) && w.a.includes(st.ctrl)); if (involved && !(terms.cede || []).includes(i)) st.ctrl = null; }
@@ -2556,6 +2558,7 @@ function transferProv(p, to) {
   st.o = to; st.ctrl = null; st.conq = 120; delete st.unjust; st.siege = null; st.builds = []; st.unrest = Math.max(st.unrest, 35);
   if (from && S.realms[from] && S.realms[from].cap === p) { const rest = realmProvs(from); S.realms[from].cap = rest.length ? rest.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b) : null; }
   if (to === S.player && S.rival && from === S.rival.id) S.rival.taken = (S.rival.taken || 0) + 1;
+  if (from === S.player && to !== S.player && typeof ageLostProv === 'function') ageLostProv();
   if (to === S.player) { S.stats.conquered++; if (from && S.realms[from]) S.threat = Math.min(100, (S.threat || 0) + 3 + S.prov[p].dev * 0.4); }
   if (from && S.realms[from] && realmProvs(from).length === 0 && !S.realms[from].rebel) killRealm(from);
 }
@@ -2831,6 +2834,7 @@ function sideStats(armies, realmId) {
   st.mor = st.men ? st.mor / st.men / 8 : 0;
   if (armies[0] && R(armies[0].o) && R(armies[0].o).tech.captains) st.mor *= 1.1;
   if (armies[0] && R(armies[0].o) && R(armies[0].o).tech.ordinance) st.mor *= 1.08;
+  { const sm = sum(armies.filter(a => a.standing), a => armyMen(a)); if (sm > 0) st.mor *= 1 + 0.08 * sm / Math.max(1, sum(armies, a => armyMen(a))); }   // men in permanent pay hold their nerve
   if (st.leader) st.mor *= 1.1;
   { const mr = armies[0] && R(armies[0].o); if (mr && mr.council && mr.council.marshal) st.mor *= 1 + (mr.council.marshal.sk - 5) * 0.02; }
   return st;
@@ -2886,7 +2890,7 @@ function monthly() {
     for (const k in S.armies) { const a = S.armies[k]; if (a.gen && a.gen.name === 'Saladin') { was = a; a.gen = makeGeneral(R(a.o) || R('AYY')); } }
     if (was && yearOf(S.day) === 1193) news('Saladin dies of a fever at Damascus. His sons and his brother al-Adil divide his empire between them.');
   }
-  mongolCatchMonthly(); crusadeMonthly(); missionsMonthly(); if (typeof reignMonthly === 'function') { reignMonthly(); court2Monthly(); }
+  mongolCatchMonthly(); crusadeMonthly(); missionsMonthly(); if (typeof reignMonthly === 'function') { reignMonthly(); court2Monthly(); } if (typeof ageRound === 'function') ageRound();
   for (const id in S.realms) monthlyRealm(id);
   // attrition for armies
   for (const k in S.armies) {
@@ -2947,7 +2951,7 @@ function yearly(first) {
     // AI builds
     if (r.gold > 200) { const ps = provsOf(id); for (let i = 0; i < Math.min(8, 2 + Math.floor(r.gold / 400)); i++) { const p = pick(ps); if (!p) break; const key = pick(['farm', 'market', 'fort', 'temple', 'road', 'develop', 'granary', 'barracks']); const at = key === 'fort' ? (aiFortSite(id) ?? p) : p; if (!canBuild(at, key, r) && buildCost(at, key) < r.gold * 0.6) startBuild(at, key); } }
   }
-  computeRanking(); if (!first && typeof dynYearly === 'function') dynYearly();
+  computeRanking(); if (!first && typeof dynYearly === 'function') dynYearly(); if (!first && typeof ageNewYear === 'function') ageNewYear();
   if (!first) { saveGame(); }
 }
 // names that belong to one man in history: no later ruler or general is given them at random
@@ -3488,7 +3492,7 @@ function computeRanking() {
   for (const id in S.realms) {
     const r = S.realms[id]; if (!r.alive || r.rebel) continue; const ps = provsOf(id); if (!ps.length) continue;
     const territory = sum(ps, p => S.prov[p].dev + 2) + sum(Object.values(S.realms).filter(x => x.alive && x.tributeTo === id), x => realmDev(x.id) * 0.4);
-    const inc = Math.max(0, r.last.income || 0); const wealth = Math.min(Math.max(0, r.gold), inc * 24) * 0.5 + inc * 40 + Math.max(0, r.last.net || 0) * 25;
+    const inc = Math.max(0, r.last.income || 0); const wealth = Math.min(Math.max(0, r.gold + (isPlayer(id) && S.bank ? S.bank.dep || 0 : 0)), inc * 24) * 0.5 + inc * 40 + Math.max(0, r.last.net || 0) * 25;
     const prosper = sum(ps, p => S.prov[p].pop * (1 - S.prov[p].unrest / 100) * (S.prov[p].ctrl ? 0.4 : 1)) / 10 + sum(ps, p => Object.keys(S.prov[p].b).length) * 2;
     let dyn = clamp(r.prestige, 0, 400) + clamp(r.stab, 0, 100) + (isPlayer(id) ? Object.keys(S.worksDone || {}).length * 25 : 30);
     let penalty = 1; if (r.famine) penalty -= 0.15; if (S.wars.some(w => R(w.a[0]) && R(w.a[0]).rebel && R(w.a[0]).of === id)) penalty -= 0.2;
@@ -5434,6 +5438,11 @@ const EVENTS = {
     text: () => { const me = ME(); return `More has changed since this game was last played.\n\n• Manpower: the reserve is now the men not already under arms, far and foreign provinces give fewer, and it refills over years, not months. You have ${fmtK(me.mp)} men left to call up${me.mpRegen ? ` and about ${fmtK(me.mpRegen * 12)} new men a year` : ''}. Costly battles add to the weariness of war.\n• Enemy armies gather before they fight, and judge your whole stack.\n• The score of your house (Rankings) counts everything your line has done, with Bronze, Silver and Gold laurels to earn. Yours stands at ${dynScore()}.\n• Twelve later techniques keep your scholars busy to 1340.\n• Great works now cost months of your income, less than before for a rich realm, and six works of a great house open once five great works stand.\n• A wide realm costs more to rule: Treasury shows it as Court and administration.`; },
     choices: () => [['Very well', '', () => { }], ['Open Rankings', 'See the score of your house', () => { if (typeof openSheet === 'function') openSheet('ranks'); }]],
   },
+  newRules9: {
+    title: 'The Last Eighty Years', scene: 'study',
+    text: () => `The later part of the game has been filled in since this game was last played.\n\n• History goes on to 1340: news of the world in every decade, new questions at your court, and new missions.\n• New things arrive, each announced by a letter: the Estates, who vote taxes at a price (1265); the banking houses, where idle gold earns interest (1280); standing companies; and guns at sieges (1320).\n• In 1260 your house chooses one great aim for the age, counted in the score of your house.\n• From 1300 the Rankings show the judgement of 1340 as it would fall today.\n• Research: a field can now be studied at most 25 years before its time, and some of the later techniques have changed their dates and what they give. Standing Companies now lets you keep an army in permanent pay, and adds a tenth to new men each year where it added a quarter.\n• Rebellions come one at a time: while rebels hold two of your provinces, no other lord rises.\n\nThe guide has a new chapter, The later age.`,
+    choices: () => [['Read the chapter', '', () => { if (typeof openGuide === 'function') openGuide('later'); }], ['Very well', '', () => { }]],
+  },
   newRules8: {
     title: 'A Harder Crown to Keep', scene: 'throne',
     text: () => { const me = ME(); const men = sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen); const n = myProvs().length; return `The world has changed since this game was last played, most of all for a realm that leads it.\n\n• A great rival. Once you stand far above every other realm (from 1240), the world gathers behind one great power: its neighbours join it until it is nearly your size, it arms as you arm, and it attacks when it dares. The Court shows it.\n• Enemy armies march as one host when none of them could face yours alone.\n• The larger the host, the dearer each man: twice the pay at 80,000 men, three times at 160,000. You have ${fmtK(men)} under arms. Every realm pays this, so their armies shrink as well.\n• A wide realm costs more to rule: a share of income, from nothing at 20 provinces to a sixth at 100. You hold ${n}.\n• The succession is tested. In a realm of thirty provinces or more, the lords weigh each new ruler: a prepared heir is crowned quietly, a middling one must seal a charter, a weak one faces a pretender. The Court shows how your heir stands and why.\n• Discontented lords find one another. When a tenth of them are disaffected they come to court together, to be satisfied, divided or fought.\n\nThe two new costs come in gently, over the next five years. Treasury shows both.`; },
@@ -5634,6 +5643,8 @@ function whispers() {
   if (foes.length) { const f = foes[0]; add('invaded', 'bad', `${R(f.o) ? R(f.o).n : 'An enemy'} has ${fmt(armyMen(f))} men in ${SITES[f.loc].n}.`, { p: f.loc }); }
   const sick = myProvs().find(p => S.prov[p].sick); if (sick != null) add('sick', 'warn', `A fever is spreading in ${SITES[sick].n}.`, { p: sick });
   if (me.eff < 0.85) add('admin', me.eff < 0.7 ? 'bad' : 'warn', `Our administration is overstretched: only ${Math.round(me.eff * 100)}% of taxes reach the treasury. Build chanceries and roads, or move the capital.`, { bar: 'admin' });
+  if (typeof estatesReady === 'function' && estatesReady() && (estatesCase() !== 'peace' || me.gold < price(2, 100))) add('estates', 'info', `${estatesName(true)} can be summoned: they would vote about ${fmt(estatesGrant())} gold${estatesCase() === 'defence' ? ' for the defence of the realm' : ''}.`, { go: 'realm' });
+  if (typeof bankOpen === 'function' && bankOpen() && me.gold > price(12, 600) && !(S.bank && S.bank.dep >= bankCap() * 0.9)) add('idleGold', 'info', `More than a year of income lies idle in the treasury. Placed with the bankers it would earn about ${fmt(Math.round((me.gold - price(6, 300)) * bankRate()))} gold a month (Realm, Treasury).`, { go: 'realm' });
   // armies
   if (isWinter(S.day)) { const cold = Object.values(S.armies).find(a => a.o === S.player && !a.atSea && S.prov[a.loc].o !== S.player && (SITES[a.loc].lat > 46 || ['m', 's'].includes(SITES[a.loc].t))); if (cold) add('cold', 'warn', `Your army in ${SITES[cold.loc].n} is losing men to the winter cold.`, { army: cold.id }); }
   if (warsOf(S.player).length && me.mpMax && me.mp < me.mpMax * 0.15) add('manpower', 'warn', `Manpower is nearly spent (${fmt(me.mp)} men left). Hire mercenaries or seek peace.`, { go: 'army' });
@@ -6557,6 +6568,8 @@ const SIEGE_ENG = {
   tower: { n: 'Siege towers', cost: 70, days: 20, pow: 0.1, d: 'Roll up to the walls: storming the walls is far easier' },
   trebuchet: { n: 'Counterweight trebuchets', cost: 120, days: 25, pow: 0.8, tech: 'trebuchet', d: 'The great engines: walls crumble' },
   bombs: { n: 'Powder bombs', cost: 140, days: 15, pow: 0.7, tech: 'powder', d: 'Thunder and fire: walls and courage break' },
+  // the first guns (v114): from 1320, for a realm that knows Bombards. Dear (two months of income), slow to place, and nothing batters a wall faster
+  cannon: { n: 'Bombards', cost: 400, months: 2, days: 30, pow: 1.4, tech: 'bombard', from: 1320, d: 'Great guns of bronze and iron: no engine batters a wall faster, and the noise alone breaks hearts' },
 };
 // where the stone-throwers aim while you bombard. Rams and towers can only work on the walls.
 const SIEGE_AIM = {
@@ -6585,7 +6598,7 @@ function sgNote(p, t) { const sg = S.prov[p].siege; if (!sg) return; sg.log.unsh
 function siegeHolder(p) { const st = S.prov[p]; return st.ctrl || st.o; }
 function siegePower(p) {
   const st = S.prov[p]; const sg = st.siege; const by = R(sg.by); let pow = 0;
-  for (const e in sg.eng) pow += SIEGE_ENG[e].pow;
+  for (const e in sg.eng) pow += SIEGE_ENG[e].pow * (e === 'cannon' && R(siegeHolder(p)) && R(siegeHolder(p)).tech.bastion ? 0.6 : 1);   // thick low walls take the shot better
   if (pow > 0) { pow *= 1 + (by && by.tech.mangonel ? 0.2 : 0) + (by && by.tech.sapping ? 0.1 : 0) + (by && by.tech.bombard ? 0.25 : 0); if (['MON', 'YUA', 'ILK', 'GHD', 'CHG'].includes(sg.by)) pow += 0.6; }
   const att = armiesAt(p).filter(a => a.siege); const gm = Math.max(1, ...att.map(a => traitMul(a, 'siege')));
   return pow * gm;
@@ -6710,8 +6723,8 @@ function siegeAI(p) {
   const st = S.prov[p]; const sg = st.siege; const r = R(sg.by); if (!r) return;
   const age = S.day - sg.start;
   if (!sg.building && effFort(p) > 0 && r.gold > 30) {
-    const want = !sg.eng.rams ? 'rams' : !sg.eng.mangonel ? 'mangonel' : r.tech.trebuchet && !sg.eng.trebuchet ? 'trebuchet' : (!sg.eng.tower && st.fort >= 2) ? 'tower' : null;
-    const c = Math.round(SIEGE_ENG[want] ? SIEGE_ENG[want].cost * 0.6 : 0); if (want && r.gold >= c * 1.3 && age >= 3) { r.gold -= c; sg.building = { key: want, left: SIEGE_ENG[want].days }; }
+    const want = !sg.eng.rams ? 'rams' : !sg.eng.mangonel ? 'mangonel' : r.tech.trebuchet && !sg.eng.trebuchet ? 'trebuchet' : (!sg.eng.tower && st.fort >= 2) ? 'tower' : (!sg.eng.cannon && st.fort >= 2 && yearOf(S.day) >= 1328 && (r.tech.bombard || (S.rival && S.rival.great && S.rival.id === r.id))) ? 'cannon' : null;   // by 1328 the great rival has guns, whatever its scholars know
+    const c = Math.round(SIEGE_ENG[want] ? engCost(want, r) * 0.6 : 0); if (want && r.gold >= c * 1.3 && age >= 3) { r.gold -= c; sg.building = { key: want, left: SIEGE_ENG[want].days }; }
   }
   if (sg.tac === 'blockade' && siegePower(p) >= 0.35) sg.tac = 'bombard';
   if (S.day % 5) return;
@@ -7694,6 +7707,7 @@ function successionParts(c) {
   const n = myProvs().length; add('The weight of a wide realm', -clamp((n - SUCC_MIN) * 0.18, 0, 16) * levelK());
   if (S.rival && S.rival.great && R(S.rival.id) && R(S.rival.id).alive) add(`${R(S.rival.id).n} waits for its chance`, -5);
   if (warsOf(S.player).some(w => !w.locked && playerScore(w) < -15)) add('A war going badly', -8);
+  if (S.estates && S.estates.sworn === c.id) add(`Sworn to by ${typeof estatesName === 'function' ? estatesName() : 'the Estates'}`, 8);
   return P;
 }
 function successionStanding(c) { return clamp(sum(successionParts(c), x => x[1]), 0, 100); }
@@ -7703,7 +7717,7 @@ function successionNext() { const L = lineOrder(); const me = ME(); return (me.h
 // the one who would raise his banner: the nearest adult in line after the heir, else the least loyal of the lords
 function successionRival(heirId) { return lineOrder().find(c => c.id !== heirId && ageOf(c) >= 16 && !c.lost && !/^(son|daughter|grand)/.test(c._rel || '')) || null; }   // never the new ruler's own children
 function successionTest(heir, out) {
-  const me = ME(); if (out.k === 'small') return;
+  const me = ME(); if (typeof ageSuccession === 'function') ageSuccession(out.k === 'pretender' && !civilPeace() ? 'charter' : out.k); if (out.k === 'small') return;
   if (S.wars.some(w => w.cb === 'civilwar' && (w.a.includes(S.player) || w.d.includes(S.player)) && S.day - (w.start ?? S.day) < 30)) return;   // a passed-over heir has already risen: one quarrel at a time
   if (out.k === 'smooth') { log(`The lords do homage to ${heir.name} without a murmur: ${heShe(heir)} was well prepared (standing ${out.v}).`, 'good'); S.stats.successions = (S.stats.successions || 0) + 1; return; }
   S.stats.succTests = (S.stats.succTests || 0) + 1;
@@ -7746,7 +7760,7 @@ function crown(id, kind) {
   me.heir = null; me.regency = ageOf(heir) < 16;
   { const mine = new Set(); descendants(heir, mine, [], 3); S.siblings = oldLine.filter(c => c.id !== id && !mine.has(c.id) && (['son', 'daughter', 'brother', 'sister'].includes(c._rel) || !oldLine.some(p => (p.kids || []).includes(c.id)))).slice(0, 8).map(c => c.id); } // the nearest kin stay close to the throne; distant cousins drift away
   me.stab = Math.max(20, me.stab - 6);
-  queueEvent('newReign', { id });
+  queueEvent('newReign', { id }); if (S.age && typeof ageOpen === 'function' && ageOpen()) queueEvent('ageRenew', {});
   reignOpen(heir);
   kinUnion(id);
   if (rightful && rightful.id !== id) successionCrisis(rightful.id, id);
@@ -7784,6 +7798,7 @@ function finalJudgement() {
   const pos = S.rank.findIndex(r => r.id === S.player) + 1;
   const last = (S.rankHist || []).slice(-10); const avg = last.length ? sum(last, x => x.pos) / last.length : pos;
   const heir = heirCandidates().length > 0;
+  if (typeof ageFinal === 'function') ageFinal();   // the aim of the age is reckoned before the books are closed
   S.over = { why: 'complete', pos, year: yearOf(S.day), avg: +avg.toFixed(1), heir, won: pos === 1 && avg <= 1.5 && heir }; S.paused = true;
   saveGame();
 }
@@ -8620,6 +8635,7 @@ function showOrder(force) {
       if (armyMen(a) >= 200 && !a.merc) html += `<button class="btn" data-act="split">Split…</button>`;
       if (!a.merc && mercMen(a) >= 1) html += `<button class="btn" data-act="dismissMercs">Dismiss the hired men</button>`;
       if (!a.merc) html += `<button class="btn" data-act="armyKeep" data-arg="${a.id}">${a.keepAt ? `Kept at ${fmtK(a.keepAt)} · stop` : 'Keep at this strength'}</button>`;
+      if (standingMax() > 0 && standingCan(a)) html += `<button class="btn" data-act="armyStanding" data-arg="${a.id}" ${!a.standing && standingNow() >= standingMax() ? 'disabled' : ''}>${a.standing ? 'Standing company · end' : `Make a standing company (${standingNow()}/${standingMax()})`}</button>`;
       if (!a.leader && !a.merc) html += `<button class="btn" data-act="pickGen">New general</button>`;
       const myAll = Object.values(S.armies).filter(b => b.o === S.player); if (myAll.length > 1) html += `<button class="btn" data-act="nextArmy">Next army ▸ <small>${myAll.indexOf(a) + 1}/${myAll.length}</small></button>`;
       html += `<button class="btn" data-act="lead">${a.leader ? 'Ruler leaves' : 'Ruler leads'}</button>`;
@@ -8820,12 +8836,13 @@ function sheetRealm(sub) {
   }
   if (tab === 'works') h += worksTab();
   if (tab === 'treasury') {
-    h += `<div class="sec"><h3>Monthly accounts</h3>${kv([['Taxes', '+' + (L.tax || 0).toFixed(1), 'pos'], ['Trade', '+' + (L.trade || 0).toFixed(1), 'pos'], ['Mines & resources', '+' + (L.mine || 0).toFixed(1), 'pos'], ...(L.deals ? [['Trade agreements', '+' + L.deals.toFixed(1), 'pos']] : []), ...(L.demesne ? [['Royal demesne', '+' + L.demesne.toFixed(1), 'pos']] : []), ...(L.grainSold ? [['Surplus grain sold', '+' + L.grainSold.toFixed(1), 'pos']] : []), ...(L.tribute ? [['Tribute received', '+' + L.tribute.toFixed(1), 'pos']] : []), [`Army upkeep${me.payNote && (me.payNote.wage > 1.02 || me.payNote.war || me.payNote.host > 1.05) ? ` <small>(${[me.payNote.war ? 'on campaign +50%' : '', me.payNote.wage > 1.02 ? `wages ×${me.payNote.wage.toFixed(2)}` : '', me.payNote.host > 1.05 ? `a host of ${fmtK(me.payNote.men)} ×${me.payNote.host.toFixed(2)}` : ''].filter(Boolean).and()})</small>` : ''}`, '−' + (L.upkeep || 0).toFixed(1), 'neg'], ['Forts & garrisons', '−' + (L.forts || 0).toFixed(1), 'neg'], ...(L.watch ? [['City watch', '−' + L.watch.toFixed(1), 'neg']] : []), ...(L.gov ? [["Governors' share", '−' + L.gov.toFixed(1), 'neg']] : []), ...(L.ships ? [['Fleet', '−' + L.ships.toFixed(1), 'neg']] : []), [myProvs().length > 10 ? 'Court and administration' : 'Court', '−' + (L.court || 0).toFixed(1), 'neg'], ...(L.interest ? [['Loan interest', '−' + L.interest.toFixed(1), 'neg']] : []), ...(L.tributePaid ? [['Tribute paid', '−' + L.tributePaid.toFixed(1), 'neg']] : []), ...(L.missions ? [['Missionaries', '−' + L.missions.toFixed(1), 'neg']] : []), ['Balance', sgn(L.net || 0), (L.net || 0) >= 0 ? 'pos' : 'neg'], ['Treasury', fmt(me.gold) + ' gold']])}
+    h += `<div class="sec"><h3>Monthly accounts</h3>${kv([['Taxes', '+' + (L.tax || 0).toFixed(1), 'pos'], ['Trade', '+' + (L.trade || 0).toFixed(1), 'pos'], ['Mines & resources', '+' + (L.mine || 0).toFixed(1), 'pos'], ...(L.deals ? [['Trade agreements', '+' + L.deals.toFixed(1), 'pos']] : []), ...(L.demesne ? [['Royal demesne', '+' + L.demesne.toFixed(1), 'pos']] : []), ...(L.grainSold ? [['Surplus grain sold', '+' + L.grainSold.toFixed(1), 'pos']] : []), ...(L.tribute ? [['Tribute received', '+' + L.tribute.toFixed(1), 'pos']] : []), ...(L.bank ? [['Interest from the bankers', '+' + L.bank.toFixed(1), 'pos']] : []), [`Army upkeep${me.payNote && (me.payNote.wage > 1.02 || me.payNote.war || me.payNote.host > 1.05) ? ` <small>(${[me.payNote.war ? 'on campaign +50%' : '', me.payNote.wage > 1.02 ? `wages ×${me.payNote.wage.toFixed(2)}` : '', me.payNote.host > 1.05 ? `a host of ${fmtK(me.payNote.men)} ×${me.payNote.host.toFixed(2)}` : ''].filter(Boolean).and()})</small>` : ''}`, '−' + (L.upkeep || 0).toFixed(1), 'neg'], ['Forts & garrisons', '−' + (L.forts || 0).toFixed(1), 'neg'], ...(L.watch ? [['City watch', '−' + L.watch.toFixed(1), 'neg']] : []), ...(L.gov ? [["Governors' share", '−' + L.gov.toFixed(1), 'neg']] : []), ...(L.ships ? [['Fleet', '−' + L.ships.toFixed(1), 'neg']] : []), [myProvs().length > 10 ? 'Court and administration' : 'Court', '−' + (L.court || 0).toFixed(1), 'neg'], ...(L.interest ? [['Loan interest', '−' + L.interest.toFixed(1), 'neg']] : []), ...(L.tributePaid ? [['Tribute paid', '−' + L.tributePaid.toFixed(1), 'neg']] : []), ...(L.missions ? [['Missionaries', '−' + L.missions.toFixed(1), 'neg']] : []), ['Balance', sgn(L.net || 0), (L.net || 0) >= 0 ? 'pos' : 'neg'], ['Treasury', fmt(me.gold) + ' gold']])}
     ${me.payNote && me.payNote.host > 1.25 ? `<div class="note">The larger the host, the dearer each man: at ${fmtK(me.payNote.men)} men, each soldier costs ${me.payNote.host.toFixed(1)} times what he would in a small army (double at 80k, three times at 160k). Disbanding a tenth of the army would save about ${fmt(Math.round((L.upkeep || 0) * (1 - 0.9 * hostFactor(me.payNote.men * 0.9) / me.payNote.host)))} gold a month.</div>` : ''}${adminShare(myProvs().length) > 0.005 ? `<div class="note">Ruling ${myProvs().length} provinces takes ${Math.round(adminShare(myProvs().length) * 100)}% of your income in clerks, judges and couriers (nothing up to 20 provinces, a sixth at 100).</div>` : ''}
     <div class="note">${me.eff >= 0.995 ? 'All your taxes reach you.' : `Only ${Math.round(me.eff * 100)}% of taxes reach you: the rest is lost to distance and corruption.`} ${me.eff < 0.95 ? 'Chanceries, roads and a central capital help.' : ''}</div></div>`;
     h += `<div class="sec"><h3>Taxation</h3><div class="seg">${TAX_NAMES.map((n, i) => `<button class="${me.tax === i ? 'on' : ''}" data-act="setTax" data-arg="${i}" ${me.tax === i ? '' : `data-two="Set ${n}?"`}>${n}</button>`).join('')}</div>
     <div class="note">Tap twice to change. Heavier taxes raise more but breed unrest and anger the towns. People accept a war tax while at war; without a reason, every rise is remembered as a grievance (now ${Math.round(me.grievance)}).${S.flags.charter ? ' Under the Great Charter, taxes above Customary need the barons\' consent: stability suffers.' : ''}</div></div>`;
     h += debaseHtml();
+    h += bankHtml();
     h += `<div class="sec"><h3>Loans</h3>${me.loans.length ? kv(me.loans.map(l => [`Loan of ${l.amt}`, `taken ${shortDate(l.d)} · ${(l.amt * (me.tech.exchange ? 0.006 : 0.012)).toFixed(1)}/month`])) : '<div class="note">No debts.</div>'}<div class="btnrow"><button class="btn" data-act="loan">Borrow 200 gold</button>${me.loans.length ? `<button class="btn" data-act="repay" ${me.gold < me.loans[0].amt ? 'disabled' : ''}>Repay ${me.loans[0].amt}</button>` : ''}</div><div class="note">Lombard and Jewish bankers lend at about 1.2% a month. Debts above eight months of income end in royal bankruptcy.</div></div>`;
   }
   if (tab === 'land') {
@@ -8845,6 +8862,7 @@ function sheetRealm(sub) {
     h += `<div class="sec"><h3>The factions</h3><div class="note">Stability ${Math.round(me.stab)}: nobles 30%, common people 20%, clergy 20%, army 20%, city watch 10%. A faction below 25 for months will act against you. Bars show approval; the arrow shows where it is heading.</div>${FKEYS.map(k => { const v = me.est[k] ?? 55; const t = clamp(tg[k], 0, 100); const months = A[k] || 0; return `<div class="fac"><div class="fh"><b>${FACTIONS[k].n}</b><span class="${v < 25 ? 'neg' : v < 35 ? 'warnc' : ''}">${Math.round(v)} ${t > v + 2 ? '▲' : t < v - 2 ? '▼' : '▪'}</span></div>${meter('', v, 100, v < 25 ? 'var(--bad)' : v < 35 ? 'var(--warn)' : 'var(--good)')}<div class="note">Heading for ${Math.round(t)}: ${why(k)}</div><div class="note">Wants ${FACTIONS[k].wants}.${months ? ` <b class="neg">Angry for ${months} month${months > 1 ? 's' : ''}.</b> If it lasts: ${FACTIONS[k].angry}.` : ''}</div></div>`; }).join('')}</div>`;
     h += `<div class="sec"><h3>Pay</h3><div class="note">Army pay</div><div class="seg">${Object.entries(PAY).map(([k, p]) => `<button class="${(me.policy.armyPay || 'normal') === k ? 'on' : ''}" data-act="armyPay" data-arg="${k}">${p.n}</button>`).join('')}</div><div class="note">Low pay saves 15% of upkeep but angers the army; generous pay costs 20% more and wins its loyalty.</div>
       <div class="note" style="margin-top:8px">City watch pay (${(me.last.watch || 0).toFixed(1)} gold a month)</div><div class="seg">${Object.entries(PAY).map(([k, p]) => `<button class="${(me.policy.watchPay || 'normal') === k ? 'on' : ''}" data-act="watchPay" data-arg="${k}">${p.n}</button>`).join('')}</div><div class="note">The watch keeps the capital calm, guards against plots, and is your last defence if the army turns. Its cost grows with your people.</div></div>`;
+    h += estatesHtml();
     if (S.flags.charter || S.flags.commonsCharter) h += `<div class="sec"><h3>Charters in force</h3><div class="note">${S.flags.charter ? 'The barons\' charter: taxes above Customary need the nobles\' consent (stability suffers). ' : ''}${S.flags.commonsCharter ? 'The commons\' charter: taxes can never rise above Customary.' : ''}</div></div>`;
     h += `<div class="sec"><h3>Active influences</h3>${me.mods.length ? `<div class="chips">${me.mods.map(m => `<span class="chip ${(m.nob || 0) + (m.cle || 0) + (m.bur || 0) + (m.arm || 0) + (m.wat || 0) + (m.stab || 0) + (m.trade || 0) * 50 + (m.inc || 0) * 200 - (m.unrest || 0) >= 0 ? 'g' : 'r'}">${esc(m.label || 'Event')} · ${m.m} mo</span>`).join('')}</div>` : '<div class="note">None.</div>'}</div>`;
     h += `<div class="sec"><h3>Prestige</h3>${kv([['Prestige', Math.round(me.prestige)], ['Battles won / lost', S.stats.battlesWon + ' / ' + S.stats.battlesLost], ['Provinces conquered', S.stats.conquered]])}</div>`;
@@ -9096,9 +9114,10 @@ function sheetRealmView(id) {
 }
 function sheetRanks() {
   const me = ME(); const pos = S.rank.findIndex(r => r.id === S.player) + 1;
-  let h = `<div class="sec"><h3>Hall of Kings · ${yearOf(S.day)}</h3><div class="note">Every realm is judged each January: territory 30%, wealth 25%, prosperity 25%, dynasty 20%. Your realm is <b>${pos ? '#' + pos : 'unranked'}</b> of ${S.rank.length}. You win if you are first in 1340, have held the lead over the last ten years, and an heir stands ready. The score of your house, below, is the other measure of what you have built.</div>
+  let h = raceHtml() + `<div class="sec"><h3>Hall of Kings · ${yearOf(S.day)}</h3><div class="note">Every realm is judged each January: territory 30%, wealth 25%, prosperity 25%, dynasty 20%. Your realm is <b>${pos ? '#' + pos : 'unranked'}</b> of ${S.rank.length}. You win if you are first in 1340, have held the lead over the last ten years, and an heir stands ready. The score of your house, below, is the other measure of what you have built.</div>
   <div class="tw"><table class="t"><tr><th>#</th><th>Realm</th><th>Score</th><th>Land</th><th>Wealth</th><th>Prosp.</th><th>Dyn.</th></tr>${S.rank.slice(0, 15).map((r, i) => rankRow(r, i)).join('')}${pos > 15 ? `<tr><td colspan="7" style="text-align:center;color:var(--muted)">…</td></tr>` + rankRow(S.rank[pos - 1], pos - 1) : ''}</table></div></div>`;
   h += dynHtml();
+  h += ageHtml();
   const hist = S.rankHist.filter(x => x.pos > 0);
   if (hist.length > 1) h += `<div class="sec"><h3>Your place over the years</h3>${rankChart(hist)}</div>`;
   h += `<div class="sec"><h3>The road to first place</h3><div class="note">Land counts most, but only where it is developed. Wealth weighs income and treasury. Prosperity weighs your people by how content they are, plus every building. Dynasty is prestige and stability. A realm in famine or civil war at the yearly judgement loses up to a third of its score.</div></div>`;
@@ -9225,6 +9244,11 @@ const ACT = {
   setTax: i => { const me = ME(); i = +i; if (S.flags.commonsCharter && i > 2) { toast('The Commons\' Charter forbids taxes above Customary.', 'bad'); return; } if (i > me.tax) { const atw = warsOf(S.player).length > 0; if (!atw) me.grievance += (i - me.tax) * 12; if (S.flags.charter && i > 2) me.mods.push({ m: 24, stab: -10, label: 'Taxes against the Charter' }); } me.tax = i; toast(`Taxes set to ${TAX_NAMES[i].toLowerCase()}.`); renderSheet(); updateTop(); },
   debase: () => { const t = debaseTerms(); askConfirm({ title: 'Debase the coinage?', text: `${t.gold} gold now. For three years: income ${Math.round(t.inc * 100)}%, unrest +${t.unrest} in every province, the towns ${t.bur}${t.stab ? `, stability ${t.stab}` : ''}.`, ok: `Strike the light coins`, danger: true, fn: () => { if (debaseCoinage()) toast(`+${t.gold} gold. The towns will remember.`, 'good'); renderSheet(); updateTop(); } }); },
   loan: () => askConfirm({ title: 'Borrow 200 gold?', text: `The bankers will charge about ${(200 * (ME().tech.exchange ? 0.006 : 0.012)).toFixed(1)} gold a month in interest until you repay the loan.`, ok: 'Borrow 200 gold', fn: () => { const me = ME(); me.gold += 200; me.loans.push({ amt: 200, d: S.day }); toast('The bankers count out 200 gold.', 'good'); renderSheet(); } }),
+  summonEstates: () => { if (estatesSummon()) closeSheet(); else toast('They cannot be summoned yet.', 'warn'); },
+  bankIn: n => { const x = bankIn(+n); if (x) toast(`${fmt(x)} gold placed with the bankers.`, 'good'); renderSheet(); },
+  bankOut: k => { const b = bankState(); const x = bankOut(k === 'half' ? b.dep / 2 : b.dep); if (x) toast(`${fmt(x)} gold taken back from the bankers.`, 'good'); renderSheet(); },
+  loanBig: n => { n = +n; askConfirm({ title: `Borrow ${fmt(n)} gold?`, text: `The banking houses will charge about ${(n * (ME().tech.exchange ? 0.006 : 0.012)).toFixed(0)} gold a month in interest until you repay the loan.`, ok: 'Borrow', fn: () => { const me = ME(); me.gold += n; me.loans.push({ amt: n, d: S.day }); toast(`${fmt(n)} gold borrowed.`, 'good'); renderSheet(); } }); },
+  armyStanding: id => { const a = S.armies[id]; if (!standingCan(a)) return; if (a.standing) { a.standing = false; toast('The company is paid off: it is an ordinary army again.'); } else if (standingNow() < standingMax()) { a.standing = true; toast('A standing company: a quarter more in pay; the men drill the year round.', 'good'); } render(); },
   repay: () => { const me = ME(); const l = me.loans[0]; if (me.gold >= l.amt) { me.gold -= l.amt; me.loans.shift(); toast('Loan repaid.', 'good'); } renderSheet(); },
   buyGrain: () => { const me = ME(); const c = grainPrice(); if (me.gold >= c) { me.gold -= c; me.food += me.last.foodNeed || 50; toast('A month of grain is bought.', 'good'); } renderSheet(); updateTop(); },
   gotoProv: p => { p = +p; closeSheet(); hideOrder(); sel.army = null; centerOn(p, Math.max(view.k, 1.6)); sel.prov = p; openSheet('prov', p); },
@@ -9305,7 +9329,7 @@ const ACT = {
   build: arg => { const i = arg.indexOf(':'); const p = +arg.slice(0, i), k = arg.slice(i + 1); const nm = buildName(p, k); if (startBuild(p, k)) toast(`Work begins: ${nm}.`, 'good'); else toast('Not enough gold.', 'bad'); renderSheet(); updateTop(); if (cvP != null) cvRender(true); },
   cancelBuild: arg => { const i = arg.indexOf(':'); const p = arg.slice(0, i), k = arg.slice(i + 1); askConfirm({ title: `Stop building ${buildName(+p, k).toLowerCase()}?`, text: 'Half of what you paid is returned to the treasury.', ok: 'Stop the work', danger: true, fn: () => { const r = cancelBuild(+p, k); toast(`Work stopped. ${r} gold returned.`); renderSheet(); } }); },
   moveCap: p => { p = +p; const c = Math.round(80 + S.prov[p].dev * 20); askConfirm({ title: `Move the capital to ${SITES[p].n}?`, text: `${c} gold. Administration is measured from the capital, so a central capital governs a large realm better. The nobles of the old capital will grumble.`, ok: 'Move the court', fn: () => { const me = ME(); if (me.gold < c) { toast('Not enough gold.', 'bad'); return; } me.gold -= c; me.cap = p; me.mods.push({ m: 24, nob: -6, label: 'Capital moved' }); toast(`The court moves to ${SITES[p].n}.`, 'good'); staticDirty = true; renderSheet(); } }); },
-  engine: arg => { const [p, k] = arg.split(':'); const me = ME(); const e = SIEGE_ENG[k]; const sg = S.prov[+p].siege; if (!sg || me.gold < e.cost || sg.building) return; me.gold -= e.cost; sg.building = { key: k, left: e.days }; sgNote(+p, `Your engineers start on the ${e.n.toLowerCase()}.`); toast(`Your engineers start on the ${e.n.toLowerCase()}.`); renderSheet(); svRender(true); },
+  engine: arg => { const [p, k] = arg.split(':'); const me = ME(); const e = SIEGE_ENG[k]; const sg = S.prov[+p].siege; const ec = engCost(k, me); if (!sg || me.gold < ec || sg.building || !engOpen(k, me)) return; me.gold -= ec; sg.building = { key: k, left: e.days }; sgNote(+p, `Your engineers start on the ${e.n.toLowerCase()}.`); toast(`Your engineers start on the ${e.n.toLowerCase()}.`); renderSheet(); svRender(true); },
   march: () => { const a = S.armies[sel.army]; if (!a) return; a.chase = null; if (!S.prov[sel.dest].o && !S.prov[sel.dest].wild) a.conquerTribal = true; const d = orderMove(a, sel.dest); if (d < 0) { toast('No route there.', 'bad'); return; } sel.dest = null; sel.destPath = null; showOrder(true); if (S.speed === 0 && S.opt.autoResume === false) toast('Orders given. Press play to march.'); },
   stayHere: () => { const a = S.armies[sel.army]; if (!a) return; a.chase = null; if (!a.atSea) { a.path = []; a.prog = 0; } sel.stayHere = false; sel.blocked = null; checkSiegeStart(a); if (a.siege) toast(`Your army lays siege to ${SITES[a.loc].n}.`, 'good'); showOrder(true); },
   cancelDest: () => { sel.dest = null; sel.destPath = null; sel.blocked = null; showOrder(true); },
@@ -9887,7 +9911,7 @@ function reignMonthly() {
 // First place is one goal; this is the other. It only ever grows, so there is always something to add to it.
 const DYN_MEDALS = [['Bronze', 400], ['Silver', 800], ['Gold', 1300]];
 const DYN_PTS = { first: 3, top3: 1, conq: 2, won: 0.2, works: 20, goals: 5, msn: 10, amb: 30, reign: 15 };
-const DYN_LABEL = { first: 'Years in first place (3 each)', top3: 'Years in second or third place (1 each)', conq: 'Provinces won (2 each)', won: 'Battles won (1 for every 5)', works: 'Great works (20 each, more for the late ones)', goals: 'Goals achieved (5 each)', msn: 'Missions won (10 each)', amb: 'Ambitions of a reign fulfilled (30 each)', reign: 'Crowns passed on to an heir (15 each)' };
+const DYN_LABEL = { first: 'Years in first place (3 each)', top3: 'Years in second or third place (1 each)', conq: 'Provinces won (2 each)', won: 'Battles won (1 for every 5)', works: 'Great works (20 each, more for the late ones)', goals: 'Goals achieved (5 each)', msn: 'Missions won (10 each)', amb: 'Ambitions of a reign fulfilled (30 each)', reign: 'Crowns passed on to an heir (15 each)', age: 'The aim of the age' };
 function dynCounts() {
   const done = Object.keys(S.worksDone || {});
   return { conq: S.stats.conquered || 0, won: S.stats.battlesWon || 0, works: done.length, worksX: sum(done, k => { const w = typeof workDef === 'function' ? workDef(k) : null; return w && w.dyn ? w.dyn - DYN_PTS.works : 0; }),
@@ -10811,6 +10835,219 @@ MISSIONS.push(
 // the crusade against the Baltic pagans went on through the whole fourteenth century
 { const n = MISSIONS.find(m => m.id === 'northcrusade'); if (n) n.years = [1198, 1338]; }
 
+// ================= THE LATER AGE, PART TWO (v114) =================
+// Four new things arrive and change how the realm is run (the Estates, the banking houses, standing companies, cannon);
+// in 1260 the house chooses one great aim for the last eighty years; and from 1300 the game shows the judgement to come.
+
+// ---------- 1. THE ESTATES: taxes by consent, at a price ----------
+const ESTATES_FROM = 1265;
+function estatesName(cap) { const f = famOf(ME().rel); const n = f === 'chr' ? 'the Estates' : f === 'isl' ? 'the Assembly of Notables' : 'the Great Council'; return cap ? n[0].toUpperCase() + n.slice(1) : n; }
+function estatesState() { return (S.estates ||= { n: 0, last: null, sworn: null }); }
+function estatesOpen() { return yearOf(S.day) >= ESTATES_FROM && myProvs().length >= 8 && !S.over; }
+function estatesWait() { const e = estatesState(); if (e.last == null) return 0; return Math.max(0, e.last + (e.short ? 2 : ME().tech.parliament ? 6 : 8) * 360 - S.day); }
+// they will not vote taxes to a full treasury: the whole sum up to six months of income in hand (gold and what lies with the bankers), less above that, nothing above a year
+function estatesHoard() { const inc = Math.max(1, price(1)); return (Math.max(0, ME().gold) + (S.bank ? S.bank.dep || 0 : 0)) / inc; }
+function estatesWilling() { const h = estatesHoard(); return h <= 6 ? 1 : h >= 12 ? 0 : 1 - (h - 6) / 6 * 0.75; }
+function estatesReady() { return estatesOpen() && estatesWait() <= 0 && estatesWilling() > 0 && !pendingKey('estatesSummon'); }
+// what they will vote: more when the realm is attacked, a quarter more once the Estates are a settled institution
+function estatesCase() { const ws = warsOf(S.player).filter(w => { const o = sideOf(w, S.player) === 'a' ? w.d[0] : w.a[0]; return R(o) && !R(o).raider; }); if (ws.some(w => w.d.includes(S.player) && !R(w.a[0]).rebel)) return 'defence'; return ws.length ? 'war' : 'peace'; }
+function estatesGrant() { const k = estatesCase(); const months = (k === 'defence' ? 6 : k === 'war' ? 4 : 2.5) * (ME().tech.parliament ? 1.2 : 1) * estatesWilling(); return Math.round(price(months, 200 * estatesWilling())); }   // the first test games summoned them nineteen times for 130 months of income: now eight years apart and smaller
+const EST_PRICES = {
+  liberties: { t: 'Confirm the liberties of the lords', d: 'Nobles +8 and every lord\'s loyalty +6; income −3% for ten years', go: () => { mod({ m: 120, nob: 8, inc: -0.03, label: 'Liberties confirmed before the Estates' }); for (const p of governorsOf()) { const g = S.prov[p].gv; if (g && g.kind !== 'kid') g.loy = Math.min(100, (g.loy ?? 60) + 6); } } },
+  towns: { t: 'Give the towns a voice beside the lords', d: 'Commons +10, nobles −6 for ten years', go: () => mod({ m: 120, bur: 10, nob: -6, label: 'The towns seated in the Estates' }) },
+  petitions: { t: 'Hear their petitions, shire by shire', d: 'Unrest −6 in every province; a sixth of the subsidy is spent on it', cut: 5 / 6, go: () => { for (const p of myProvs()) S.prov[p].unrest = Math.max(0, S.prov[p].unrest - 6); } },
+  audit: { t: 'Open your accounts to their auditors', d: 'Income +2% for ten years; nobles −4; prestige −10', go: () => { mod({ m: 120, inc: 0.02, nob: -4, label: 'The accounts audited' }); ME().prestige -= 10; } },
+  heir: { t: 'Have them swear to your heir', d: 'The heir stands 8 higher with the lords for life; they vote a quarter less', cut: 0.75, ok: () => !!successionNext() && myProvs().length >= SUCC_MIN && estatesState().sworn !== successionNext().id, go: () => { estatesState().sworn = successionNext().id; } },
+};
+function estatesOffer() { const e = estatesState(); const pool = Object.keys(EST_PRICES).filter(k => !EST_PRICES[k].ok || EST_PRICES[k].ok()); const out = []; for (let i = 0; i < 3 && i < pool.length; i++) out.push(pool[(e.n + i) % pool.length]); return out; }
+function estatesSummon() { if (!estatesReady()) return false; queueEvent('estatesSummon', { offer: estatesOffer(), k: estatesCase() }); return true; }
+EVENTS.estatesSummon = {
+  title: () => `${estatesName(true)} Assembled`, scene: 'court',
+  text: d => { const g = estatesGrant(); const why = d.k === 'defence' ? 'The realm is attacked, and they do not need to be told so twice.' : d.k === 'war' ? 'You are at war, and they will pay for it, though they ask who began it.' : 'There is no war, and they ask why the crown cannot live of its own.';
+    return `Lords, prelates and the men sent by the shires and towns fill the hall. ${why} They are ready to vote a subsidy of about ${fmt(g)} gold. First they wish one grievance redressed.`; },
+  choices: d => { const e = estatesState(); const g = estatesGrant(); const done = () => { e.n++; e.last = S.day; e.short = false; S.stats.estates = (S.stats.estates || 0) + 1; };
+    return [...d.offer.filter(k => EST_PRICES[k] && (!EST_PRICES[k].ok || EST_PRICES[k].ok())).map(k => { const p = EST_PRICES[k]; const amt = Math.round(g * (p.cut || 1));
+      return [p.t, `${p.d}. Subsidy: ${fmt(amt)} gold`, () => { ME().gold += amt; p.go(); done(); log(`${estatesName(true)} vote a subsidy of ${fmt(amt)} gold.`, 'good', null, 'me'); }]; }),
+      ['Send them home', 'No subsidy; nobles −4 and commons −4 for three years; they may be called again in two years', () => { mod({ m: 36, nob: -4, bur: -4, label: 'The Estates dismissed unheard' }); e.last = S.day; e.short = true; }]]; },
+};
+// a habit of consent: once they have met twice, ten years without a summons is itself a grievance
+function estatesYearly() { const e = S.estates; if (!e || e.n < 2 || !estatesOpen()) return; const lab = 'The Estates are not summoned';
+  if (S.day - e.last > 360 * 10 && !ME().mods.some(m => m.label === lab)) { mod({ m: 60, nob: -5, bur: -5, label: lab }); log(`Ten years have passed since ${estatesName()} last met. The lords and the towns take it ill.`, 'warn', null, 'me'); } }
+function estatesHtml() {
+  if (!estatesOpen()) return ''; const e = estatesState(); const w = estatesWait(); const g = estatesGrant(); const k = estatesCase();
+  return `<div class="sec"><h3>${esc(estatesName(true))}</h3><div class="note">Summoned, they vote a subsidy: about ${fmt(g)} gold today (${k === 'defence' ? 'the realm is attacked: six months of income' : k === 'war' ? 'at war: four months of income' : 'in peace: two and a half months of income'}${ME().tech.parliament ? ', a fifth more as a settled institution' : ''}). Each time they ask one grievance redressed first.${estatesWilling() < 1 ? (estatesWilling() > 0 ? ` They vote less to a treasury as full as yours (${estatesHoard().toFixed(0)} months of income in hand; the whole sum at six or fewer).` : ` They will vote nothing while the treasury holds more than a year of income (${estatesHoard().toFixed(0)} months in hand).`) : ''}${e.n ? ` They have met ${e.n === 1 ? 'once' : e.n + ' times'}${e.last != null ? ', last in ' + yearOf(e.last) : ''}.` : ''}${e.n >= 2 ? ' They now expect to be called: ten years without a summons angers lords and towns alike.' : ''}</div>
+    <div class="btnrow"><button class="btn primary" data-act="summonEstates" ${w > 0 || estatesWilling() <= 0 || pendingKey('estatesSummon') ? 'disabled' : ''}>${w > 0 ? `They may be called again in ${Math.ceil(w / 360)} year${Math.ceil(w / 360) === 1 ? '' : 's'}` : `Summon ${esc(estatesName())}`}</button></div></div>`;
+}
+
+// ---------- 2. THE BANKING HOUSES: gold that works, and larger loans ----------
+const BANK_FROM = 1280;
+function bankOpen() { return yearOf(S.day) >= BANK_FROM && !S.over; }
+function bankState() { return (S.bank ||= { dep: 0 }); }
+function bankRate() { const me = ME(); return 0.003 + (me.tech.banking ? 0.0005 : 0) + (me.tech.ledgers ? 0.0005 : 0); }   // a month: 3.6% a year, 4.8% with both techniques
+function bankCap() { return Math.round(price(12, 500)); }   // a year of income at most: with three years' worth a test realm drew a seventh of its income in interest
+function bankIn(amt) { const me = ME(); const b = bankState(); amt = Math.floor(Math.min(amt, me.gold, bankCap() - b.dep)); if (amt < 1) return 0; me.gold -= amt; b.dep += amt; return amt; }
+function bankOut(amt) { const b = bankState(); amt = Math.floor(Math.min(amt, b.dep)); if (amt < 1) return 0; b.dep -= amt; ME().gold += amt; return amt; }
+function bankMonthly() { const b = S.bank; if (!b || !(b.dep > 0)) return; const me = ME(); const i = b.dep * bankRate(); me.gold += i; if (me.last) me.last.bank = i;
+  if (me.gold < 0) { const x = bankOut(-me.gold + 1); if (x) log(`The treasury is empty: ${fmt(x)} gold is drawn from the bankers.`, 'warn', null, 'me'); } }
+function bankYearly() { const b = S.bank; if (!b || b.dep < 100 || rnd() > 0.03) return; const loss = Math.round(b.dep * 0.4); b.dep -= loss; queueEvent('bankFails', { loss }); }
+EVENTS.bankFails = {
+  title: 'A Banking House Fails', scene: 'market',
+  text: d => `One of the great houses that held your gold has closed its doors. It lent too much to princes who did not repay, and when the rumour ran through the market every depositor came for his money on the same morning. ${fmt(d.loss)} gold of yours is gone with it.`,
+  choices: d => [['Bear the loss', 'Nothing more is lost', () => { }],
+    ['Seize the bankers\' houses and goods', `${fmt(Math.round(d.loss / 2))} gold recovered; commons −8 and trade −3% for five years`, () => { ME().gold += Math.round(d.loss / 2); mod({ m: 60, bur: -8, trade: -0.03, label: 'The bankers\' goods seized' }); }]],
+};
+function bankHtml() {
+  if (!bankOpen()) return ''; const me = ME(); const b = bankState(); const cap = bankCap(); const m3 = Math.round(price(2, 100)), m12 = Math.round(price(6, 400)); const big = Math.round(price(6, 400)); const room = cap - b.dep;
+  return `<div class="sec"><h3>The banking houses</h3>${kv([['Gold placed with the bankers', fmt(Math.round(b.dep))], ['It earns', `+${(b.dep * bankRate()).toFixed(1)} a month (${(bankRate() * 1200).toFixed(1)}% a year)`]])}
+    <div class="btnrow"><button class="btn" data-act="bankIn" data-arg="${m3}" ${me.gold < m3 || room < m3 ? 'disabled' : ''}>Place ${fmt(m3)}</button><button class="btn" data-act="bankIn" data-arg="${m12}" ${me.gold < m12 || room < m12 ? 'disabled' : ''}>Place ${fmt(m12)}</button>${b.dep >= 1 ? `<button class="btn" data-act="bankOut" data-arg="half">Take back half</button><button class="btn" data-act="bankOut" data-arg="all">Take back all</button>` : ''}</div>
+    <div class="note">Idle gold earns nothing in your vaults. With the bankers it earns interest every month and can be taken back at any time; it still counts as your wealth in the rankings. In any year there is about one chance in thirty that a house fails and two fifths of what you placed is lost. They hold at most one year of your income (${fmt(cap)}).</div>
+    <div class="btnrow"><button class="btn" data-act="loanBig" data-arg="${big}">Borrow ${fmt(big)} (six months of income)</button></div></div>`;
+}
+
+// ---------- 3. STANDING COMPANIES: an army in permanent pay ----------
+function standingMax() { const me = ME(); return me.tech.standing ? 1 + (me.tech.ordinance ? 1 : 0) + (myProvs().length >= 60 ? 1 : 0) : 0; }
+function standingNow() { return Object.values(S.armies).filter(a => a.o === S.player && a.standing).length; }
+function standingCan(a) { return !!a && a.o === S.player && !a.merc && !a.garrison && !a.league; }
+const STANDING_PAY = 1.25, STANDING_XP = 60;
+function standingMonthly() {
+  for (const k in S.armies) { const a = S.armies[k]; if (!a.standing) continue; if (xpOf(a) < STANDING_XP) a.xp = Math.min(STANDING_XP, xpOf(a) + 0.7); }
+  // the great powers keep paid companies too, once the practice has spread
+  if (yearOf(S.day) >= 1310 && monthOf(S.day) === 3) for (const g of greatPowers()) { const id = g.id || g; if (isPlayer(id) || !R(id) || !R(id).alive) continue; const L = Object.values(S.armies).filter(a => a.o === id && !a.garrison).sort((x, y) => armyMen(y) - armyMen(x)); if (L[0] && !L.some(a => a.standing)) L[0].standing = true; }
+}
+
+// ---------- 4. CANNON: see SIEGE_ENG.cannon in siege.js ----------
+const CANNON_FROM = 1320;
+function engCost(k, r) { const e = SIEGE_ENG[k]; if (!e) return 0; return e.months ? Math.max(e.cost, Math.round(Math.max(0, (r || ME()).incAvg ?? ((r || ME()).last && (r || ME()).last.income) ?? 0) * e.months)) : e.cost; }
+function engOpen(k, r) { const e = SIEGE_ENG[k]; return !!e && (!e.from || yearOf(S.day) >= e.from) && (!e.tech || !!(r || ME()).tech[e.tech]); }
+
+// ---------- the letters that announce each arrival ----------
+const ARRIVALS = {
+  estates: { y: ESTATES_FROM, ok: () => myProvs().length >= 8, title: () => `A New Thing: ${estatesName(true)}`, scene: 'court', go: ['realm', 'estates'], goTxt: 'Open Factions',
+    text: () => `In one kingdom after another, rulers short of money have begun to call together not only their great lords and prelates but men chosen by the shires and the towns, to hear the crown's need and consent to a tax.\n\nYou may now summon ${estatesName()} (Realm, Factions). They vote a subsidy, larger when the realm is attacked and smaller when the treasury is full, and each time they ask one grievance redressed first. They can meet every eight years. Once they have met twice they expect to be called at least every ten.` },
+  bank: { y: BANK_FROM, ok: () => true, title: () => 'A New Thing: The Banking Houses', scene: 'market', go: ['realm', 'treasury'], goTxt: 'Open the Treasury',
+    text: () => 'The merchant companies of the great trading cities now keep branches in every market, move money by letter instead of by mule, and take deposits from anyone, kings included.\n\nYou may now place idle gold with the bankers (Realm, Treasury). It earns about four per cent a year and can be taken back at any time, though now and then a house fails. They hold up to a year of your income. They will also lend far larger sums than the old moneylenders.' },
+  standing: { y: 1180, ok: () => !!ME().tech.standing, title: () => 'A New Thing: Standing Companies', scene: 'banner', go: ['army'], goTxt: 'Open Armies',
+    text: () => `Your captains have learned to keep men under arms by contract the whole year round, instead of calling them out for a season and sending them home.\n\nYou may now keep ${standingMax() === 1 ? 'one army' : standingMax() + ' armies'} as a standing company (select the army on the map). Its men drill in peace until they are hardened veterans, and hold their nerve better in battle. They cost a quarter more in pay.` },
+  cannon: { y: CANNON_FROM + 6, ok: () => true, title: () => 'A New Thing: Guns', scene: 'siege', go: ['realm', 'research'], goTxt: 'Open Research',
+    text: () => `A new engine is being cast in the foundries of the bell-makers: a pot of bronze or iron that throws a stone ball with fire and a noise like thunder. The first ones frighten horses more than they hurt walls. The next will not.\n\n${ME().tech.bombard ? 'Your engineers know the art: bombards can now be brought up at a siege. They cost about two months of income and take a month to place, and no engine batters a wall faster.' : 'Once your scholars have mastered Bombards (Realm, Research), bombards can be brought up at a siege: about two months of income each time, and no engine batters a wall faster.'} A realm that knows Thick Low Walls suffers less from them.` },
+};
+EVENTS.arrival = {
+  title: d => ARRIVALS[d.k].title(), scene: d => ARRIVALS[d.k].scene, text: d => ARRIVALS[d.k].text(),
+  choices: d => { const a = ARRIVALS[d.k]; return [[a.goTxt, '', () => { if (typeof openSheet === 'function') openSheet(a.go[0], a.go[1]); }], ['Very well', '', () => { }]]; },
+};
+function arrivalsMonthly() { const y = yearOf(S.day); for (const k in ARRIVALS) { const a = ARRIVALS[k]; if (S.flags['arr_' + k] || y < a.y) continue; let ok = false; try { ok = a.ok(); } catch (e) { } if (!ok) continue; S.flags['arr_' + k] = S.day; queueEvent('arrival', { k }); return; } }   // one a month
+
+// ---------- 5. THE AIM OF THE AGE ----------
+const AGE_FROM = 1260, AGE_FINAL = 120;
+function ageWorksLeft() { return GREAT_WORKS.filter(w => !(S.worksDone && S.worksDone[w.k])).length; }
+function ageHeld() { return myProvs().filter(p => !S.prov[p].ctrl).length; }
+const AIMS = {
+  first: { n: 'First Among Crowns', pitch: 'Be the first realm of the world, and be it still in 1340.',
+    rule: () => `+2 for every year in first place, and +${AGE_FINAL} if you win the judgement of 1340`,
+    now: a => `${a.c || 0} year${a.c === 1 ? '' : 's'} in first place since ${yearOf(a.since)}`,
+    met: () => { const pos = S.rank ? S.rank.findIndex(r => r.id === S.player) + 1 : 0; const last = (S.rankHist || []).slice(-10); const avg = last.length ? sum(last, x => x.pos) / last.length : pos; return pos === 1 && avg <= 1.5 && heirCandidates().length > 0; },
+    need: () => 'first in 1340, first on average over the last ten years, and a living child to inherit' },
+  empire: { n: 'A Greater Realm', pitch: 'Leave the realm a third larger than you found it.', ok: () => true,
+    rule: a => `+3 for every province above your widest so far (at most 150), and +${AGE_FINAL} if you hold ${a ? a.T : Math.max(ageHeld() + 12, Math.ceil(ageHeld() * 1.3))} provinces in 1340`,
+    now: a => `${ageHeld()} of ${a.T} provinces`, met: a => ageHeld() >= a.T, need: a => `${a.T} provinces held in 1340` },
+  marvel: { n: 'The Marvel of the World', pitch: 'Fill the realm with works that will outlast it.', ok: () => ageWorksLeft() >= 2,
+    rule: a => `+30 for every great work finished, and +${AGE_FINAL} if ${a ? a.W : Math.min(4, ageWorksLeft())} more are done by 1340 and your capital stands at development ${a ? a.D : Math.min(12, S.prov[ME().cap].dev + 2)}`,
+    now: a => `${Math.max(0, Object.keys(S.worksDone || {}).length - a.w0)} of ${a.W} great works; capital at development ${Math.round(S.prov[ME().cap].dev)} of ${a.D}`,
+    met: a => Object.keys(S.worksDone || {}).length - a.w0 >= a.W && S.prov[ME().cap].dev >= a.D, need: a => `${a.W} more great works and a capital of development ${a.D}` },
+  peace: { n: 'The Long Peace', pitch: 'Begin no wars, lose none, and give up no land.',
+    rule: () => `+3 for every year in which you begin no war and lose no province, and +${AGE_FINAL} if you have lost no war by 1340`,
+    now: a => `${a.c || 0} quiet year${a.c === 1 ? '' : 's'} since ${yearOf(a.since)}${a.lostWar ? `; ${a.lostWar} war${a.lostWar === 1 ? '' : 's'} lost` : ''}`, met: a => !a.lostWar, need: () => 'no war lost between now and 1340' },
+  house: { n: 'An Unshakeable House', pitch: 'Let every crown pass quietly, and the line stand eight strong at the end.',
+    rule: () => `+50 for every succession the lords accept without a murmur, and +${AGE_FINAL} if no pretender has risen and eight of your house stand in line in 1340`,
+    now: a => `${a.c || 0} quiet succession${a.c === 1 ? '' : 's'}; ${lineOrder().length} in line${a.disputed ? '; a pretender has risen' : ''}`, met: a => !a.disputed && lineOrder().length >= 8, need: () => 'no pretender, and eight in the line of succession in 1340' },
+};
+function ageOpen() { return yearOf(S.day) >= AGE_FROM && yearsLeft() > 1 && !S.over && !!ME() && ME().alive; }
+function ageSet(id) {
+  const n = ageHeld(); const a = { id, since: S.day, pts: 0, c: 0, hi: n, T: Math.max(n + 12, Math.ceil(n * 1.3)), w0: Object.keys(S.worksDone || {}).length, W: Math.min(4, ageWorksLeft()), D: Math.min(12, Math.round(S.prov[ME().cap].dev) + 2), lostWar: 0, disputed: 0, lastLost: 0, lastAggr: 0, hiPts: 0 };
+  S.age = a; log(`Your house takes its aim for the age: ${AIMS[id].n}.`, 'big'); return a;
+}
+function agePts(n, why) { const a = S.age; if (!a || !n) return; a.pts += n; dynAdd('age', n); if (why) log(`${AIMS[a.id].n}: ${why} (+${n} to the score of your house).`, 'good', null, 'me'); }
+// each January, for the year just ended
+function ageYearly() {
+  const a = S.age; if (!a || S.over) return; const y = yearOf(S.day) - 1;
+  if (a.id === 'first') { const pos = S.rank ? S.rank.findIndex(r => r.id === S.player) + 1 : 0; if (pos === 1) { a.c++; agePts(2); } }
+  else if (a.id === 'empire') { const n = ageHeld(); if (n > a.hi) { const p = Math.min((n - a.hi) * 3, 150 - a.hiPts); a.hi = n; if (p > 0) { a.hiPts += p; agePts(p); } } }
+  else if (a.id === 'peace') { if (a.lastLost !== y && a.lastAggr !== y && yearOf(a.since) <= y) { a.c++; agePts(3); } }
+}
+// the hooks: a war begun, a province lost, a war ended, a great work finished, a crown passed
+function ageAggr() { if (S.age) S.age.lastAggr = yearOf(S.day); }
+function ageLostProv() { if (S.age) S.age.lastLost = yearOf(S.day); }
+function ageWarEnd(w, terms) { const a = S.age; if (!a) return; const side = sideOf(w, S.player); if (!side || !terms || !terms.winner || terms.winner === side) return; const foe = R(side === 'a' ? w.d[0] : w.a[0]); if (foe && foe.raider) return; a.lostWar++; }
+function ageWork() { const a = S.age; if (a && a.id === 'marvel') agePts(30, 'a great work is finished'); }
+function ageSuccession(k) { const a = S.age; if (!a) return; if (k === 'pretender') a.disputed++; if (a.id === 'house' && (k === 'smooth' || k === 'small')) { a.c++; agePts(50, 'the crown passes quietly'); } }
+// 1340: the last reckoning of the aim
+function ageFinal() { const a = S.age; if (!a || a.final != null) return; let ok = false; try { ok = !!AIMS[a.id].met(a); } catch (e) { } a.final = ok; if (ok) { a.pts += AGE_FINAL; dynAdd('age', AGE_FINAL); } if (typeof dynSync === 'function') dynSync(); }
+function ageChoices() {
+  return Object.keys(AIMS).filter(k => !AIMS[k].ok || AIMS[k].ok()).map(k => [AIMS[k].n, `${AIMS[k].pitch} ${AIMS[k].rule(null)[0].toUpperCase() + AIMS[k].rule(null).slice(1)}.`, () => { ageSet(k); }]);
+}
+EVENTS.ageChoose = {
+  title: 'The Aim of Our House', scene: 'throne',
+  text: () => `${yearsLeft()} years remain until the world sits in judgement, in 1340. The elders of your house ask what it is all for. Choose one great aim for the age. It is counted in the score of your house beside everything else you do, and each new ruler may keep it or choose again.`,
+  choices: () => ageChoices(),
+};
+EVENTS.ageRenew = {
+  title: 'The Aim of Our House', scene: 'throne',
+  text: () => { const a = S.age; return a ? `${ME().ruler.name} inherits more than a crown. The house has pursued one aim since ${yearOf(a.since)}: ${AIMS[a.id].n}. So far: ${AIMS[a.id].now(a)}; it has added ${a.pts} to the score of your house.` : 'The matter has passed.'; },
+  choices: () => { const a = S.age; if (!a) return [['Very well', '', () => { }]]; return [
+    ['Keep the aim of my fathers', 'Constancy is honoured: +15 to the score of your house', () => { agePts(15); }],
+    ['Choose a new aim', 'What was earned is kept; the new aim starts from today', () => { S.age = null; queueEvent('ageChoose', {}); }]]; },
+};
+function ageMonthly() { if (ageOpen() && !S.age && !pendingKey('ageChoose') && !pendingKey('ageRenew')) queueEvent('ageChoose', {}); }
+function ageHtml() {
+  const a = S.age; if (!a) return ageOpen() ? `<div class="sec"><h3>The aim of the age</h3><div class="note">Your house has not yet chosen its aim. The elders will ask.</div></div>` : '';
+  const A = AIMS[a.id]; let met = false; try { met = !!A.met(a); } catch (e) { }
+  return `<div class="sec"><h3>The aim of the age: ${esc(A.n)}</h3><div class="note">${esc(A.pitch)} ${esc(A.rule(a)[0].toUpperCase() + A.rule(a).slice(1))}.</div>${kv([['So far', esc(A.now(a))], ['Added to the score of your house', '+' + a.pts], [`The ${AGE_FINAL} at the judgement`, a.final != null ? (a.final ? 'Won' : 'Not won') : met ? 'On course today' : 'Not yet: ' + esc(A.need(a))]])}</div>`;
+}
+
+// ---------- 6. THE RACE TO 1340 ----------
+const RACE_FROM = 1300;
+function raceOpen() { return yearOf(S.day) >= RACE_FROM && !S.over && S.rank && S.rank.length > 1; }
+function raceState() {
+  const pos = S.rank.findIndex(r => r.id === S.player) + 1; const me = pos ? S.rank[pos - 1] : null; const last = (S.rankHist || []).slice(-10); const avg = last.length ? sum(last, x => x.pos) / last.length : pos;
+  const heir = heirCandidates().length > 0; const others = S.rank.filter(r => r.id !== S.player).slice(0, 3); const lead = others[0];
+  // where the gap to the nearest rival is widest, for or against
+  const parts = [['T', 'land', 0.3], ['W', 'wealth', 0.25], ['P', 'prosperity', 0.25], ['D', 'standing of the house', 0.2]];
+  const gaps = me && lead ? parts.map(([k, n, w]) => ({ k, n, v: (me[k] - lead[k]) * w })).sort((x, y) => x.v - y.v) : [];
+  return { pos, me, avg, heir, others, lead, gaps, won: pos === 1 && avg <= 1.5 && heir };
+}
+const RACE_ADVICE = { T: 'Land counts by its development: develop the provinces you hold, or win more.', W: 'Wealth is income first: trade agreements, markets and mines, and gold in hand or with the bankers.', P: 'Prosperity is your people by how content they are, and every building: calm the angry provinces and build.', D: 'The standing of the house is prestige and stability, and every great work.' };
+function raceRaise() {
+  const L = []; const d = dynState(); const s = dynScore(); const nx = dynNext(); const a = S.age;
+  if (a && a.final == null) { let met = false; try { met = !!AIMS[a.id].met(a); } catch (e) { } L.push(met ? `Your aim, ${AIMS[a.id].n}, is on course: +${AGE_FINAL} at the judgement if it holds.` : `Your aim, ${AIMS[a.id].n}: +${AGE_FINAL} at the judgement if you reach it (${AIMS[a.id].need(a)}).`); }
+  const works = GREAT_WORKS.filter(w => !(S.worksDone && S.worksDone[w.k]) && !(S.works && S.works[w.k])).filter(w => { try { return !w.req || !w.req(); } catch (e) { return false; } }).filter(w => w.yrs <= yearsLeft());
+  if (works.length) { const w = works.sort((x, y) => (y.dyn || 20) - (x.dyn || 20))[0]; L.push(`A great work can still be finished in time: ${w.n()} (+${w.dyn || 20}${a && a.id === 'marvel' ? ', and +30 for your aim' : ''}).`); }
+  L.push(`Every year in first place adds 3${a && a.id === 'first' ? ' (and 2 more for your aim)' : ''}; second or third adds 1.`);
+  L.push('Every mission won adds 10, and an ambition of the reign fulfilled adds 30.');
+  if (nx) L.unshift(`The ${nx[0]} laurel is ${nx[1] - s} away.`);
+  return L;
+}
+function raceHtml() {
+  if (!raceOpen()) return ''; const r = raceState(); const yl = yearsLeft(); const tick = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${t}</span></li>`;
+  let h = `<div class="sec"><h3>The judgement of 1340 · ${yl} year${yl === 1 ? '' : 's'} away</h3><div class="note">${r.won ? 'If the world were judged today, your house would win.' : 'If the world were judged today, your house would not win. All three of these are needed:'}</div>
+    <ul class="msnList">${tick(r.pos === 1, `First place in 1340 (you are #${r.pos || '?'} today)`)}${tick(r.avg <= 1.5, `First on average over the last ten years (your average is ${r.avg.toFixed(1)}; 1.5 or better is needed)`)}${tick(r.heir, r.heir ? 'A child of the ruler stands ready to inherit' : 'A living child of the ruler to inherit: there is none')}</ul>`;
+  if (r.me && r.others.length) h += `<div class="note" style="margin-top:8px">The houses beside you</div>${kv(r.others.map(o => [esc(R(o.id).n), `${o.score.toFixed(1)} · ${o.score > r.me.score ? (o.score - r.me.score).toFixed(1) + ' ahead of you' : (r.me.score - o.score).toFixed(1) + ' behind you'}`]))}`;
+  if (r.gaps.length) { const worst = r.gaps[0], best = r.gaps[r.gaps.length - 1]; h += `<div class="note">${worst.v < -0.3 ? `Against ${esc(R(r.lead.id).n)} you are weakest in ${worst.n} (${worst.v.toFixed(1)} points of score). ${RACE_ADVICE[worst.k]}` : `You lead ${esc(R(r.lead.id).n)} on every count.`}${best.v > 0.3 && worst.v < -0.3 ? ` You are strongest in ${best.n} (+${best.v.toFixed(1)}).` : ''}</div>`; }
+  h += `<div class="note" style="margin-top:8px">What would raise the score of your house (${dynScore()} now)</div><ul class="ceff">${raceRaise().map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  return h;
+}
+EVENTS.raceNote = {
+  title: () => yearOf(S.day) <= RACE_FROM ? 'The Judgement Comes Into View' : `${yearsLeft()} Years to the Judgement`, scene: 'throne',
+  text: () => { if (!raceOpen()) return 'The matter has passed.'; const r = raceState(); const lead = r.lead ? R(r.lead.id).n : 'no one';
+    const first = yearOf(S.day) <= RACE_FROM ? 'The chroniclers have begun to speak of 1340, when the houses of the world will be weighed against one another. From now on the Rankings show the judgement as it would fall today, the houses beside you, and what would raise your own.\n\n' : '';
+    return `${first}${r.won ? `Judged today, your house would win. ${lead} stands nearest, ${Math.abs(r.me.score - r.lead.score).toFixed(1)} behind.` : r.pos === 1 ? `You stand first today, but ${r.avg > 1.5 ? `your average over the last ten years is ${r.avg.toFixed(1)}, and 1.5 or better is needed` : 'the ruler has no living child to inherit'}.` : `Judged today, your house would not win: you stand #${r.pos}, and ${lead} is ${r.lead && r.me ? Math.abs(r.lead.score - r.me.score).toFixed(1) : '?'} ahead.`} The score of your house is ${dynScore()}${dynNext() ? `, ${dynNext()[1] - dynScore()} short of the ${dynNext()[0]} laurel` : ', and the Gold laurel is won'}.`; },
+  choices: () => [['Open the Rankings', '', () => { if (typeof openSheet === 'function') openSheet('ranks'); }], ['Very well', '', () => { }]],
+};
+function raceYearly() { const y = yearOf(S.day); if (!raceOpen() || S.flags['race_' + y]) return; if (y === RACE_FROM || (!S.flags.raceSeen && y > RACE_FROM) || y === 1310 || y === 1320 || y === 1330 || y >= 1335) { S.flags['race_' + y] = 1; S.flags.raceSeen = 1; queueEvent('raceNote', {}); } }
+
+// ---------- the monthly and yearly round ----------
+function ageRound() { if (!ME() || !ME().alive || S.over) return; arrivalsMonthly(); ageMonthly(); bankMonthly(); standingMonthly(); }
+function ageNewYear() { if (!ME() || !ME().alive || S.over) return; ageYearly(); estatesYearly(); bankYearly(); raceYearly(); }
+
 // ---------- the health of the world: find and mend states that should never exist ----------
 // Returns the problems it could NOT mend (an empty list is a healthy world). Mended ones go to S.healthLog.
 function healthNote(t) { (S.healthLog ||= []).unshift({ d: S.day, t }); S.healthLog.length = Math.min(S.healthLog.length, 60); }
@@ -10901,7 +11138,7 @@ function showGameOver() {
     else text = `The year is ${o.year}. The world ranks the ${me.n} #${pos} (#${o.avg} on average over the last ten years). ${pos <= 3 ? 'A great house, remembered with respect, but not the greatest.' : pos <= 10 ? 'A house of note, but others rose higher.' : 'Your line is a footnote in other kingdoms\' chronicles.'}`;
   } else if (o.why === 'noheir') text = `${me.ruler.name} died without a child or kinsman to inherit. The great houses tear the realm apart.`;
   else text = 'Your last province has fallen. The dynasty is ended.';
-  showModal(`<canvas class="scene" width="1120" height="490" aria-hidden="true"></canvas><div class="inner"><h2>${title}</h2><div class="txt">${esc(text)}</div>${kv([['Final rank', '#' + pos], ...(o.avg ? [['Average rank, last 10 years', '#' + o.avg]] : []), ['Heir ready', o.heir ? 'Yes' : 'No'], ['Provinces', myProvs().length], ['Battles won / lost', S.stats.battlesWon + ' / ' + S.stats.battlesLost], ['Rulers of your line', S.gen], ['Dynasty score', `${dynScore()}${dynState().medal ? ' · ' + DYN_MEDALS[dynState().medal - 1][0] + ' laurel' : ''}`]])}<div class="choices"><button class="choice" data-act="confirmNew"><b>Found a new dynasty</b></button><button class="choice" data-act="closeModal"><b>Look at the world</b></button></div></div>`);
+  showModal(`<canvas class="scene" width="1120" height="490" aria-hidden="true"></canvas><div class="inner"><h2>${title}</h2><div class="txt">${esc(text)}</div>${kv([['Final rank', '#' + pos], ...(o.avg ? [['Average rank, last 10 years', '#' + o.avg]] : []), ['Heir ready', o.heir ? 'Yes' : 'No'], ['Provinces', myProvs().length], ['Battles won / lost', S.stats.battlesWon + ' / ' + S.stats.battlesLost], ['Rulers of your line', S.gen], ...(S.age && typeof AIMS !== 'undefined' ? [['The aim of the age', `${AIMS[S.age.id].n}: ${S.age.final ? 'achieved' : 'not achieved'} (+${S.age.pts} in all)`]] : []), ['Dynasty score', `${dynScore()}${dynState().medal ? ' · ' + DYN_MEDALS[dynState().medal - 1][0] + ' laurel' : ''}`]])}<div class="choices"><button class="choice" data-act="confirmNew"><b>Found a new dynasty</b></button><button class="choice" data-act="closeModal"><b>Look at the world</b></button></div></div>`);
   paintScene($('#modal canvas.scene'), won ? 'throne' : 'deathbed', me.col);
 }
 
@@ -11991,8 +12228,8 @@ function svRender(force) {
     for (const a of mineA) { const L = supplyLabel(a); h += `<div class="note svSup ${L.k}"><b>Supply:</b> ${esc(L.t)}${L.blk ? ` <button class="btn sm" data-act="sgClear" data-arg="${a.id}">Clear the road</button>` : ''}</div>`; }
     h += `<div class="sec"><h3>Tactic</h3><div class="seg">${Object.entries(SIEGE_TAC).map(([k, t]) => { const dis = k === 'bombard' && !Object.keys(sg.eng).some(e => SIEGE_ENG[e].pow > 0); return `<button class="${sg.tac === k ? 'on' : ''}" data-act="sgTac" data-arg="${p}:${k}" ${dis ? 'disabled' : ''}>${t.n}</button>`; }).join('')}</div><div class="note">${esc(SIEGE_TAC[sg.tac].d)}${sg.tac === 'blockade' && Object.keys(sg.eng).length === 0 && ef ? ' Build engines to bombard the walls.' : ''}</div>${sg.tac === 'bombard' && ef ? (sgThrowers(sg) ? `<h3 style="margin-top:12px">Aim the engines</h3><div class="seg">${Object.entries(SIEGE_AIM).map(([k, a]) => `<button class="${sgAim(p) === k ? 'on' : ''}" data-act="sgAim" data-arg="${p}:${k}">${a.n}</button>`).join('')}</div><div class="note">${esc(SIEGE_AIM[sgAim(p)].d)}</div>` : '<div class="note">Rams and towers work only on the walls. Build mangonels to choose where the stones fall: the walls, the town or the granaries.</div>') : ''}</div>`;
     if (ef) {
-      const engs = Object.entries(SIEGE_ENG).filter(([k, e]) => !sg.eng[k] && (!e.tech || me.tech[e.tech]) && !(e.noMountain && SITES[p].t === 'm'));
-      h += `<div class="sec"><h3>Siege engines</h3>${sg.building ? `<div class="note">Your engineers are building ${SIEGE_ENG[sg.building.key].n.toLowerCase()}: ${sg.building.left} days left.</div>` : `<div class="choices">${engs.map(([k, e]) => `<button class="choice" data-act="engine" data-arg="${p}:${k}" data-two="Pay ${e.cost} gold?" ${me.gold < e.cost ? 'disabled' : ''}><b>${e.n}</b><small>${e.cost} gold · ${e.days} days · ${esc(e.d)}</small></button>`).join('') || '<div class="note">Every engine you know how to build is here.</div>'}</div>`}</div>`;
+      const engs = Object.entries(SIEGE_ENG).filter(([k, e]) => !sg.eng[k] && engOpen(k, me) && !(e.noMountain && SITES[p].t === 'm'));
+      h += `<div class="sec"><h3>Siege engines</h3>${sg.building ? `<div class="note">Your engineers are building ${SIEGE_ENG[sg.building.key].n.toLowerCase()}: ${sg.building.left} days left.</div>` : `<div class="choices">${engs.map(([k, e]) => `<button class="choice" data-act="engine" data-arg="${p}:${k}" data-two="Pay ${fmt(engCost(k, me))} gold?" ${me.gold < engCost(k, me) ? 'disabled' : ''}><b>${e.n}</b><small>${fmt(engCost(k, me))} gold · ${e.days} days · ${esc(e.d)}</small></button>`).join('') || '<div class="note">Every engine you know how to build is here.</div>'}</div>`}</div>`;
     }
     const so = ef ? stormOdds(p) : null; const bc = bribeCost(p); const bch = bribeChance(p, S.player); const tc = termsChance(p);
     h += `<div class="sec"><h3>Orders</h3><div class="choices">`;
@@ -12096,6 +12333,14 @@ function drawSiege(cv, p, T) {
   for (const e of eng) {
     if (e === 'rams') { const k = sg.tac === 'bombard' ? Math.sin(T * 4) * 5 : 0; const x = cx - 46 + k, y = base + 6; c.fillStyle = '#5a4128'; c.fillRect(x - 10, y - 18, 36, 14); c.beginPath(); c.moveTo(x - 12, y - 18); c.lineTo(x + 8, y - 30); c.lineTo(x + 28, y - 18); c.fill(); c.fillStyle = '#2a2018'; c.beginPath(); c.arc(x - 4, y - 3, 4, 0, 7); c.arc(x + 20, y - 3, 4, 0, 7); c.fill(); continue; }
     if (e === 'tower') { const x = cx + tw / 2 + 24, y = base + 4; c.fillStyle = '#6a4c30'; c.fillRect(x, y - 80, 26, 80); c.strokeStyle = '#3e2c1c'; c.lineWidth = 1.5; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(x, y - k * 16); c.lineTo(x + 26, y - k * 16 - 16); c.stroke(); } continue; }
+    // a bombard: a fat barrel on a timber bed, a flash, and smoke that hangs
+    if (e === 'cannon') { const x = ex, y = H * 0.8; ex += 80; const cyc = 6; const ph = ((T + ex * 0.013) % cyc) / cyc; const firing = sg.tac === 'bombard';
+      c.fillStyle = '#4a3a26'; c.fillRect(x - 20, y - 6, 44, 7); c.fillStyle = '#6b5a3c'; c.save(); c.translate(x, y - 12); c.rotate(-0.22); c.fillRect(-16, -6, 38, 12); c.fillStyle = '#3a3122'; c.fillRect(-18, -7, 5, 14); c.fillRect(6, -7, 3, 14); c.restore();
+      if (firing && ph < 0.08) { c.fillStyle = 'rgba(255,190,90,0.9)'; c.beginPath(); c.arc(x + 26, y - 20, 9, 0, 7); c.fill(); }
+      if (firing && ph < 0.5) { const q = ph / 0.5; c.fillStyle = `rgba(200,200,200,${0.5 * (1 - q)})`; c.beginPath(); c.arc(x + 26 + q * 14, y - 22 - q * 16, 8 + q * 16, 0, 7); c.fill(); }
+      if (firing && ph >= 0.02 && ph < 0.16) { const q = (ph - 0.02) / 0.14; const tx = cx + ((x * 7) % 80) - 40, ty = wallTop + 14; c.fillStyle = '#2a2622'; c.beginPath(); c.arc(x + 26 + (tx - x - 26) * q, y - 20 + (ty - y + 20) * q - Math.sin(q * Math.PI) * 26, 3.5, 0, 7); c.fill(); }
+      if (firing && ph >= 0.16 && ph < 0.36) { const q = (ph - 0.16) / 0.2; const tx = cx + ((x * 7) % 80) - 40, ty = wallTop + 14; c.fillStyle = `rgba(190,170,140,${0.8 * (1 - q)})`; c.beginPath(); c.arc(tx, ty, 8 + q * 24, 0, 7); c.fill(); }
+      continue; }
     // throwing engines: an arm that swings, a stone that flies
     const x = ex, y = H * 0.8; ex += 80; const big = e === 'trebuchet'; const cyc = big ? 5 : 3.5; const ph = ((T + ex * 0.01) % cyc) / cyc;
     c.fillStyle = '#5a4128'; c.fillRect(x - 16, y - 4, 32, 6); c.beginPath(); c.moveTo(x - 10, y - 4); c.lineTo(x, y - (big ? 40 : 26)); c.lineTo(x + 10, y - 4); c.fill();
@@ -12489,7 +12734,7 @@ function workState(w) {
 function startWork(k) { const w = workDef(k); if (!w || workState(w)) return false; const c = workCost(w); ME().gold -= c; S.works[k] = { left: w.yrs * 12, total: w.yrs * 12, cost: c }; log(`Work begins on ${w.n().replace(/^The /, 'the ')}. It will take ${w.yrs} years.`, 'good'); return true; }
 function worksMonthly() {
   if (!S.works) return;
-  for (const k of Object.keys(S.works)) { const j = S.works[k]; j.left--; if (j.left > 0) continue; delete S.works[k]; const w = workDef(k); S.worksDone[k] = S.day; try { w.done(); } catch (e) { errCaught('great work', e); } queueEvent('workDone', { k }); }
+  for (const k of Object.keys(S.works)) { const j = S.works[k]; j.left--; if (j.left > 0) continue; delete S.works[k]; const w = workDef(k); S.worksDone[k] = S.day; try { w.done(); } catch (e) { errCaught('great work', e); } if (typeof ageWork === 'function') ageWork(); queueEvent('workDone', { k }); }
 }
 // a law code or a road is not something pilgrims come to gaze at: each work is finished in its own words
 const WORK_FIN = {
@@ -12940,7 +13185,7 @@ Object.assign(ACT, {
 // ---------- the letter box: matters that can wait are answered when you choose ----------
 // Urgent things still interrupt (battles, wars, deaths, sieges, plots). Everything else arrives as a letter
 // with a deadline. Letters arrive one at a time, spaced out, and an unanswered letter takes its default answer.
-const LETTER_KEYS = new Set(['envoyReturn', 'marriageOffer', 'allianceOffer', 'councilTalent', 'councilDeath', 'comeOfAge', 'ambition', 'standing', 'workDone', 'ventureReturn', 'govDemand', 'throneResult', 'suePeace', 'tutor', 'council', 'govRequest', 'ransomOurs', 'ransomTheirs', 'kingRansom', 'prisonerFreed']);
+const LETTER_KEYS = new Set(['envoyReturn', 'marriageOffer', 'allianceOffer', 'councilTalent', 'councilDeath', 'comeOfAge', 'ambition', 'standing', 'workDone', 'ventureReturn', 'govDemand', 'throneResult', 'suePeace', 'tutor', 'council', 'govRequest', 'ransomOurs', 'ransomTheirs', 'kingRansom', 'prisonerFreed', 'arrival', 'raceNote']);
 const URGENT_R = new Set(['plague', 'assassins', 'raid', 'plot', 'defector', 'hunt']);   // a boar charging at the king cannot wait in a letter for a month
 const LETTER_DAYS = { suePeace: 30, govDemand: 45, envoyReturn: 40, council: 80, tutor: 150, ransomOurs: 90, ransomTheirs: 75, kingRansom: 60, marriageOffer: 60, allianceOffer: 60, govRequest: 60, comeOfAge: 90 };
 // who writes it: shown in the letter list
@@ -13564,8 +13809,26 @@ const GUIDE = [
 <li><b>Dynasty (20%):</b> prestige and stability.</li>
 </ul>
 <p><b>The score of your house</b> (Rankings) is the other measure, and it only grows. It counts years in first place (3 each), years in second or third (1), provinces won (2), battles won (1 for every 5), great works (20, more for the late ones), goals achieved (5), missions won (10), a reign's ambition fulfilled (30) and each crown passed to an heir (15). The laurels are Bronze at 400, Silver at 800 and Gold at 1,300, and the list shows what each reign added.</p>
-<p><b>Research</b> runs to the end of the game: twelve later techniques open between 1280 and 1330, three in each field, from Pike Squares and Bombards to Banking Houses and the Estates of the Realm.</p>
+<p><b>Research</b> runs to the end of the game: twelve later techniques open between 1280 and 1335, three in each field, from Pike Squares and Bombards to Banking Houses and the Estates of the Realm. A field can be studied at most 25 years before its time.</p>
 <p>The game ends in 1340. To win you must be first then, your average rank over the last ten years must be 1.5 or better (so a late surge is not enough), and an heir must be alive. Famine and civil war lower your score. A small, rich, happy realm can outrank a sprawling, starving empire. <b>Goals</b> (Realm → Overview) pay gold, prestige or stability. You always have three. The first ones teach the game; once your realm has outgrown them, new goals are set a step beyond where you stand: more provinces, more victories, a richer land, a great work, humbling your rival, holding first place, an heir of renown. Each ruler also chooses one great <b>Ambition</b> for the reign, shown at the top of the same list.</p>` },
+  { id: 'later', t: 'The later age: 1260 to 1340', b: `
+<p>The last eighty years are a different game from the first. A realm that leads the world is envied, expensive and hard to hand on.</p>
+<ul>
+<li><b>The great rival.</b> From 1240, once you stand a quarter above every other realm, the world gathers behind one great power. Its neighbours join it, it arms to match you and it attacks when it dares. The Court shows it. An alliance ends the rivalry.</li>
+<li><b>The cost of empire.</b> The larger the host, the dearer each man: double at 80,000 men, three times at 160,000. Ruling a wide realm takes a share of its income, up to a sixth at 100 provinces. The Treasury shows both.</li>
+<li><b>The succession.</b> In a realm of thirty provinces or more the lords weigh each new ruler. A prepared heir (of full age, who has governed, with loyal lords behind him) is crowned quietly. A middling one must seal a charter. A weak one faces a pretender. The Court shows how your heir stands and why.</li>
+<li><b>The lords together.</b> When a tenth of your lords are disaffected they come to court as one: grant what they ask, divide them with gold, or fight them.</li>
+</ul>
+<p><b>New things arrive.</b> Each is announced by a letter.</p>
+<ul>
+<li><b>The Estates (1265, Realm → Factions).</b> Summoned, they vote a subsidy: two and a half months of income in peace, four at war, six when the realm is attacked. Each time they ask one grievance redressed first. They vote less to a treasury holding more than six months of income, and nothing to one holding more than a year. They can meet every eight years. Once they have met twice, ten years without a summons is itself a grievance.</li>
+<li><b>The banking houses (1280, Realm → Treasury).</b> Gold placed with the bankers, up to a year of your income, earns about four per cent a year and can be taken back at any time. Now and then a house fails and two fifths of it is lost. They also lend six months of income at a time.</li>
+<li><b>Standing companies (the technique of 1305).</b> Select an army and keep it in permanent pay: a quarter more in wages, but the men drill to hardened veterans in peace and hold their nerve better in battle. One company, more with the Ordinances of War and a wide realm.</li>
+<li><b>Guns (1320, with the Bombards technique).</b> Bombards can be brought up at a siege for about two months of income. Nothing batters a wall faster. Thick Low Walls blunt them.</li>
+</ul>
+<p><b>The aim of the age.</b> In 1260 your house chooses one great aim for the years that remain: first place, a greater realm, great works, a long peace, or an unshakeable house. It adds to the score of your house year by year, and 120 more at the judgement if you reach it. Each new ruler may keep it (+15) or choose again.</p>
+<p><b>The judgement in view.</b> From 1300 the Rankings open with the judgement of 1340 as it would fall today: the three things needed to win, the houses beside you, where you trail the nearest of them, and what would still raise your score.</p>
+<p><b>History goes on.</b> News of the world arrives in every decade, some of it changing the map: the Greeks retake Constantinople, the Mongols ride on Vietnam, Delhi and Syria, the Ottomans and Moscow appear. Your own court meets the questions of the age, from the Hansa's charter to the first paper money.</p>` },
   { id: 'tips', t: 'Tips and strategy', b: `
 <ol>
 <li>Have more than one child. Send a grown child to govern a safe province, far from danger.</li>
@@ -14188,7 +14451,7 @@ $('#setup').addEventListener('click', e => {
   if (a === 'loadFile') { importSave(s_ => { if (s_) { S = s_; startPlaying(true); } else { el.textContent = 'That file is not a Sword & Succession save.'; setTimeout(() => renderSetup(), 2000); } }); return; }
   if (a === 'load') { el.disabled = true; el.textContent = 'Loading…'; loadGame(arg).then(s => { if (s) { S = s; startPlaying(true); } else { el.textContent = 'Could not read this save'; } }); return; }
   if (a === 'level') st.level = arg;
-  if (a === 'begin') { newGame({ level: st.level, provs: st.provs, cul: cultureOfStart(st.provs), rel: faithOfStart(st.provs), name: st.name.trim() || 'Aed', sex: st.sex, kingdom: st.kingdom.trim() || 'Kingdom of Breifne', traits: st.traits, color: st.color, autoBattle: false, gentle: !!(st.region && st.region.startsWith('g:')) }); S.flags.rules5 = 1; S.flags.rules6 = 1; S.flags.rules7 = 1; S.flags.rules8 = 1; S.speed = 0; queueEvent('intro', {}); queueEvent('firstCouncil', {}); startPlaying(); return; }
+  if (a === 'begin') { newGame({ level: st.level, provs: st.provs, cul: cultureOfStart(st.provs), rel: faithOfStart(st.provs), name: st.name.trim() || 'Aed', sex: st.sex, kingdom: st.kingdom.trim() || 'Kingdom of Breifne', traits: st.traits, color: st.color, autoBattle: false, gentle: !!(st.region && st.region.startsWith('g:')) }); S.flags.rules5 = 1; S.flags.rules6 = 1; S.flags.rules7 = 1; S.flags.rules8 = 1; S.flags.rules9 = 1; S.speed = 0; queueEvent('intro', {}); queueEvent('firstCouncil', {}); startPlaying(); return; }
   renderSetup();
   if (a === 'region' || a === 'gentle') { const pv = $('#preview'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 });
@@ -14212,6 +14475,7 @@ function startPlaying(loaded) {
   if (loaded && S.day > 30 && !S.flags.rules6 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules6 = 1; if (!S.queue.some(q => q.key === 'newRules6')) queueEvent('newRules6', {}); }
   if (loaded && S.day > 30 && !S.flags.rules7 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules7 = 1; if (!S.queue.some(q => q.key === 'newRules7')) queueEvent('newRules7', {}); }
   if (loaded && S.day > 30 && !S.flags.rules8 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules8 = 1; S.costFrom = S.day; if (!S.queue.some(q => q.key === 'newRules8')) queueEvent('newRules8', {}); }
+  if (loaded && S.day > 30 && !S.flags.rules9 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules9 = 1; if (!S.queue.some(q => q.key === 'newRules9')) queueEvent('newRules9', {}); }
   if (loaded && S.speed > 3) S.speed = 1;
   if (loaded) S.pref = Math.min(S.pref || 1, 3);   // a loaded game does not leap off at Swift after the first decision
   // an older save: sort its chronicle into what matters and what is routine
