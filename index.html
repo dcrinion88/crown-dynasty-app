@@ -934,7 +934,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v112, 2026-12-02';
+const BUILD_ID = 'v113, 2026-12-02';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -3610,7 +3610,9 @@ function news(t) { log(t, 'news'); if (typeof onNews === 'function') onNews(t); 
 function runScripted() {
   if (S.day % 30 !== 1) return;
   const y = yearOf(S.day), m = monthOf(S.day);
-  for (let i = 0; i < SCRIPTED.length; i++) { const e = SCRIPTED[i]; if (S.flags['sc' + i]) continue; if (y > e.d[0] || (y === e.d[0] && m >= e.d[1])) { S.flags['sc' + i] = 1; try { e.f(); } catch (err) { errCaught('scripted event ' + i, err); } cacheRealmProvs(); } }
+  for (let i = 0; i < SCRIPTED.length; i++) { const e = SCRIPTED[i]; const key = e.id ? 'sn_' + e.id : 'sc' + i; if (S.flags[key]) continue;   // the later ones (late.js) carry their own names, so the list can grow
+    if (y > e.d[0] || (y === e.d[0] && m >= e.d[1])) { S.flags[key] = 1; if (e.late && y > e.d[0] + 1) continue;   // an older save does not hear years of stale news at once
+      try { e.f(); } catch (err) { errCaught('scripted event ' + (e.id || i), err); } cacheRealmProvs(); } }
 }
 // the steppe homeland: every camp of the Mongols and the tribes around them
 const STEPPE_TRIBES = ['TAT', 'KRT', 'MER', 'NAI', 'OIR', 'ONG', 'KYR'];
@@ -5269,7 +5271,7 @@ const EVENTS = {
   },
   lordsCharter: {
     title: 'The Lords Demand a Charter', scene: 'court',
-    text: d => `${d.name} is crowned, but the great lords of the realm do not go home. They were not sure of this heir (standing ${d.v} of 100; 60 would have satisfied them), and before they swear they want their liberties written down: no tax without their counsel, their courts their own, their sons to follow them.`,
+    text: d => `${d.name} is crowned, but the great lords of the realm do not go home. They were not sure of this heir (standing ${d.v} of 100; 60 would have satisfied them)${d.weary ? '. Only the memory of civil war keeps a pretender from the field' : ''}, and before they swear they want their liberties written down: no tax without their counsel, their courts their own, their sons to follow them.`,
     choices: d => { const me = ME(); const c = price(6, 300);
       return [['Seal the charter', 'Income −8% for twenty years; every lord\'s loyalty +15, nobles +10', () => { me.mods.push({ m: 240, inc: -0.08, nob: 10, label: 'The charter of liberties' }); for (const p of governorsOf()) { const g = S.prov[p].gv; if (g && g.kind !== 'kid') g.loy = Math.min(100, (g.loy ?? 60) + 15); } S.stats.charters = (S.stats.charters || 0) + 1; }],
         [`Buy their oaths`, `${fmt(c)} gold in gifts and offices; every lord's loyalty +8`, () => { if (me.gold < c) { toast('The treasury cannot bear it: the charter is sealed instead.', 'warn'); me.mods.push({ m: 240, inc: -0.08, nob: 10, label: 'The charter of liberties' }); return; } me.gold -= c; for (const p of governorsOf()) { const g = S.prov[p].gv; if (g && g.kind !== 'kid') g.loy = Math.min(100, (g.loy ?? 60) + 8); } }],
@@ -6183,7 +6185,7 @@ function missionStart(id, data = {}) {
   const due = d.journey ? S.day + d.journey * 30 : d.until ? (d.until - YEAR0) * 360 : S.day + (d.yrs || 10) * 360;
   const m = { id, start: S.day, due, g, n: 0, data, seat };
   M.active.push(m); M.offered[id] = M.offered[id] || S.day;
-  if (d.journey) { ME().gold -= data.cost || 0; mod({ m: d.journey, stab: -5, label: 'The ruler is away on pilgrimage' }); }
+  if (d.journey) { ME().gold -= data.cost || 0; mod({ m: d.journey, stab: -5, label: d.away || 'The ruler is away on pilgrimage' }); }
   S._msnNow = id; if (d.onAccept) { const r = d.onAccept(g); if (r && r.host) m.host = r.host; if (r && r.foe) m.foe = r.foe; if (r && r.big && d.bonus && d.bonus.big) m.bigNeed = Math.max(2000, Math.min(d.bonus.big, r.big)); } S._msnNow = null;
   msnLockNewWars(id);
   log(`New mission: ${d.title}. ${msnGoalTxt(d, seat)}${d.journey ? '' : ` by ${shortDate(due)}`}.`, 'big');
@@ -6212,7 +6214,7 @@ function checkMissions() {
       if (res === 'won') m.how = g.take ? (msnOutright(m) ? (() => { const o = g.take.filter(x => { const q = PID(x); return S.prov[q].o === S.player && !S.prov[q].ctrl; }); return `${o.join(' and ')} ${o.length > 1 ? 'are' : 'is'} now yours by right.`; })() : `You have held ${g.take.filter(x => msnHeld(PID(x))).join(' and ')} for six months, and the enemy has given up hope of taking ${g.need > 1 ? 'them' : 'it'} back.`) : g.beat ? `Your victory${m.lastWin ? ' ' + m.lastWin + ',' : ''} is told in every hall.` : g.work ? 'The great work stands complete, and pilgrims already come to see it.' : '';
       if (res === 'failed') m.how = g.take ? ((m.held || 0) > 0 ? `You held ${g.take.filter(x => msnHeld(PID(x))).join(' and ')} for ${Math.round(m.held / 30)} months, but not the six needed.` : 'The cities were never taken.') : g.beat ? 'No great victory was won in time.' : ''; }
     if (res && g.hold) m.how = res === 'won' ? `${g.hold.join(' and ')} held until ${shortDate(m.due)}, against everything sent against ${g.hold.length > 1 ? 'them' : 'it'}.` : `${g.hold.join(' and ')} fell to the enemy.`;
-    if (res && d.journey) m.how = 'You return home safe, your vows fulfilled.';
+    if (res && d.journey) m.how = d.home || 'You return home safe, your vows fulfilled.';
     if (res === 'won' && d.bonus && !m.bonus && !msnBonusDone(m) && !g.hold && !d.journey) { missionEnd(m, res, true); continue; }
     if (res) missionEnd(m, res);
   }
@@ -7705,9 +7707,9 @@ function successionTest(heir, out) {
   if (S.wars.some(w => w.cb === 'civilwar' && (w.a.includes(S.player) || w.d.includes(S.player)) && S.day - (w.start ?? S.day) < 30)) return;   // a passed-over heir has already risen: one quarrel at a time
   if (out.k === 'smooth') { log(`The lords do homage to ${heir.name} without a murmur: ${heShe(heir)} was well prepared (standing ${out.v}).`, 'good'); S.stats.successions = (S.stats.successions || 0) + 1; return; }
   S.stats.succTests = (S.stats.succTests || 0) + 1;
-  if (out.k === 'charter') { queueEvent('lordsCharter', { v: out.v, name: heir.name }); return; }
+  if (out.k === 'charter' || !civilPeace()) { queueEvent('lordsCharter', { v: out.v, name: heir.name, weary: out.k !== 'charter' }); return; }   // a realm already torn, or lately torn, has no stomach for a pretender
   const c = successionRival(heir.id);
-  if (c) { log(`${c.name} will not kneel to ${heir.name}.`, 'bad'); successionWar(c, 0.25 + clamp((40 - out.v) / 100, 0, 0.1));
+  if (c) { log(`${c.name} will not kneel to ${heir.name}.`, 'bad'); successionWar(c, 0.25 + clamp((40 - out.v) / 100, 0, 0.1) * (levelK() > 1.2 ? 1 : 0.5));   // a quarter of the provinces, up to 30% on the standard level and 35% on the hard one
     // the great rival sees its chance
     const rv = S.rival && S.rival.great ? S.rival : null; const w = rv && c.claimantOf ? S.wars.find(x => x.a.includes(c.claimantOf) || x.d.includes(c.claimantOf)) : null;
     if (w && !atWar(rv.id, S.player) && !treaty(rv.id, S.player).ally && rnd() < 0.5 * levelK()) { const e = sendAux(rv.id, w, sideOf(w, c.claimantOf), 'attack'); if (e) log(`${R(rv.id).n} sends ${fmtK(armyMen(e))} men to back the pretender.`, 'bad', null, 'me'); }
@@ -9454,7 +9456,7 @@ function successionCrisis(rid, nid) {
   const c = S.chars[rid]; if (!inLine(c)) return; const rk = rivalRisk(rid, nid); const me = ME();
   c.passed = true;
   me.mods.push({ m: 60, nob: -Math.round(6 + rk.p / 8), stab: -5, label: `${c.name} passed over` });
-  if (rnd() * 100 < rk.p) successionWar(c);
+  if (rnd() * 100 < rk.p && civilPeace()) successionWar(c);
   else { S.flags.claimant = { id: c.id, until: S.day + 360 * 3 }; log(`${c.name}, passed over for the crown, bends the knee for now. ${heShe(c, true)} will bear watching.`, 'warn'); }
 }
 // civil war: provinces declare for the claimant, and their own kingdom or their in-laws may take their side
@@ -9466,7 +9468,7 @@ function successionWar(c, share = 0.25) {
   const reb = makeRebelRealm(S.player, 'Claimant ' + c.name, me.cul, me.rel); reb.claimant = c.name; reb.claimChar = c.id;
   const w = startWar(reb.id, S.player, 'civilwar', { noAllies: true, silent: true });
   for (const p of take) { S.prov[p].ctrl = reb.id; const a = newArmy(reb.id, p); a.mil = milOf(me); a.units = { levy: Math.round(S.prov[p].pop * 10), maa: Math.round(S.prov[p].pop * 3), knight: 150 }; a.xp = 18; }
-  c.claimantOf = reb.id; c.gov = null; if (me.heir === c.id) me.heir = null;
+  c.claimantOf = reb.id; c.gov = null; if (me.heir === c.id) me.heir = null; S.lastCivil = S.day;
   const kr = kinRealmOf(c.id); let backer = '';
   if (kr) { setTreaty(kr, S.player, 'ally', false); joinWar(kr, w, 'a'); backer = ` ${R(kr).n}, where ${c.name} is ${c.sex === 'F' ? 'queen' : 'king'}, goes to war beside ${hisHer(c)} claim.`; }
   else if (c.spouseObj && c.spouseObj.realm && R(c.spouseObj.realm) && R(c.spouseObj.realm).alive && rel(c.spouseObj.realm, S.player) < 40 && !atWar(c.spouseObj.realm, S.player)) { const e = sendAux(c.spouseObj.realm, w, 'a', 'attack'); if (e) backer = ` ${R(c.spouseObj.realm).n} sends ${fmtK(armyMen(e))} men to back ${hisHer(c)} claim.`; }
@@ -10018,11 +10020,13 @@ function mongols1241Text() {
 }
 function crisesMonthly() {
   const y = yearOf(S.day); S.crises = S.crises || {};
-  for (const c of CRISES) { if (S.crises[c.id] || y < c.y || y > c.y + 2 || (y === c.y && monthOf(S.day) < (c.m || 0))) continue; /* each in its own season: Mohi was fought in April */ let ok = false; try { ok = c.who(); } catch (e) { } if (!ok) continue; S.crises[c.id] = S.day; if (c.go) c.go(); queueEvent('crisis', { id: c.id }); break; }
+  for (const c of CRISES) { if (S.crises[c.id] || y < c.y || y > c.y + 2 || (y === c.y && monthOf(S.day) < (c.m || 0))) continue; /* each in its own season: Mohi was fought in April */ let ok = false; try { ok = c.who(); } catch (e) { }
+    if (!ok) { if (c.news && y === c.y) { S.crises[c.id] = -1; let t = null; try { t = typeof c.news === 'function' ? c.news() : c.news; } catch (e) { } if (t) news(t); } continue; }   // those it does not concern read of it as news of the world
+    S.crises[c.id] = S.day; if (c.go) c.go(); queueEvent('crisis', { id: c.id }); break; }
   if (S.mwave && S.day >= S.mwave) { S.mwave = null; closeLockedWar('mwave', 'even', 'The Mongols Withdraw'); }
 }
 EVENTS.crisis = {
-  title: d => CRISES.find(c => c.id === d.id).title, scene: d => CRISES.find(c => c.id === d.id).scene,
+  title: d => { const t = CRISES.find(c => c.id === d.id).title; return typeof t === 'function' ? t() : t; }, scene: d => CRISES.find(c => c.id === d.id).scene,
   text: d => CRISES.find(c => c.id === d.id).text(),
   choices: d => CRISES.find(c => c.id === d.id).choices(),
 };
@@ -10243,6 +10247,569 @@ Object.assign(ACT, {
 });
 
 function court2Monthly() { if (!ME() || !ME().alive) return; crisesMonthly(); rivalMonthly(); spyMonthly(); intrigueMonthly(); vassalMonthly(); }
+
+// ================= THE LATER AGE, 1260 TO 1340 (v113) =================
+// History for the second half of the game: news of the world (some of it changes the world), choices that reach the
+// player's own court, and missions. Everything here checks the world as it stands in this game before it speaks: a
+// headline about France is printed only if France still exists, a war is declared only between realms that are there.
+
+// ---------- helpers ----------
+const lateAI = id => { const r = R(id); return r && r.alive && !isPlayer(id) ? r : null; };          // a living realm the player does not rule
+const lateOwner = n => { const p = PID(n); return p != null ? S.prov[p].o : null; };
+const lateCap = (lon0, lon1, lat0, lat1) => { const s = capAt(); return !!s && s.lon >= lon0 && s.lon <= lon1 && s.lat >= lat0 && s.lat <= lat1; };
+const lateCath = () => R(S.player).rel === 'catholic' && inEurope();
+const lateFam = () => famOf(R(S.player).rel);
+const lateRuler = (name, age, traits, sk) => ({ name, sex: 'M', born: S.day - age * 360, traits: traits || [], sk: sk || { mar: 6, adm: 6, dip: 6, ste: 5 }, kids: [] });
+const lateForeign = () => myProvs().filter(p => S.prov[p].cul !== ME().cul && !S.prov[p].ctrl);
+const lateMsnBox = (lon0, lon1, lat0, lat1) => msnCapIn(lon0, lon1, lat0, lat1);
+
+// ---------- news of the world ----------
+// Each has an id (its flag is 'sn_' + id) and is skipped if the game is already more than a year past its date,
+// so that an older save does not hear eighty years of news in one month.
+const LATE_NEWS = [
+  { id: 'constantinople', d: [1261, 7], f: () => {
+    const c = PID('Constantinople'); const o = S.prov[c].o; const byz = lateAI('BYZ'); if (!byz) return;
+    if (o && o !== 'BYZ' && !isPlayer(o) && R(o) && R(o).rel === 'catholic') {
+      transferProv(c, 'BYZ'); S.prov[c].unrest = 10; cacheRealmProvs();
+      byz.n = 'Byzantine Empire'; byz.cap = c; byz.ruler = lateRuler('Michael VIII Palaiologos', 37, ['charismatic'], { mar: 7, adm: 7, dip: 9, ste: 6 });
+      news('A Greek captain finds a gate of Constantinople unguarded and takes the city in a night. After fifty-seven years the Latin Empire is gone, and Michael Palaiologos enters the Queen of Cities on foot behind an icon.');
+    } else if (o === 'BYZ' && /Nicaea/.test(byz.n)) { byz.n = 'Byzantine Empire'; byz.cap = c; news('The Emperor of Nicaea is crowned again in Hagia Sophia. The Greeks call their realm the Empire of the Romans once more.'); }
+  } },
+  { id: 'caliphcairo', d: [1261, 6], f: () => { const a = lateAI('AYY'); if (a && /Mamluk/.test(a.n) && R('ABB') && !R('ABB').alive && !S.flags.caliphMine && lateOwner('Cairo') === 'AYY') news('The Sultan of Egypt installs a survivor of the House of Abbas as Caliph in Cairo. The caliphate lives on, as the guest of the Mamluks.'); } },
+  { id: 'montfort', d: [1265, 1], f: () => { if (lateAI('ANG')) news('In England the rebel earl Simon de Montfort summons a parliament: two knights from every shire and, for the first time, two burgesses from every town.'); } },
+  { id: 'antioch', d: [1268, 5], f: () => { const o = lateOwner('Antioch'); if (o && R(o) && R(o).alive && R(o).rel === 'catholic' && lateAI('AYY') && !atWar('AYY', o)) { startWar('AYY', o, 'jihad'); news('The Sultan of Egypt marches on Antioch, the greatest city of the crusader north.'); } } },
+  { id: 'solomon', d: [1270, 8], f: () => { const z = lateAI('ZAG'); if (!z) return; z.n = 'Ethiopian Empire'; z.ruler = lateRuler('Yekuno Amlak', 40, ['brave']);
+    news('In the highlands of Ethiopia, Yekuno Amlak overthrows the Zagwe kings and claims the throne as the heir of Solomon and the Queen of Sheba.'); } },
+  { id: 'yuan', d: [1271, 12], f: () => { if (lateAI('YUA')) news('Kublai Khan proclaims a dynasty in the Chinese manner, the Great Yuan, and raises a new capital at Khanbaliq. The grandson of Genghis means to rule all under heaven.'); } },
+  { id: 'aquinas', d: [1274, 3], f: () => { news('Thomas Aquinas dies on the road to the Council of Lyon, his great Summa unfinished. At Lyon the Pope gathers the bishops of the West to mend the breach with the Greek church and to plan a new crusade.'); } },
+  { id: 'yamen', d: [1279, 3], f: () => { if (R('SNG') && !R('SNG').alive && lateAI('YUA') && lateOwner("Lin'an") === 'YUA') news('The last fleet loyal to the Song is destroyed off Yamen, and the boy emperor drowns in the arms of his minister. All China has one master, and he is a Mongol.'); } },
+  { id: 'vespers', d: [1282, 3], f: () => {
+    if (lateOwner('Palermo') !== 'SIC' || !lateAI('SIC') || !lateAI('ARA') || atWar('ARA', 'SIC') || treaty('ARA', 'SIC').ally) return;
+    for (const n of ['Palermo', 'Messina', 'Syracuse']) { const p = PID(n); if (p != null && S.prov[p].o === 'SIC') S.prov[p].unrest = Math.min(100, S.prov[p].unrest + 40); }
+    startWar('ARA', 'SIC', 'claim', { silent: true }); S.flags.vespers = S.day;
+    news('At the hour of vespers on Easter Monday, Palermo rises and kills every soldier of its king that it can find. The rebels offer the crown of the island to Aragon, whose fleet is already at sea.'); } },
+  { id: 'daiviet', d: [1285, 1], f: () => { if (!lateAI('YUA')) return; const t = ['Thang Long', 'Vijaya'].filter(n => { const o = lateOwner(n); return o && o !== 'YUA'; }); if (!t.length) return;
+    mongolWar(t, 'YUA'); news('The Great Khan sends his son south with a vast army and a fleet, to punish the kings of Đại Việt and Champa who will not come to his court.'); } },
+  { id: 'spectacles', d: [1286, 5], f: () => { if (lateOwner('Pisa')) news('In Pisa a craftsman has learned to grind glass so that old men can read again. A friar who knew the inventor will call it one of the most useful arts in the world.'); } },
+  { id: 'pagan', d: [1287, 1], f: () => { const o = lateOwner('Pagan'); if (!lateAI('YUA') || !o || o === 'YUA') return; mongolWar(['Pagan'], 'YUA'); news('The armies of the Great Khan come down the Irrawaddy upon Pagan, the city of temples.'); } },
+  { id: 'swiss', d: [1291, 8], f: () => { const o = lateOwner('Zürich'); if (o && !isPlayer(o)) { S.flags.swiss = S.day; news('In the high valleys by the Lake of Lucerne, the men of Uri, Schwyz and Unterwalden swear to stand together against any lord who troubles them.'); } } },
+  { id: 'polo', d: [1295, 6], f: () => { if (R('YUA')) news('The Venetian Marco Polo comes home after twenty-four years, most of them in the service of the Great Khan. No one in Venice believes half of what he tells.'); } },
+  { id: 'ghazan', d: [1295, 10], f: () => { const r = lateAI('ILK'); if (!r) return; r.rel = 'sunni'; news('Ghazan, the new Ilkhan of Persia, makes the profession of faith and takes the name Mahmud. The Mongols of Iran are Muslims now.'); } },
+  { id: 'kili', d: [1299, 9], f: () => { if (!lateAI('CHG')) return; const t = ['Lahore', 'Delhi'].filter(n => { const o = lateOwner(n); return o && o !== 'CHG'; }); if (!t.length) return;
+    mongolWar(t, 'CHG'); news('The Chagatai Mongols pour through the Afghan passes once more, and this time they ride for Delhi itself.'); } },
+  { id: 'syria', d: [1299, 11], f: () => { if (!lateAI('ILK')) return; const t = ['Damascus', 'Aleppo', 'Homs'].filter(n => { const o = lateOwner(n); return o && o !== 'ILK'; }); if (!t.length) return;
+    mongolWar(t, 'ILK'); news('The Ilkhan crosses the Euphrates with a great host. Syria braces for the storm.'); } },
+  { id: 'spurs', d: [1302, 7], f: () => { if (lateAI('FLA') && lateAI('FRA') && !treaty('FLA', 'FRA').ally) { S.flags.spurs = S.day; news('Outside Courtrai the weavers and fullers of Flanders, standing on foot with pikes and clubs, destroy the mounted chivalry of France. Hundreds of gilded spurs are hung up in the church.'); } } },
+  { id: 'anagni', d: [1303, 9], f: () => { if (lateAI('FRA') && R('PAP') && R('PAP').alive) news('Men in the pay of the King of France break into the palace at Anagni and lay hands on Pope Boniface himself. The old man dies within weeks. No pope will speak to kings again as he did.'); } },
+  { id: 'catalans', d: [1305, 5], f: () => { const b = lateAI('BYZ'); if (!b || (lateFam() === 'chr' && lateCap(19, 31, 35, 45))) return;
+    const ps = provsOf('BYZ').sort((x, y) => kmBetween(x, PID('Adrianople')) - kmBetween(y, PID('Adrianople'))).slice(0, 3); for (const p of ps) S.prov[p].unrest = Math.min(100, S.prov[p].unrest + 30);
+    news('The Catalan Company, sellswords hired by the Emperor of the Greeks, turn on their paymaster after the murder of their captain. For two years they lay Thrace waste.'); } },
+  { id: 'ozbeg', d: [1313, 4], f: () => { const r = lateAI('GHD'); if (!r) return; r.rel = 'sunni'; news('Özbeg, the new Khan of the Golden Horde, makes Islam the faith of his court and his army.'); } },
+  { id: 'morgarten', d: [1315, 11], f: () => { const o = lateOwner('Zürich'); if (S.flags.swiss && o && !isPlayer(o)) news('At Morgarten the peasants of the forest cantons roll boulders and tree trunks down onto a column of Austrian knights, and finish them with halberds in the narrow pass.'); } },
+  { id: 'dante', d: [1321, 9], f: () => { news('In exile at Ravenna the Florentine Dante Alighieri dies. He leaves a poem of Hell, Purgatory and Paradise, written not in Latin but in the speech of the Tuscan streets.'); } },
+  { id: 'mansa', d: [1324, 7], f: () => { const r = Object.values(S.realms).filter(r => r.alive && !isPlayer(r.id) && !r.rebel && famOf(r.rel) === 'isl' && r.cap != null && SITES[r.cap].lon >= -18 && SITES[r.cap].lon <= 20 && SITES[r.cap].lat >= 5 && SITES[r.cap].lat <= 22 && provsOf(r.id).length >= 3).sort((a, b) => provsOf(b.id).length - provsOf(a.id).length)[0];
+    if (r) news(`The ruler of the ${r.n} crosses Egypt on pilgrimage with a caravan of thousands and a hundred camel-loads of gold. He gives away so much in Cairo that the price of gold falls for years.`); } },
+  { id: 'ottomans', d: [1326, 4], f: () => { const r = lateAI('RUM'); if (!r) return; r.n = 'Ottoman Emirate'; r.ruler = lateRuler('Orhan Gazi', 45, ['brave'], { mar: 8, adm: 7, dip: 6, ste: 6 }); if (r.ai) r.ai.aggr = Math.max(r.ai.aggr || 0, 0.6);
+    news('In the marches of Anatolia the house of Osman gathers the frontier warriors under one banner. His son Orhan strikes coins in his own name, and men begin to call his people the Ottomans.'); } },
+  { id: 'daulatabad', d: [1327, 3], f: () => { const o = lateOwner('Delhi'); if (o && lateAI(o) && famOf(R(o).rel) === 'isl') news('The Sultan at Delhi orders his court and the people of the city to march forty days south to a new capital at Daulatabad. Many die on the road. Some years later he will march them back.'); } },
+  { id: 'kalita', d: [1328, 6], f: () => { const v = lateAI('VLA'); if (!v || lateOwner('Moscow') !== 'VLA' || !R('GHD') || !R('GHD').alive) return; v.n = 'Grand Principality of Moscow'; v.cap = PID('Moscow');
+    news('The Khan grants the patent of Grand Prince to Ivan of Moscow, called Kalita, the Moneybag, who gathers the tribute of the Rus for the Horde and keeps a share. A small town on the Moskva begins to outgrow its elders.'); } },
+  { id: 'ilkend', d: [1335, 11], f: () => { const r = lateAI('ILK'); if (!r) return; r.stab = Math.min(r.stab, 12); news('The Ilkhan Abu Sa\'id dies without an heir. His emirs set up rival puppets, and the Mongol realm of Persia begins to fall apart.'); } },
+  { id: 'vijayanagara', d: [1336, 4], f: () => { const r = lateAI('HOY'); if (!r) return; r.n = 'Vijayanagara Empire'; r.ruler = lateRuler('Harihara I', 30, ['brave']);
+    news('On the Tungabhadra two brothers, Harihara and Bukka, found a City of Victory. The Hindu south gathers behind its walls.'); } },
+  { id: 'ashikaga', d: [1336, 8], f: () => { const m = lateAI('MIN'); if (!m || !/Kamakura/.test(m.n)) return; m.n = 'Ashikaga Shogunate'; m.ruler = lateRuler('Shogun Ashikaga Takauji', 31, ['martial'], { mar: 8, adm: 6, dip: 6, ste: 5 });
+    news('The Hōjō regents of Kamakura are dead by their own hands, and the general Ashikaga Takauji sets up a warrior government of his own in Kyoto. Two courts, north and south, now claim the throne of Japan.'); } },
+  { id: 'hundred', d: [1337, 5], f: () => { if (!lateAI('ANG') || !lateAI('FRA') || atWar('ANG', 'FRA') || treaty('ANG', 'FRA').ally) return; startWar('ANG', 'FRA', 'claim', { silent: true });
+    news('The King of England claims the crown of France itself. Neither kingdom knows how long this war will last.'); } },
+  { id: 'issykkul', d: [1338, 8], f: () => { news('Merchants on the Silk Road tell of a pestilence among the Christians who live by Lake Issyk-Kul: whole villages buried in a single summer. The caravans move on, west and east.'); } },
+  { id: 'sauma', d: [1287, 9], f: () => { if (lateAI('ILK') && lateAI('FRA') && R('PAP') && R('PAP').alive) news('A Christian monk born near Khanbaliq arrives in Rome and Paris as envoy of the Mongol lord of Persia, proposing a common war for Jerusalem. The kings of the West receive him with honour and promise nothing.'); } },
+  { id: 'tarmashirin', d: [1331, 5], f: () => { const r = lateAI('CHG'); if (!r) return; r.rel = 'sunni'; news('Tarmashirin, Khan of the Chagatai, turns to Islam and leaves the tents of his fathers for the cities of Transoxiana. The nomad princes of the east mutter that he has broken the law of Genghis.'); } },
+  { id: 'comet1264', d: [1264, 7], f: () => { news('A great comet hangs in the sky from midsummer to autumn, its tail stretching half across the heavens. Astrologers in every land foretell the death of princes.'); } },
+  { id: 'bacon', d: [1267, 6], f: () => { news('An English friar, Roger Bacon, sends the Pope a great book of all he knows: how lenses bend light, how far the calendar has drifted from the sun, and a powder of saltpetre that bursts with a flash and a roar.'); } },
+  { id: 'fourpopes', d: [1276, 9], f: () => { if (R('PAP') && R('PAP').alive) news('Rome has seen four popes in a single year. Three have died within months of their election, and the cardinals are worn out with conclaves.'); } },
+  { id: 'lucia', d: [1287, 12], f: () => { news('On Saint Lucia\'s night a storm tide breaks through the dunes of Frisia and Holland. Tens of thousands drown, and where there were farms and villages there is now an arm of the sea.'); } },
+  { id: 'java', d: [1293, 5], f: () => { if (lateAI('YUA')) news('The king of Java branded the face of the Great Khan\'s envoy, and a fleet of a thousand ships has sailed to punish him. A Javanese prince uses the invaders to destroy his rivals, then drives them back to their ships and founds a kingdom of his own, Majapahit.'); } },
+  { id: 'florence', d: [1296, 9], f: () => { if (lateOwner('Florence')) news('The people of Florence lay the first stone of a new cathedral, which they mean to be the largest in Tuscany. No one yet knows how its dome is to be built.'); } },
+  { id: 'lincoln', d: [1311, 6], f: () => { news('In England the masons finish the spire of Lincoln. For the first time, men have built something taller than the Great Pyramid of Egypt.'); } },
+  { id: 'mondino', d: [1316, 3], f: () => { news('At Bologna a master of medicine opens human bodies before his students and writes down, organ by organ, what he finds there.'); } },
+  { id: 'marsilius', d: [1324, 6], f: () => { news('A scholar of Padua finishes a book called The Defender of the Peace. All lawful power, he writes, comes from the people, and the Pope has no right to command princes. He will have to flee for it.'); } },
+  { id: 'petrarch', d: [1336, 4], f: () => { news('In Provence a young poet named Petrarch climbs a mountain for no reason but to see what can be seen from the top. He writes a letter about it afterwards.'); } },
+];
+for (const e of LATE_NEWS) { e.late = 1; SCRIPTED.push(e); }
+
+// ---------- choices that reach the player's court ----------
+const lateUnrest = (ps, v) => { for (const p of ps) S.prov[p].unrest = clamp(S.prov[p].unrest + v, 0, 100); };
+const lateChao = (what) => () => { const me = ME(); const big = Math.round(Math.max(300, (me.incAvg || me.last.income || 50) * 8)), small = Math.round(big * 0.35); return [
+  [`Issue ${what} by decree (+${fmt(big)} gold)`, 'Eight months of income at once; then income −8% and commons −10 for five years as trust drains away', () => { me.gold += big; mod({ m: 60, inc: -0.08, bur: -10, label: 'Money no one trusts' }); }],
+  [`Issue a little, backed by silver (+${fmt(small)} gold)`, 'Commons −4 for three years', () => { me.gold += small; mod({ m: 36, bur: -4, label: 'New money' }); }],
+  ['Keep to honest coin', 'Nothing changes; commons +3 for three years', () => mod({ m: 36, bur: 3, label: 'Honest coin' })],
+]; };
+const LATE_CRISES = [
+  { id: 'flagellants', y: 1260, m: 10, who: lateCath, title: 'The Year of the Penitents', scene: 'church',
+    text: () => 'From Perugia the processions have spread to your own towns: men and women walking barefoot behind crosses, scourging their backs and crying "Peace! Mercy!" Enemies embrace in the street and usurers give back their gains. Your bishops are uneasy. No priest leads these people.',
+    news: 'In Italy, crowds of penitents walk barefoot from town to town, scourging themselves and crying for peace and mercy.',
+    choices: () => [
+      ['Walk with them', 'Commons +10 and clergy −5 for three years; unrest −5 everywhere', () => { mod({ m: 36, bur: 10, cle: -5, label: 'The ruler walked with the penitents' }); lateUnrest(myProvs(), -5); }],
+      ['Forbid the processions', 'Clergy +8, commons −8 for three years', () => mod({ m: 36, cle: 8, bur: -8, label: 'Processions forbidden' })],
+      ['Let it burn itself out', 'Nothing changes', () => { }],
+    ] },
+  { id: 'caliph', y: 1261, m: 2, who: () => R(S.player).rel === 'sunni' && lateCap(20, 62, 12, 42) && S.player !== 'ABB' && R('ABB') && !R('ABB').alive, title: 'A Caliph Without a Throne', scene: 'envoy',
+    text: () => 'A man who says he is the uncle of the last Caliph has escaped the ruin of Baghdad and is wandering from court to court. Whoever gives him a palace may call himself protector of the Commander of the Faithful.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Install him at your court (${fmt(g)} gold)`, 'Prestige +30; clergy +10 for ten years', () => { ME().gold -= g; ME().prestige += 30; S.flags.caliphMine = S.day; mod({ m: 120, cle: 10, label: 'Protector of the Caliph' }); }],
+      ['Send him on with gifts', 'Clergy +3 for three years', () => mod({ m: 36, cle: 3, label: 'Gifts to the House of Abbas' })],
+      ['He is an impostor', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'lyon', y: 1274, m: 7, who: () => R(S.player).rel === 'orthodox' && lateCap(12, 45, 34, 48) && R('PAP') && R('PAP').alive, title: 'The Union of Lyon', scene: 'church',
+    text: () => 'The Pope offers peace between the churches, and his protection against the princes of the West who covet your lands, if you will confess that the Bishop of Rome is first among all bishops. Your monks call it apostasy.',
+    choices: () => [
+      ['Accept the union', 'The Pope and every Catholic neighbour think far better of you; clergy −20 for ten years, stability −10', () => { addRel(S.player, 'PAP', 40); for (const id of neighbours(S.player)) if (R(id) && R(id).rel === 'catholic') addRel(S.player, id, 15); mod({ m: 120, cle: -20, label: 'The union with Rome' }); ME().stab = Math.max(0, ME().stab - 10); }],
+      ['Send envoys and promise nothing', 'The Pope is a little pleased; clergy −5 for three years', () => { addRel(S.player, 'PAP', 10); mod({ m: 36, cle: -5, label: 'Talks with Rome' }); }],
+      ['Refuse', 'Clergy +10 for five years; the Pope is offended', () => { addRel(S.player, 'PAP', -20); mod({ m: 60, cle: 10, label: 'Defender of Orthodoxy' }); }],
+    ] },
+  { id: 'schoolmen', y: 1277, m: 3, who: lateCath, title: 'The Masters Condemned', scene: 'study',
+    text: () => 'The Bishop of Paris has condemned two hundred and nineteen propositions taught in the schools: that the world is eternal, that God could not make a void, that philosophy needs no faith. Masters who read Aristotle with the Arab commentators are leaving Paris and looking for a patron.',
+    choices: () => [
+      ['Give the masters a home', 'Research +1 a month for ever; clergy −8 for five years', () => { ME().researchBonus = (ME().researchBonus || 0) + 1; mod({ m: 60, cle: -8, label: 'Condemned masters sheltered' }); }],
+      ['Enforce the condemnation in your own schools', 'Clergy +8 for five years', () => mod({ m: 60, cle: 8, label: 'The condemnation enforced' })],
+      ['It is a quarrel among clerks', 'Nothing changes', () => { }],
+    ] },
+  { id: 'silkroad', y: 1280, m: 4, who: () => lateCap(40, 100, 28, 48) && MONGOLS.some(id => R(id) && R(id).alive), title: 'The Roads Are Safe', scene: 'market',
+    text: () => 'Men say a maiden could walk from the Black Sea to Cathay with a dish of gold on her head. The khans protect the caravans and hang the robbers, and merchants of every nation are on the road. Your treasurer asks how the crown means to profit.',
+    choices: () => { const g = incCost(200, 4), t = incCost(120, 2); return [
+      [`Build caravanserais along your roads (${fmt(g)} gold)`, 'Trade +8% for fifteen years; commons +5', () => { ME().gold -= g; mod({ m: 180, trade: 0.08, bur: 5, label: 'Caravanserais on the Silk Road' }); }],
+      [`Raise the tolls (+${fmt(t)} gold)`, 'Trade −4% for five years', () => { ME().gold += t; mod({ m: 60, trade: -0.04, label: 'Heavy tolls' }); }],
+      ['Leave the merchants to it', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'vespersHome', y: 1282, m: 6, who: () => lateCap(-11, 42, 30, 60) && lateForeign().length >= 5, title: () => S.flags.vespers ? 'After the Vespers' : 'The Conquered Lands Stir', scene: 'revolt',
+    text: () => S.flags.vespers ? `Word of Palermo has travelled fast. In your ${lateForeign().length} provinces where men speak another tongue than yours, the story is told with relish: a garrison slaughtered between one church bell and the next.` : `In your ${lateForeign().length} provinces where men speak another tongue than yours, the tax-gatherers go about in pairs now. A song is going round the taverns there, about a garrison slaughtered between one church bell and the next.`,
+    choices: () => { const g = incCost(120, 2); return [
+      ['Lighten the hand of your officers', 'Unrest −10 in those provinces; income −4% for three years', () => { lateUnrest(lateForeign(), -10); mod({ m: 36, inc: -0.04, label: 'A lighter hand in the conquered lands' }); }],
+      [`Double the garrisons (${fmt(g)} gold)`, 'Unrest −6 in those provinces; commons −5 for three years', () => { ME().gold -= g; lateUnrest(lateForeign(), -6); mod({ m: 36, bur: -5, label: 'Garrisons doubled' }); }],
+      ['Ignore the talk', 'The angriest of those provinces rises', () => { const p = lateForeign().sort((a, b) => S.prov[b].unrest - S.prov[a].unrest)[0]; if (p != null) peasantRevolt(p); }],
+    ]; } },
+  { id: 'hansa', y: 1284, m: 5, who: () => lateCap(-11, 30, 50, 66) && myProvs().filter(p => SITES[p].coast).length >= 2, title: 'The Towns of the Hansa', scene: 'market',
+    text: () => 'The merchant towns of the Baltic and the North Sea now act as one. They have starved a kingdom into terms by closing its ports to grain, and now they ask you for a charter: their own quarter in your harbours, their own judges, and freedom from your tolls.',
+    choices: () => { const g = incCost(150, 3); return [
+      ['Grant the charter', 'Trade +6% for ten years; commons +6, nobles −4', () => mod({ m: 120, trade: 0.06, bur: 6, nob: -4, label: 'The charter of the Hansa' })],
+      [`Sell them the charter (+${fmt(g)} gold)`, 'Trade +3% for ten years', () => { ME().gold += g; mod({ m: 120, trade: 0.03, label: 'The Hansa paid for its charter' }); }],
+      ['Refuse', 'They take their ships elsewhere: trade −5% for five years', () => mod({ m: 60, trade: -0.05, label: 'The Hansa keeps away' })],
+    ]; } },
+  { id: 'chaoChina', y: 1287, m: 3, who: () => lateCap(100, 123, 21, 42) && myProvs().length >= 8, title: 'Paper for Silver', scene: 'market',
+    text: () => 'The treasury is short, and your ministers propose more of what has served China before: notes printed on mulberry paper, to be taken at the value written on them on pain of death. The old notes have already lost four fifths of their worth.',
+    choices: lateChao('paper notes') },
+  { id: 'canal', y: 1289, m: 4, who: () => lateCap(100, 123, 21, 42) && myProvs().length >= 12, title: 'The Grand Canal', scene: 'field',
+    text: () => 'Your engineers propose to cut a new channel across the hills of Shandong, with locks to lift the barges, so that the rice of the south can reach the northern cities without going to sea.',
+    choices: () => { const g = incCost(400, 8), s = incCost(120, 2); return [
+      [`Cut the canal (${fmt(g)} gold)`, 'Income +5% for thirty years; commons −5 for three years of forced labour', () => { ME().gold -= g; mod({ m: 360, inc: 0.05, label: 'The Grand Canal' }); mod({ m: 36, bur: -5, label: 'Labour on the canal' }); }],
+      [`Dredge the old channels only (${fmt(s)} gold)`, 'Income +2% for ten years', () => { ME().gold -= s; mod({ m: 120, inc: 0.02, label: 'The canals dredged' }); }],
+      ['The sea route will serve', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'khanEnvoy', y: 1289, m: 8, who: () => lateCap(92, 112, 5, 24) && !!lateAI('YUA') && !!msnMongolNear(ME().cap) && !(R(S.player).tributeTo && MONGOLS.includes(R(S.player).tributeTo)) && !atWar(S.player, 'YUA'), title: 'The Khan\'s Envoy', scene: 'envoy',
+    text: () => 'An envoy of the Great Khan stands in your hall and demands that you come in person to bow at his court, with tribute and hostages. Travellers say the king of Java has just branded such an envoy on the face and sent him home.',
+    choices: () => [
+      ['Send tribute, and a prince in your place', 'Income −5% for ten years; prestige −10. The Khan is satisfied', () => { mod({ m: 120, inc: -0.05, label: 'Tribute to the Great Khan' }); ME().prestige -= 10; addRel(S.player, 'YUA', 30); }],
+      ['Send him home with gifts and fair words', 'He may be satisfied, or an army may follow', () => { if (rnd() < 0.5) { log('The Great Khan is not deceived by fair words. His army is coming.', 'bad', null, 'me'); mongolWave(ME().cap); } else log('The envoy goes home content with his gifts, and no army follows.', 'good', null, 'me'); }],
+      ['Brand his face', 'Prestige +15; an army of the Khan will come', () => { ME().prestige += 15; mongolWave(ME().cap); }],
+    ] },
+  { id: 'chaoPersia', y: 1294, m: 9, who: () => lateCap(44, 62, 26, 40) && myProvs().length >= 8, title: 'Paper for Silver', scene: 'market',
+    text: () => 'The treasury is empty, and a minister has heard how the Great Khan pays his debts in Cathay: with printed paper that every merchant must accept as silver, on pain of death. He proposes to print such notes here.',
+    choices: lateChao('paper notes') },
+  { id: 'cantons', y: 1291, m: 8, who: () => lateOwner('Zürich') === S.player, title: 'The Oath in the Mountains', scene: 'forest',
+    text: () => 'In the high valleys by the Lake of Lucerne, the herdsmen of three small cantons have sworn to stand together and to accept no judge who is not one of their own. They say they hold their freedom from the Emperor alone. Your bailiffs say it is rebellion.',
+    choices: () => [
+      ['Confirm their freedoms by charter', 'Income −2% for ten years; commons +6; the valleys stay quiet', () => mod({ m: 120, inc: -0.02, bur: 6, label: 'The free cantons' })],
+      ['Send bailiffs and build castles over them', 'Nobles +5 for five years; unrest +25 in Zürich and its neighbours', () => { mod({ m: 60, nob: 5, label: 'Bailiffs over the cantons' }); const z = PID('Zürich'); lateUnrest([z, ...SITES[z].adj.map(x => x[0]).filter(q => S.prov[q].o === S.player)], 25); }],
+      ['Leave the herdsmen to their oaths', 'Nothing changes', () => { }],
+    ] },
+  { id: 'polo', y: 1295, m: 10, who: () => lateFam() === 'chr' && inEurope() && !!R('YUA'), title: 'A Book of Marvels', scene: 'study',
+    text: () => 'A Venetian back from Cathay has dictated a book: paper money, black stones that burn like wood, cities of a million souls, harbours where pepper comes ashore by the shipload. Your merchants beg leave to go and see for themselves.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Fund a company of merchants for the East (${fmt(g)} gold)`, 'Trade +5% for fifteen years', () => { ME().gold -= g; mod({ m: 180, trade: 0.05, label: 'Merchants on the road to Cathay' }); }],
+      ['Have the book copied for your library', 'Prestige +5', () => { ME().prestige += 5; }],
+      ['A book of lies', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'clericis', y: 1296, m: 4, who: () => lateCath() && R('PAP') && R('PAP').alive, title: 'The Pope Forbids the Taxing of the Clergy', scene: 'church',
+    text: () => 'Pope Boniface forbids any prince to tax the clergy without his leave, on pain of excommunication. Your treasurer points out that the Church holds a great part of your land and has paid toward every war you have fought.',
+    choices: () => { const g = incCost(150, 4); return [
+      ['Obey the Pope', 'Income −4% for five years; clergy +8; the Pope is pleased', () => { mod({ m: 60, inc: -0.04, cle: 8, label: 'The clergy untaxed' }); addRel(S.player, 'PAP', 20); }],
+      [`Tax them all the same (+${fmt(g)} gold)`, 'Clergy −12 for five years; the Pope is furious', () => { ME().gold += g; mod({ m: 60, cle: -12, label: 'The clergy taxed against the Pope' }); addRel(S.player, 'PAP', -30); }],
+      ['Forbid any silver to leave for Rome', 'Income +2% for three years; clergy −6; the Pope is angry', () => { mod({ m: 36, inc: 0.02, cle: -6, label: 'No silver for Rome' }); addRel(S.player, 'PAP', -20); }],
+    ]; } },
+  { id: 'tokusei', y: 1297, m: 3, who: () => lateCap(128, 146, 30, 44), title: 'The Edict of Virtuous Government', scene: 'court',
+    text: () => 'Years of guarding the coast have won your warriors no new land, for there was none to take. They have pawned their fields to the moneylenders to keep their horses and armour, and now they ask you to cancel the debts and give the land back.',
+    choices: () => { const g = incCost(200, 4); return [
+      ['Cancel the debts', 'Nobles +12, commons −12 for five years; income −3% for three years as lenders close their doors', () => { mod({ m: 60, nob: 12, bur: -12, label: 'The debts of the warriors cancelled' }); mod({ m: 36, inc: -0.03, label: 'No one will lend' }); }],
+      [`Pay the worst debts from the treasury (${fmt(g)} gold)`, 'Nobles +8 for five years', () => { ME().gold -= g; mod({ m: 60, nob: 8, label: 'Warriors\' debts paid' }); }],
+      ['A debt is a debt', 'Nobles −10 for five years; commons +4', () => mod({ m: 60, nob: -10, bur: 4, label: 'The warriors left to their creditors' })],
+    ]; } },
+  { id: 'metropolitan', y: 1299, m: 5, who: () => R(S.player).rel === 'orthodox' && lateCap(26, 50, 48, 62) && ME().cap !== PID('Kiev'), title: 'The Metropolitan Seeks a Seat', scene: 'church',
+    text: () => 'The Metropolitan of all Rus no longer feels safe in Kiev and has gone north to find a new seat. Whichever prince gives him a home will have the Church of the whole land at his table.',
+    choices: () => { const g = incCost(200, 4); return [
+      [`Build him a cathedral of stone (${fmt(g)} gold)`, 'Prestige +25; clergy +15 for twenty years', () => { ME().gold -= g; ME().prestige += 25; mod({ m: 240, cle: 15, label: 'Seat of the Metropolitan' }); }],
+      ['Offer him a house, and no more', 'Clergy +5 for five years', () => mod({ m: 60, cle: 5, label: 'The Metropolitan was our guest' })],
+      ['Let another prince have him', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'spursHome', y: 1302, m: 10, who: lateCath, title: 'Footmen Who Stand', scene: 'battle',
+    text: () => S.flags.spurs ? 'Your captains argue over the news from Courtrai. Knights have always ridden down townsmen. These townsmen stood behind a ditch with pikes and killed them in the mud. Now your own towns ask for the right to drill and to bear arms.' : 'Your captains argue over a new thing in war: townsmen on foot, with long pikes and a ditch before them, who do not run when knights charge. Your own towns ask for the right to drill and to bear arms.',
+    choices: () => { const g = incCost(120, 2); return [
+      [`Arm and drill the towns (${fmt(g)} gold)`, 'The guard of every town grows by a quarter; commons +8, nobles −6 for five years', () => { ME().gold -= g; for (const p of myProvs()) S.prov[p].guard = Math.round(guardOf(p) * 1.25); mod({ m: 60, bur: 8, nob: -6, label: 'The towns in arms' }); }],
+      ['War is the business of knights', 'Nobles +6, commons −4 for five years', () => mod({ m: 60, nob: 6, bur: -4, label: 'The towns kept unarmed' })],
+      ['Let each lord decide', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'prices', y: 1304, m: 2, who: () => lateCap(66, 92, 6, 34) && myProvs().length >= 10, title: 'The Price of Grain', scene: 'market',
+    text: () => 'A great army must eat, and the grain-dealers know it. Your ministers propose what no king here has done: to fix the price of grain, cloth and horses in the capital by decree, set spies in every market, and flog any merchant who gives short weight.',
+    choices: () => { const g = incCost(150, 3); return [
+      ['Fix the prices', 'Army +10, commons −12 for ten years', () => mod({ m: 120, arm: 10, bur: -12, label: 'Prices fixed by decree' })],
+      [`Open royal granaries instead (${fmt(g)} gold)`, 'Commons +6 and army +4 for five years', () => { ME().gold -= g; mod({ m: 60, bur: 6, arm: 4, label: 'Royal granaries' }); }],
+      ['Leave the markets alone', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'catalansHome', y: 1305, m: 6, who: () => lateFam() === 'chr' && lateCap(19, 31, 35, 45), title: 'The Grand Company', scene: 'banner',
+    text: () => 'Six thousand Catalan veterans, the terror of Sicily, are looking for a paymaster. They will fight anyone and have never been beaten in the field. Their last employers found them harder to dismiss than to hire.',
+    choices: () => { const g = incCost(300, 6), s = incCost(100, 2); return [
+      [`Hire them (${fmt(g)} gold)`, '6,000 veterans at your capital, at mercenary pay; nobles −8 for five years', () => { const me = ME(); me.gold -= g; const loc = myProvs().includes(me.cap) && !S.prov[me.cap].ctrl ? me.cap : myProvs().find(p => !S.prov[p].ctrl); if (loc == null) return;
+        const a = newArmy(S.player, loc); a.units = msnUnitsFor(S.player, 6000); a.merc = true; a.mor = 0.9; a.xp = 60; a.gen = { name: 'Captain of the Grand Company', mar: 8, traits: [pick(GOOD_TRAITS)], wins: 6 }; mod({ m: 60, nob: -8, label: 'The Catalans at court' }); log('The Catalan Company takes your gold and marches under your banner.', 'good', loc, 'me'); }],
+      [`Pay them to go elsewhere (${fmt(s)} gold)`, 'They leave your lands alone', () => { ME().gold -= s; }],
+      ['Close the gates', 'They may plunder a province as they pass', () => { if (rnd() < 0.5) { const p = myProvs().filter(q => q !== ME().cap && !S.prov[q].ctrl).sort((a, b) => S.prov[b].dev - S.prov[a].dev)[0]; if (p != null) { S.prov[p].dev = Math.max(1, S.prov[p].dev - 1); S.prov[p].unrest = Math.min(100, S.prov[p].unrest + 20); log(`The Catalan Company plunders ${SITES[p].n} on its way through.`, 'bad', p, 'me'); } } else log('The Catalan Company passes by and troubles someone else.', 'info', null, 'me'); }],
+    ]; } },
+  { id: 'atlantic', y: 1311, m: 3, who: () => lateFam() === 'isl' && lateCap(-18, 5, 8, 22), title: 'The Ocean Fleet', scene: 'envoy',
+    text: () => 'Your captains say the great river of the west runs out into a sea with no farther shore. A first fleet of boats sailed to find its end. One came back, and told of a current like a river in the ocean that swallowed the rest. Some at court say a greater fleet would succeed.',
+    choices: () => { const g = incCost(300, 6); return [
+      [`Fit out two thousand boats (${fmt(g)} gold)`, 'No one knows what lies beyond', () => { ME().gold -= g; if (rnd() < 0.1) { ME().prestige += 60; log('One ship of the ocean fleet comes home, with fruits and feathers no one has seen. The griots will sing of it for a hundred years.', 'good', null, 'me'); } else { ME().prestige += 10; log('The ocean fleet sails west and is not seen again. Men will tell the story as far away as Cairo.', 'info', null, 'me'); } }],
+      ['The sea has no end', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'murrain', y: 1319, m: 5, who: () => lateCap(-11, 30, 47, 66), title: 'The Murrain', scene: 'famine',
+    text: () => 'After the years of rain, a plague has come upon the cattle. Oxen drop in the furrow and the plough stands still. There is no milk, no hides, and no dung for the fields.',
+    news: 'After the famine, a plague among the cattle sweeps northern Europe. Oxen die in the furrow, and the ploughs stand still.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Buy plough-oxen from the south (${fmt(g)} gold)`, 'The fields are sown; commons +5 for three years', () => { ME().gold -= g; mod({ m: 36, bur: 5, label: 'Oxen bought for the ploughs' }); }],
+      ['Forbid the driving of cattle between shires', 'Trade −4% for two years; the plague is slowed and two months of food are lost', () => { mod({ m: 24, trade: -0.04, label: 'Cattle kept at home' }); ME().food = Math.max(0, ME().food - (ME().last.foodNeed || 100) * 2); }],
+      ['Order prayers', 'Four months of food are lost; commons −8 for two years', () => { ME().food = Math.max(0, ME().food - (ME().last.foodNeed || 100) * 4); mod({ m: 24, bur: -8, label: 'The murrain' }); }],
+    ]; } },
+  { id: 'pastoureaux', y: 1320, m: 6, who: () => lateCath() && lateCap(-10, 8, 36, 51.5), title: 'The Shepherds\' Crusade', scene: 'revolt',
+    text: () => 'A shepherd boy has seen a vision, and now tens of thousands of the poor are on the roads, saying they march to free the Holy Land. They have no captains and no bread. They break open prisons and fall on anyone they are told is an enemy of the faith.',
+    choices: () => { const g = incCost(120, 2); return [
+      ['Disperse them by force', 'Commons −8 and clergy −4 for three years', () => mod({ m: 36, bur: -8, cle: -4, label: 'The shepherds cut down' })],
+      [`Feed them and find them ships (${fmt(g)} gold)`, 'Clergy +6 for three years; prestige +5', () => { ME().gold -= g; ME().prestige += 5; mod({ m: 36, cle: 6, label: 'The shepherds fed and sent on' }); }],
+      ['Shut the town gates and wait', 'Unrest +10 in three of your provinces', () => lateUnrest(myProvs().sort(() => rnd() - 0.5).slice(0, 3), 10)],
+    ]; } },
+  { id: 'gediminas', y: 1323, m: 1, who: () => famOf(R(S.player).rel) === 'pag' && lateCap(18, 32, 52, 60), title: 'Letters to the West', scene: 'envoy',
+    text: () => 'Your counsellors propose letters to the Pope and to the merchant towns of the Hansa. Let craftsmen, merchants and farmers come and settle under your protection, and let friars build churches for them, though you keep the gods of your fathers.',
+    choices: () => [
+      ['Send the letters', 'Your capital gains 1 development; trade +5% for ten years; clergy −8', () => { const c = ME().cap; if (c != null) S.prov[c].dev = Math.min(12, S.prov[c].dev + 1); mod({ m: 120, trade: 0.05, cle: -8, label: 'Settlers from the West' }); }],
+      ['Hint at a baptism you do not mean to take', 'The Pope and your Catholic neighbours think better of you; prestige −5', () => { addRel(S.player, 'PAP', 30); for (const id of neighbours(S.player)) if (R(id) && R(id).rel === 'catholic') addRel(S.player, id, 15); ME().prestige -= 5; }],
+      ['We need nothing from them', 'Clergy +5 for five years', () => mod({ m: 60, cle: 5, label: 'The old ways kept' })],
+    ] },
+  { id: 'mansaCairo', y: 1324, m: 7, who: () => ['Cairo', 'Mecca', 'Medina'].some(n => lateOwner(n) === S.player) && !lateCap(-18, 20, 5, 22), title: 'The Gold of the West', scene: 'market',
+    text: () => 'A king from beyond the Sahara is crossing your lands on pilgrimage, with thousands of followers and a hundred camels loaded with gold dust. He buys whatever he sees and gives alms to every beggar. Your merchants are raising their prices by the hour.',
+    choices: () => { const g = incCost(200, 4), s = incCost(60, 1); return [
+      [`Receive him as a brother king (${fmt(s)} gold)`, 'Prestige +15; his gifts in return are worth far more', () => { ME().gold += g - s; ME().prestige += 15; }],
+      [`Let the merchants fleece him (+${fmt(g)} gold in dues)`, 'So much gold comes ashore that it loses its worth: income −3% for ten years', () => { ME().gold += g; mod({ m: 120, inc: -0.03, label: 'Gold is cheap' }); }],
+      ['Keep the court out of it', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'battuta', y: 1326, m: 4, who: () => lateFam() === 'isl', title: 'A Traveller from Tangier', scene: 'envoy',
+    text: () => 'A young jurist from the far west is at your gate. He left home to make the pilgrimage and has not stopped walking since. He has seen the Nile and the holy cities, and means to see every land where the faithful live. He would not refuse a robe of honour.',
+    choices: () => { const g = incCost(40, 1); return [
+      [`A robe, a horse and a purse (${fmt(g)} gold)`, 'Prestige +10: he will write of your generosity', () => { ME().gold -= g; ME().prestige += 10; }],
+      ['Make him a judge for a season', 'Commons +5 for three years', () => mod({ m: 36, bur: 5, label: 'A learned judge from the West' })],
+      ['Send him on his way', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'chaoIndia', y: 1329, m: 6, who: () => lateCap(66, 92, 6, 34) && myProvs().length >= 10, title: 'Brass for Silver', scene: 'market',
+    text: () => 'Silver is short and the armies are many. A minister has heard that the Great Khan pays his debts with printed paper, and proposes coins of brass and copper to pass at the value of silver by royal decree. Every goldsmith in the land could strike them at home.',
+    choices: lateChao('brass coins') },
+  { id: 'cityOfVictory', y: 1336, m: 4, who: () => R(S.player).rel === 'hindu' && lateCap(72, 82, 8, 19), title: 'A City of Victory', scene: 'banner',
+    text: () => 'The armies of the north have plundered the temple cities one after another. A sage tells you of a place on the river where the hills make a ring of natural walls: build a new capital there, and the south will have a fortress no raider can take.',
+    choices: () => { const g = incCost(400, 8); return [
+      [`Build the city (${fmt(g)} gold)`, 'Your capital\'s walls rise a level and it gains 1 development; prestige +20', () => { const me = ME(); me.gold -= g; const c = me.cap; if (c != null) { S.prov[c].fort = Math.min(4, (S.prov[c].fort || 0) + 1); S.prov[c].dev = Math.min(12, S.prov[c].dev + 1); } me.prestige += 20; }],
+      ['Strengthen the old walls instead', 'Nothing is spent; clergy +4 for three years', () => mod({ m: 36, cle: 4, label: 'The temples trust in the old walls' })],
+    ]; } },
+  { id: 'pestilence', y: 1338, m: 9, who: () => lateCap(60, 95, 35, 50), title: 'A Sickness by the Lake', scene: 'plague',
+    text: () => 'Merchants bring word of a pestilence in the villages by Lake Issyk-Kul: swellings in the groin and armpit, and death within days. The caravans that pass there are the same ones that come to your markets.',
+    choices: () => [
+      ['Close the caravan roads for a year', 'Trade −8% for two years', () => mod({ m: 24, trade: -0.08, label: 'The caravan roads closed' })],
+      ['Keep the roads open', 'The sickness may come with the caravans', () => { if (rnd() < 0.4) { const c = ME().cap; if (c != null) S.prov[c].dev = Math.max(1, S.prov[c].dev - 1); lateUnrest(myProvs(), 8); log('The sickness comes with the caravans. Your capital buries its dead.', 'bad', ME().cap, 'me'); } else log('The caravans come and go, and the sickness stays by the lake.', 'info', null, 'me'); }],
+    ] },
+  { id: 'nichiren', y: 1260, m: 7, who: () => lateCap(128, 146, 30, 44), title: 'The Monk Who Foretells Invasion', scene: 'church',
+    text: () => 'A monk named Nichiren has laid a treatise before your government. Earthquakes, famine and plague, he writes, are heaven\'s answer to false teaching. Unless the realm turns to the Lotus Sutra alone, rebellion will come from within and invasion from across the sea.',
+    choices: () => [
+      ['Banish him to a far province', 'Clergy +6 for five years', () => mod({ m: 60, cle: 6, label: 'The troublesome monk banished' })],
+      ['Let him preach', 'Commons +6, clergy −8 for five years', () => mod({ m: 60, bur: 6, cle: -8, label: 'The Lotus preacher at large' })],
+      ['Ignore him', 'Nothing changes', () => { }],
+    ] },
+  { id: 'baskaks', y: 1262, m: 5, who: () => R(S.player).rel === 'orthodox' && lateCap(26, 50, 48, 62) && !!R(S.player).tributeTo && MONGOLS.includes(R(S.player).tributeTo), title: 'The Tax-Farmers of the Khan', scene: 'revolt',
+    text: () => 'The Khan has sold the right to gather his tribute to merchants from the east, who take what they please and sell those who cannot pay into slavery. In one town after another the bells have rung, and the people have driven the tax-farmers out.',
+    choices: () => { const lord = R(S.player).tributeTo; return [
+      ['Let the towns have their way, and plead with the Khan afterwards', 'Commons +10 for five years; stability −5; the Khan is displeased', () => { mod({ m: 60, bur: 10, label: 'The tax-farmers driven out' }); ME().stab = Math.max(0, ME().stab - 5); addRel(S.player, lord, -25); }],
+      ['Gather the tribute yourself, and send it on', 'Income −3% and commons +5 for ten years; the Khan is content', () => { mod({ m: 120, inc: -0.03, bur: 5, label: 'The prince gathers the Khan\'s tribute' }); addRel(S.player, lord, 5); }],
+      ['Protect the tax-farmers', 'Commons −12 for five years; the Khan is pleased', () => { mod({ m: 60, bur: -12, label: 'The Khan\'s tax-farmers protected' }); addRel(S.player, lord, 15); }],
+    ]; } },
+  { id: 'andalusExiles', y: 1265, m: 4, who: () => lateFam() === 'isl' && lateCap(-18, 12, 26, 38.5) && ['Seville', 'Córdoba', 'Murcia'].some(n => { const o = lateOwner(n); return o && R(o) && famOf(R(o).rel) === 'chr'; }), title: 'The Exiles of al-Andalus', scene: 'envoy',
+    text: () => 'Ships from Spain bring families who have lost their cities to the Christian kings: silk-weavers, potters, gardeners who know the water-wheel, and scholars with their books under their arms.',
+    choices: () => { const g = incCost(150, 3); return [
+      ['Settle the craftsmen in your capital', 'Your capital gains 1 development; commons +5 for five years', () => { const c = ME().cap; if (c != null) S.prov[c].dev = Math.min(12, S.prov[c].dev + 1); mod({ m: 60, bur: 5, label: 'Craftsmen of al-Andalus' }); }],
+      [`Found a school for the scholars (${fmt(g)} gold)`, 'Research +1 a month for ever; clergy +5 for five years', () => { ME().gold -= g; ME().researchBonus = (ME().researchBonus || 0) + 1; mod({ m: 60, cle: 5, label: 'Scholars of al-Andalus' }); }],
+      ['Give them alms and send them on', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'princes', y: 1266, m: 3, who: () => lateFam() === 'isl' && lateCap(66, 92, 6, 34), title: 'Princes Without Thrones', scene: 'court',
+    text: () => 'The Mongol storm has thrown the nobility of half of Asia onto the roads. Princes of Khurasan and Transoxiana, soldiers, poets and men of learning arrive at your court with nothing but their names.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Give them offices and pensions (${fmt(g)} gold)`, 'Prestige +10; research +1 a month for ever; nobles −5 for five years', () => { ME().gold -= g; ME().prestige += 10; ME().researchBonus = (ME().researchBonus || 0) + 1; mod({ m: 60, nob: -5, label: 'Foreign princes at court' }); }],
+      ['Take the soldiers into your army', 'Army +8 for five years', () => mod({ m: 60, arm: 8, label: 'Veterans of the Mongol wars' })],
+      ['There are too many of them', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'calendar', y: 1280, m: 2, who: () => lateCap(100, 123, 21, 42), title: 'The Season-Granting Calendar', scene: 'study',
+    news: 'In China the astronomers raise a gnomon forty feet high to measure the sun\'s shadow, and fix the length of the year to within half a minute.',
+    text: () => 'Your astronomers say the old calendar has drifted, and eclipses arrive unannounced. They ask for towers and great bronze instruments to measure the sun\'s shadow through a whole year, so that the farmers may be told the seasons truly.',
+    choices: () => { const g = incCost(200, 4); return [
+      [`Build the observatory (${fmt(g)} gold)`, 'Research +1 a month for ever; prestige +10', () => { ME().gold -= g; ME().researchBonus = (ME().researchBonus || 0) + 1; ME().prestige += 10; }],
+      ['Correct the old tables by hand', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'saxonMiners', y: 1280, m: 6, who: () => lateFam() === 'chr' && lateCap(14, 30, 39, 48.5), title: 'Miners from Saxony', scene: 'market',
+    text: () => 'Men from the German mountains offer to open your hills for silver, as they have for other kings. They ask to live under their own law and to keep a share of what they dig.',
+    choices: () => [
+      ['Grant them a charter', 'Income +4% for twenty years; nobles −4 for five years', () => { mod({ m: 240, inc: 0.04, label: 'The Saxon mines' }); mod({ m: 60, nob: -4, label: 'Privileges for the miners' }); }],
+      ['Let them dig under your own officers', 'Income +2% for twenty years', () => mod({ m: 240, inc: 0.02, label: 'The royal mines' })],
+      ['The hills are well enough as they are', 'Nothing changes', () => { }],
+    ] },
+  { id: 'bimaristan', y: 1284, m: 3, who: () => lateFam() === 'isl', title: 'A House of Healing', scene: 'study',
+    news: () => { const o = lateOwner('Cairo'); return o && lateAI(o) && famOf(R(o).rel) === 'isl' ? 'In Cairo the Sultan opens a hospital with a ward for every sickness, where no patient pays and each is given money when he leaves cured.' : null; },
+    text: () => 'Your physicians ask you to endow a hospital worthy of a great city: wards for fevers and for wounds, a pharmacy, a school of medicine, musicians to calm the sleepless, and a purse for every patient who leaves cured. No one is to be turned away, free or slave, rich or poor.',
+    choices: () => { const g = incCost(250, 5), s = incCost(80, 1); return [
+      [`Endow it in full (${fmt(g)} gold)`, 'Prestige +20; commons +10 and clergy +5 for twenty years', () => { ME().gold -= g; ME().prestige += 20; mod({ m: 240, bur: 10, cle: 5, label: 'The great hospital' }); }],
+      [`A smaller house (${fmt(s)} gold)`, 'Commons +4 for ten years', () => { ME().gold -= s; mod({ m: 120, bur: 4, label: 'A hospital for the poor' }); }],
+      ['Not this year', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'bhakti', y: 1290, m: 4, who: () => R(S.player).rel === 'hindu' && lateCap(66, 92, 6, 34), title: 'A Saint Who Sings in the Common Tongue', scene: 'church',
+    text: () => 'A young holy man has put the sacred teaching into the speech of farmers and potters, and crowds follow him singing from shrine to shrine. The Brahmins complain that no one gave him leave to teach.',
+    choices: () => [
+      ['Welcome him at court', 'Commons +10, clergy −6 for ten years', () => mod({ m: 120, bur: 10, cle: -6, label: 'The singing saints' })],
+      ['Stand with the Brahmins', 'Clergy +8, commons −6 for ten years', () => mod({ m: 120, cle: 8, bur: -6, label: 'The old teaching upheld' })],
+      ['It is no matter for a king', 'Nothing changes', () => { }],
+    ] },
+  { id: 'theravada', y: 1292, m: 5, who: () => lateFam() === 'dha' && lateCap(92, 112, 5, 24), title: 'The Monks of the Forest', scene: 'church',
+    text: () => 'Monks ordained in Lanka are walking from village to village. They ask for no great temples of stone, only a bowl of rice, and they teach in words the farmers understand. The Brahmins of your court see fewer gifts each year.',
+    choices: () => [
+      ['Take their teaching for your own', 'Commons +10, clergy −8 for ten years', () => mod({ m: 120, bur: 10, cle: -8, label: 'The teaching of the elders' })],
+      ['Keep the old rites of the court', 'Clergy +6, commons −4 for ten years', () => mod({ m: 120, cle: 6, bur: -4, label: 'The court keeps its Brahmins' })],
+      ['Let both be honoured', 'Nothing changes', () => { }],
+    ] },
+  { id: 'quake', y: 1293, m: 5, who: () => lateCap(128, 146, 30, 44), title: 'The Earth Shakes', scene: 'flood',
+    news: () => lateOwner('Kamakura') ? 'A great earthquake throws down the city of Kamakura in Japan. More than twenty thousand are dead.' : null,
+    text: () => 'A great earthquake has thrown down temples and houses across the east of the country. Fire followed, and the dead are counted in tens of thousands.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Rebuild at the treasury's cost (${fmt(g)} gold)`, 'Commons +8 for five years', () => { ME().gold -= g; mod({ m: 60, bur: 8, label: 'Rebuilt after the earthquake' }); }],
+      ['Remit the taxes of the ruined provinces', 'Income −5% for two years; commons +5 for five years', () => { mod({ m: 24, inc: -0.05, label: 'Taxes remitted after the earthquake' }); mod({ m: 60, bur: 5, label: 'Mercy after the earthquake' }); }],
+      ['Order prayers at the great temples', 'Clergy +3, commons −8 for three years', () => mod({ m: 36, cle: 3, bur: -8, label: 'The ruined left to rebuild alone' })],
+    ]; } },
+  { id: 'ghazanFaith', y: 1295, m: 12, who: () => lateFam() === 'isl' && lateCap(25, 65, 22, 42) && !!lateAI('ILK') && famOf(R('ILK').rel) === 'isl' && !atWar(S.player, 'ILK'), title: 'The Khan Says the Shahada', scene: 'envoy',
+    text: () => 'The Mongol lord of Persia has become a Muslim, and sends letters to every prince of Islam. He is now your brother in the faith, he writes, and he expects a brother\'s deference.',
+    choices: () => { const g = incCost(60, 1); return [
+      [`Send congratulations and gifts (${fmt(g)} gold)`, 'The Ilkhan thinks much better of you', () => { ME().gold -= g; addRel(S.player, 'ILK', 30); }],
+      ['Propose that the caravans pass freely', 'Trade +4% for ten years; the Ilkhan is pleased', () => { mod({ m: 120, trade: 0.04, label: 'Open roads to Persia' }); addRel(S.player, 'ILK', 10); }],
+      ['A Mongol is a Mongol', 'Clergy +5 for five years; the Ilkhan is offended', () => { mod({ m: 60, cle: 5, label: 'No trust in the Khan\'s conversion' }); addRel(S.player, 'ILK', -15); }],
+    ]; } },
+  { id: 'khusrau', y: 1300, m: 3, who: () => lateFam() === 'isl' && lateCap(66, 92, 6, 34), title: 'The Parrot of India', scene: 'court',
+    text: () => 'A poet at your court writes in Persian and in the speech of the bazaar with equal ease, and has set the devotions of the Sufi lodges to a new kind of music. He asks only for a patron.',
+    choices: () => { const g = incCost(60, 1); return [
+      [`Give him a pension (${fmt(g)} gold)`, 'Prestige +15; commons +4 for ten years', () => { ME().gold -= g; ME().prestige += 15; mod({ m: 120, bur: 4, label: 'Songs of the court poet' }); }],
+      ['Poets are plentiful', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'khanFaith', y: 1313, m: 6, who: () => famOf(R(S.player).rel) === 'pag' && lateCap(40, 110, 38, 56), title: 'Which Faith for the Khan?', scene: 'court',
+    text: () => 'Imams, monks in saffron and priests of the Cross all have the ear of someone in your tents, and each says the others are leading you to ruin. The old men say a khan needs no faith but the Eternal Blue Sky and the law of his fathers.',
+    choices: () => [
+      ['Hold a debate before the whole court', 'Prestige +10', () => { ME().prestige += 10; }],
+      ['Favour the imams', 'Your Muslim neighbours think better of you; clergy −8 for ten years', () => { for (const id of neighbours(S.player)) if (R(id) && famOf(R(id).rel) === 'isl') addRel(S.player, id, 20); mod({ m: 120, cle: -8, label: 'The imams favoured' }); }],
+      ['Keep the law of the fathers, and protect every faith alike', 'Clergy +5 for ten years; stability +5', () => { mod({ m: 120, cle: 5, label: 'The old law kept' }); ME().stab = Math.min(100, ME().stab + 5); }],
+    ] },
+  { id: 'nongshu', y: 1313, m: 9, who: () => lateCap(100, 123, 21, 42), title: 'The Book of Farming', scene: 'study',
+    news: 'In China a magistrate has devised a way to print books with sixty thousand movable wooden types, set out on revolving tables.',
+    text: () => 'A magistrate has written down everything known of ploughs, water-wheels, silk and the new cotton, with a picture of every tool, and has devised a way to print with sixty thousand movable wooden types. He asks the court to send copies to every county.',
+    choices: () => { const g = incCost(150, 3); return [
+      [`Print it for every county (${fmt(g)} gold)`, 'Income +3% for twenty years; commons +4 for five years', () => { ME().gold -= g; mod({ m: 240, inc: 0.03, label: 'The Book of Farming' }); mod({ m: 60, bur: 4, label: 'Better ploughs' }); }],
+      ['Reward the magistrate', 'Prestige +3', () => { ME().prestige += 3; }],
+      ['Farmers do not read', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'kebra', y: 1314, m: 5, who: () => lateFam() === 'chr' && lateCap(32, 45, 5, 17), title: 'The Glory of Kings', scene: 'church',
+    text: () => 'Your scribes have set down a great book. It tells how the Queen of Sheba bore a son to Solomon, how that son carried the Ark of the Covenant to these mountains, and how your house descends from him.',
+    choices: () => { const g = incCost(120, 2); return [
+      [`Have it read in every church, with gifts to the monasteries (${fmt(g)} gold)`, 'Prestige +30; clergy +12 for twenty years', () => { ME().gold -= g; ME().prestige += 30; mod({ m: 240, cle: 12, label: 'The line of Solomon' }); }],
+      ['Let the monks tell it as they please', 'Clergy +5 for ten years', () => mod({ m: 120, cle: 5, label: 'The tale of Sheba' })],
+      ['A king needs no fables', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'hesychasts', y: 1337, m: 4, who: () => R(S.player).rel === 'orthodox' && lateCap(12, 45, 34, 48), title: 'The Monks of the Holy Mountain', scene: 'church',
+    text: () => 'The monks of Athos say that by stillness and unceasing prayer a man may see the very light that shone on Mount Tabor. A learned Greek from Italy calls them navel-gazers and heretics, and the quarrel has reached your bishops.',
+    choices: () => [
+      ['Stand with the monks', 'Clergy +10 for ten years', () => mod({ m: 120, cle: 10, label: 'Friend of the Holy Mountain' })],
+      ['Stand with the philosopher', 'Research +1 a month for ever; clergy −10 for ten years', () => { ME().researchBonus = (ME().researchBonus || 0) + 1; mod({ m: 120, cle: -10, label: 'The philosopher against the monks' }); }],
+      ['Leave it to a synod', 'Nothing changes', () => { }],
+    ] },
+  { id: 'trinity', y: 1337, m: 8, who: () => R(S.player).rel === 'orthodox' && lateCap(26, 50, 48, 62), title: 'A Hermit in the Forest', scene: 'forest',
+    text: () => 'Two brothers of a ruined boyar house have built a hut and a wooden chapel to the Trinity in the deep forest, and men are walking for days to live near them. They ask for nothing. Your bishop suggests that a grant of land would be remembered.',
+    choices: () => [
+      ['Grant them the forest, free of every due', 'Prestige +10; clergy +10 for twenty years', () => { ME().prestige += 10; mod({ m: 240, cle: 10, label: 'The house of the Trinity' }); }],
+      ['Send bread and an icon', 'Clergy +3 for five years', () => mod({ m: 60, cle: 3, label: 'A gift to the hermits' })],
+      ['Leave them to their prayers', 'Nothing changes', () => { }],
+    ] },
+  { id: 'talas', y: 1269, m: 4, who: () => lateCap(55, 95, 34, 50), title: 'The Princes Meet at Talas', scene: 'court',
+    text: () => 'The princes of the steppe have met on the Talas and sworn, it is said, to live on the open pasture and keep their herds out of the sown fields, so that the cities of Transoxiana may recover and pay. Your own captains ask whether the same rule holds here.',
+    choices: () => [
+      ['Keep the herds off the farmland', 'Income +3% for ten years; nobles −6 for five years', () => { mod({ m: 120, inc: 0.03, label: 'The sown land protected' }); mod({ m: 60, nob: -6, label: 'The herds kept from the fields' }); }],
+      ['Grass belongs to whoever grazes it', 'Nobles +6, commons −6 for five years', () => mod({ m: 60, nob: 6, bur: -6, label: 'The herds in the fields' })],
+      ['Judge each quarrel as it comes', 'Nothing changes', () => { }],
+    ] },
+  { id: 'madrasa', y: 1275, m: 3, who: () => lateFam() === 'isl' && lateCap(-18, 12, 26, 38.5), title: 'Schools of the Law', scene: 'study',
+    text: () => 'In the East every great prince endows colleges where the law is taught and the students are housed and fed. Your jurists say the West has hardly any, and that a ruler who founded them would have the learned on his side for good.',
+    choices: () => { const g = incCost(200, 4); return [
+      [`Found a college beside the great mosque (${fmt(g)} gold)`, 'Research +1 a month for ever; clergy +10 for twenty years', () => { ME().gold -= g; ME().researchBonus = (ME().researchBonus || 0) + 1; mod({ m: 240, cle: 10, label: 'Founder of colleges' }); }],
+      ['The mosques have always been school enough', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'horseShips', y: 1292, m: 2, who: () => lateFam() === 'dha' && lateCap(72, 82, 6, 16.5), title: 'The Horse Ships', scene: 'market',
+    text: () => 'Every season the ships of Hormuz and Aden land thousands of horses on this coast, for the climate kills them almost as fast as they come. The merchants ask a fortune for each, and say that the king who will not pay will meet his neighbours\' cavalry on foot.',
+    choices: () => { const g = incCost(200, 4), t = incCost(100, 2); return [
+      [`Buy every horse they bring (${fmt(g)} gold)`, 'Army +10 for ten years', () => { ME().gold -= g; mod({ m: 120, arm: 10, label: 'Horses from Arabia' }); }],
+      [`Tax the trade instead (+${fmt(t)} gold)`, 'Army −4 for five years', () => { ME().gold += t; mod({ m: 60, arm: -4, label: 'Few horses for the army' }); }],
+      ['Buy as your fathers bought', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'cotton', y: 1295, m: 5, who: () => lateCap(100, 123, 21, 42), title: 'The Weaver from the South', scene: 'market',
+    text: () => 'A woman has come home from the far southern island, where for thirty years she lived among the Li people and learned their craft. She has a machine that cleans the seeds from cotton, a wheel that spins three threads at once, and patterns no one here has seen.',
+    choices: () => { const g = incCost(100, 2); return [
+      [`Have her teach the craft in every district (${fmt(g)} gold)`, 'Income +2% for twenty years; commons +5 for five years', () => { ME().gold -= g; mod({ m: 240, inc: 0.02, label: 'Cotton cloth' }); mod({ m: 60, bur: 5, label: 'Warm clothes for the poor' }); }],
+      ['Let her village keep its secret', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'zhou', y: 1296, m: 8, who: () => lateCap(98, 108, 9, 16) && !!lateAI('YUA'), title: 'The Envoy Who Writes Everything Down', scene: 'envoy',
+    text: () => 'An embassy from the Great Khan has arrived, and one of its secretaries walks about your capital with a brush and paper: the towers, the bathing, the markets kept by women, how the king rides out. He asks more questions than a spy would dare.',
+    choices: () => [
+      ['Show him everything', 'Prestige +10; the court of the Great Khan thinks better of you', () => { ME().prestige += 10; addRel(S.player, 'YUA', 15); }],
+      ['Talk to him of trade', 'Trade +4% for ten years', () => mod({ m: 120, trade: 0.04, label: 'Chinese merchants at the capital' })],
+      ['Keep him to the guest-house', 'Nothing changes', () => { }],
+    ] },
+  { id: 'giotto', y: 1305, m: 3, who: () => R(S.player).rel === 'catholic' && lateCap(6, 19, 36, 47), title: 'A Painter Who Makes Men Weep', scene: 'church',
+    text: () => 'A Florentine has finished a chapel at Padua, paid for by a moneylender\'s son to ease his father\'s soul. The saints in it are not flat figures on gold. They stand on real ground, and grieve like people one knows. Every city in Italy now wants him.',
+    choices: () => { const g = incCost(120, 2); return [
+      [`Bring him to paint your own chapel (${fmt(g)} gold)`, 'Prestige +20; clergy +4 for ten years', () => { ME().gold -= g; ME().prestige += 20; mod({ m: 120, cle: 4, label: 'The painted chapel' }); }],
+      ['Gold leaf was good enough for our fathers', 'Nothing changes', () => { }],
+    ]; } },
+  { id: 'taymiyya', y: 1306, m: 2, who: () => R(S.player).rel === 'sunni' && lateCap(25, 50, 22, 40), title: 'The Jurist Who Will Not Be Silent', scene: 'dungeon',
+    text: () => 'A jurist of Damascus preaches that the visiting of tombs is idolatry, that the Sufi masters are in error, and that a ruler who does not govern by the law is no true Muslim, whatever he calls himself. The crowds love him. The judges of every school want him locked up.',
+    choices: () => [
+      ['Put him in the citadel', 'Clergy +8, commons −6 for five years', () => mod({ m: 60, cle: 8, bur: -6, label: 'The jurist imprisoned' })],
+      ['Protect him, and send him to preach to the army', 'Army +8, clergy −8 for five years', () => mod({ m: 60, arm: 8, cle: -8, label: 'The jurist at the front' })],
+      ['Order him to keep to his books', 'Nothing changes', () => { }],
+    ] },
+  { id: 'drought1335', y: 1335, m: 6, who: () => lateCap(68, 90, 18, 32), title: 'The Rains Fail', scene: 'famine',
+    news: 'The rains fail over the plains of northern India, for the first of seven years.',
+    text: () => 'The monsoon has failed over the northern plains, and the grain-dealers say it will fail again. Villages are emptying toward the rivers. Your ministers speak of seven lean years.',
+    go: () => { (S.droughts ||= []).push({ lat: 26, lon: 79, km: 900, sev: 0.6, left: 2, n: 'the plains of Hindustan' }); },
+    choices: () => { const g = incCost(200, 4); return [
+      [`Open the granaries and lend seed to the farmers (${fmt(g)} gold)`, 'Food for four months; commons +10 for three years', () => { const me = ME(); me.gold -= g; me.food += (me.last.foodNeed || 100) * 4; mod({ m: 36, bur: 10, label: 'Grain and seed in the drought' }); }],
+      ['Dig wells, and remit the land tax', 'Income −6% for three years; commons +6', () => mod({ m: 36, inc: -0.06, bur: 6, label: 'Taxes remitted in the drought' })],
+      ['The tax must be paid as always', 'Unrest +10 in every province', () => lateUnrest(myProvs(), 10)],
+    ]; } },
+];
+// headlines for those the older crises do not concern
+{ const add = (id, t) => { const c = CRISES.find(c => c.id === id); if (c) c.news = t; };
+  add('templars', 'On one morning every Templar in France is arrested, charged with heresy and worse. The richest order in Christendom is finished.');
+  add('avignon', 'The Pope, a Frenchman, settles his court at Avignon instead of Rome.');
+  add('famine', 'It rains all spring and all summer across northern Europe. The wheat rots in the fields, and the great famine begins.');
+  add('jubilee', 'The Pope proclaims a Jubilee, and hundreds of thousands of pilgrims take the road to Rome.'); }
+CRISES.push(...LATE_CRISES);
+
+// ---------- missions ----------
+const lateFoeNear = (test, km) => msnNearRealm(test, km);
+MISSIONS.push(
+  { id: 'city1261', area: 'Byzantium', years: [1250, 1300], scene: 'banner', title: 'Retake the City',
+    who: () => R(S.player).rel === 'orthodox' && msnCapNear('Constantinople', 900) && msnOwnedBy(['Constantinople'], r => r.rel !== 'orthodox').length > 0,
+    text: () => 'Strangers rule in Constantinople, and the Great Church hears a foreign rite. Their empire is poor and their walls are thinly manned. Every Greek prince dreams of being the one who rides in through the Golden Gate.',
+    goal: () => ({ take: ['Constantinople'], need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 12,
+    goalTxt: 'Take Constantinople and hold it', reward: { prestige: 90, mod: { m: 240, cle: 15, nob: 10, label: 'The City restored' } }, rewardTxt: 'Prestige +90; clergy +15 and nobles +10 for twenty years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'marinids', area: 'al-Andalus', years: [1275, 1338], scene: 'banner', title: 'Across the Strait',
+    who: () => msnFam() === 'isl' && lateMsnBox(-10, 12, 28, 38.5) && msnOwnedBy(['Seville', 'Córdoba', 'Jaén', 'Murcia', 'Badajoz', 'Silves'], r => famOf(r.rel) === 'chr').length > 0,
+    text: () => 'The great cities of al-Andalus are in the hands of the Christian kings, and the Muslims who remain beg the faithful of Africa for help, as their fathers begged the Almoravids and the Almohads. An army could cross the Strait in a night.',
+    goal: () => ({ take: msnOwnedBy(['Seville', 'Córdoba', 'Jaén', 'Murcia', 'Badajoz', 'Silves'], r => famOf(r.rel) === 'chr'), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 12, bonus: { take: ['Seville', 'Córdoba'] }, bonusTxt: 'take Seville or Córdoba',
+    goalTxt: 'Win back a city of al-Andalus from the Christians', reward: { prestige: 50, mod: { m: 120, cle: 15, label: 'Champion of al-Andalus' } }, rewardTxt: 'Prestige +50, clergy +15 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'strait', area: 'Iberia', years: [1290, 1338], scene: 'banner', title: 'The Battle for the Strait',
+    who: () => msnFam() === 'chr' && msnCapNear('Córdoba', 1000) && msnOwnedBy(['Granada', 'Málaga', 'Almería', 'Ceuta', 'Jaén'], r => famOf(r.rel) === 'isl').length > 0,
+    text: () => 'The Moors hold on behind the mountains of Granada, and every few years an army from Morocco crosses the Strait to help them. Whoever holds the harbours on both shores holds the key to Spain.',
+    goal: () => ({ take: msnOwnedBy(['Granada', 'Málaga', 'Almería', 'Ceuta', 'Jaén'], r => famOf(r.rel) === 'isl'), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 12, bonus: { take: ['Ceuta', 'Granada'] }, bonusTxt: 'take Granada, or Ceuta on the African shore',
+    goalTxt: 'Take a Moorish city on the Strait or in the mountains of Granada', reward: { prestige: 45, mod: { m: 120, cle: 12, trade: 0.04, label: 'Master of the Strait' } }, rewardTxt: 'Prestige +45; clergy +12 and trade +4% for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'longshanks', area: 'The Isles', years: [1277, 1320], scene: 'battle', title: 'The King of England Comes',
+    who: () => lateMsnBox(-11, -1.5, 50, 59.5) && !!lateAI('ANG') && realmStrength('ANG') > realmStrength(S.player) * 1.3 && !treaty(S.player, 'ANG').ally && !(R(S.player).tributeTo === 'ANG') && provsOf('ANG').some(p => kmBetween(p, msnSeat()) < 500),
+    text: () => 'The King of England has settled his quarrels at home and across the sea, and means now to be lord of every corner of these islands. He is cutting a road for his army through the forests, and bringing masons to build castles on whatever it takes.',
+    goal: () => ({ hold: 'cap' }), onAccept: () => msnInvade('ANG', msnSeat(), 8000, 'The King of England\'s army'), yrs: 8, bonus: { big: 5000 }, bonusTxt: 'beat the King of England\'s army in the field (an army of 5,000 or more)',
+    goalTxt: 'Keep your capital out of English hands (an army is marching on it)', reward: { prestige: 70, mod: { m: 120, nob: 12, bur: 8, label: 'The realm kept free' } }, rewardTxt: 'Prestige +70; nobles +12 and commons +8 for ten years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'nemunas', area: 'Baltic', years: [1283, 1338], scene: 'battle', title: 'The Crusaders on the Nemunas',
+    who: () => famOf(R(S.player).rel) === 'pag' && lateMsnBox(18, 30, 52, 60) && !!lateFoeNear(r => r.rel === 'catholic', 700),
+    text: () => 'The knights of the cross have finished with your neighbours and now it is your turn. Every winter, when the marshes freeze, they ride in with guests from half of Christendom who have come to hunt pagans as other men hunt boar.',
+    goal: () => ({ hold: 'cap' }), onAccept: () => msnInvade(lateFoeNear(r => r.rel === 'catholic', 700), msnSeat(), 7000, 'The crusaders\' winter army'), yrs: 8, bonus: { big: 5000 }, bonusTxt: 'beat the crusaders in the field (an army of 5,000 or more)',
+    goalTxt: 'Keep your capital out of the crusaders\' hands (an army is marching on it)', reward: { prestige: 60, mod: { m: 120, cle: 12, nob: 10, label: 'The sacred groves defended' } }, rewardTxt: 'Prestige +60; clergy +12 and nobles +10 for ten years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'gather', area: 'Rus', years: [1300, 1338], scene: 'banner', title: 'Gather the Russian Lands',
+    who: () => R(S.player).rel === 'orthodox' && msnCapNear('Moscow', 500) && msnOwnedBy(['Vladimir', 'Tver', 'Rostov', 'Suzdal', 'Yaroslavl', 'Kostroma', 'Ryazan', 'Murom', 'Moscow'], r => r.rel === 'orthodox').length >= 2,
+    text: () => 'The land of Rus is divided among cousins, each with his own town and his own road to the Khan\'s tent. The prince who gathers the towns of the north-east under one hand will speak for all of them, and one day need not speak to the Khan at all.',
+    goal: () => ({ take: msnOwnedBy(['Vladimir', 'Tver', 'Rostov', 'Suzdal', 'Yaroslavl', 'Kostroma', 'Ryazan', 'Murom', 'Moscow'], r => r.rel === 'orthodox'), need: 2 }), onAccept: g => msnClaimsOn(g.take), yrs: 15, bonus: { take: ['Vladimir', 'Tver'] }, bonusTxt: 'take Vladimir or Tver',
+    goalTxt: 'Bring two more towns of the north-east under your rule', reward: { prestige: 60, mod: { m: 120, nob: 10, cle: 8, label: 'Gatherer of the Russian lands' } }, rewardTxt: 'Prestige +60; nobles +10 and clergy +8 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'ghazis', area: 'Anatolia', years: [1300, 1335], scene: 'banner', title: 'The Ghazis of the Marches',
+    who: () => msnFam() === 'isl' && lateMsnBox(26, 40, 36, 42) && msnOwnedBy(['Nicaea', 'Dorylaeum', 'Smyrna', 'Constantinople', 'Adrianople'], r => famOf(r.rel) === 'chr').length > 0,
+    text: () => 'The frontier is full of landless warriors, dervishes and herdsmen pushed west by the Mongols, all looking for a chief who will lead them against the towns of the Greeks. Their walls are old and their emperor is far away.',
+    goal: () => ({ take: msnOwnedBy(['Nicaea', 'Dorylaeum', 'Smyrna', 'Constantinople', 'Adrianople'], r => famOf(r.rel) === 'chr'), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 12, bonus: { take: ['Nicaea', 'Constantinople'] }, bonusTxt: 'take Nicaea, or the City itself',
+    goalTxt: 'Take a town of the Greeks on the marches', reward: { prestige: 50, mod: { m: 120, arm: 10, cle: 10, label: 'Chief of the ghazis' } }, rewardTxt: 'Prestige +50; army +10 and clergy +10 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'bithynia', area: 'Anatolia', years: [1300, 1335], scene: 'battle', title: 'Hold Bithynia',
+    who: () => msnFam() === 'chr' && lateOwner('Nicaea') === S.player && !!lateFoeNear(r => famOf(r.rel) === 'isl', 700),
+    text: () => 'The Turkish chiefs of the marches no longer raid and go home. They bring their flocks and their families and stay, and each year the farmers of Bithynia have less land between them and the walls of Nicaea.',
+    goal: () => ({ hold: ['Nicaea'] }), onAccept: () => msnInvade(lateFoeNear(r => famOf(r.rel) === 'isl', 700), PID('Nicaea'), 6000, 'The ghazis of the marches'), yrs: 8, bonus: { big: 4000 }, bonusTxt: 'beat the ghazis in the field (an army of 4,000 or more)',
+    goalTxt: 'Keep Nicaea (an army of the marches is coming for it)', reward: { prestige: 50, mod: { m: 120, nob: 8, cle: 10, label: 'Bithynia held' } }, rewardTxt: 'Prestige +50; nobles +8 and clergy +10 for ten years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'ghazanWar', area: 'Syria', years: [1299, 1305], scene: 'battle', title: 'The Ilkhan Crosses the Euphrates',
+    who: () => msnFam() === 'isl' && lateMsnBox(29, 42, 22, 38) && !!lateAI('ILK') && !!msnMongolNear(msnSeat()) && msnMongolNear(msnSeat())[1] < 2500,
+    text: () => `The Mongols of Persia are coming west again in great strength.${R('ILK') && famOf(R('ILK').rel) === 'isl' ? ' Their khan now calls himself a Muslim, and has scholars with him to say that it is you who are the enemy of the faith.' : ''} Damascus is emptying, and every emir asks whether you will stand or bargain.`,
+    goal: () => ({ beat: 'mongol', need: 1 }), onAccept: () => msnMongolHost(msnSeat(), 1), yrs: 6, bonus: { big: 8000 }, bonusTxt: 'beat the Mongol main host too (an army of 8,000 or more)',
+    goalTxt: 'Defeat a Mongol army in battle (a Mongol host is riding for you)', reward: { prestige: 60, mod: { m: 120, arm: 10, cle: 10, label: 'Syria saved from the Ilkhan' } }, rewardTxt: 'Prestige +60; army +10 and clergy +10 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'alauddin', area: 'India', years: [1296, 1312], scene: 'banner', title: 'The Riches of the South',
+    who: () => msnFam() === 'isl' && msnCapNear('Delhi', 900) && msnOwnedBy(['Anhilwara', 'Cambay', 'Somnath', 'Ujjain', 'Dhar', 'Devagiri', 'Nasik', 'Gwalior', 'Jalor'], r => famOf(r.rel) === 'dha').length >= 2,
+    text: () => 'Beyond the Rajput hills lie Gujarat with its harbours, Malwa with its wheat, and the Deccan, where a king is said to keep six hundred maunds of pearls. Their rajas have never seen an army of the north. Your generals say one campaign each would do it.',
+    goal: () => ({ take: msnOwnedBy(['Anhilwara', 'Cambay', 'Somnath', 'Ujjain', 'Dhar', 'Devagiri', 'Nasik', 'Gwalior', 'Jalor'], r => famOf(r.rel) === 'dha'), need: 2 }), onAccept: g => msnClaimsOn(g.take), yrs: 12, bonus: { take: ['Devagiri'] }, bonusTxt: 'take Devagiri, the gate of the Deccan',
+    goalTxt: 'Take two cities of Gujarat, Malwa or the Deccan', reward: { prestige: 50, mod: { m: 120, arm: 10, trade: 0.05, label: 'Conqueror of the south' } }, rewardTxt: 'Prestige +50; army +10 and trade +5% for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'bachdang', area: 'Southeast Asia', years: [1283, 1292], scene: 'battle', title: 'The Stakes in the River',
+    who: () => lateMsnBox(100, 110, 10, 23) && !!lateAI('YUA') && !!msnMongolNear(msnSeat()) && !(R(S.player).tributeTo && MONGOLS.includes(R(S.player).tributeTo)),
+    text: () => 'The Great Khan demands the road through your country and your king at his court. His son is coming with an army and a fleet. Your generals remember an old trick: iron-tipped stakes planted in the river bed, hidden at high tide.',
+    goal: () => ({ hold: 'cap' }), onAccept: () => msnInvade('YUA', msnSeat(), 9000, 'The Great Khan\'s army'), yrs: 6, bonus: { big: 6000 }, bonusTxt: 'beat the Great Khan\'s army in the field (an army of 6,000 or more)',
+    goalTxt: 'Keep your capital out of the invaders\' hands (an army is marching on it)', reward: { prestige: 80, mod: { m: 240, nob: 10, bur: 10, label: 'The Great Khan thrown back' } }, rewardTxt: 'Prestige +80; nobles and commons +10 for twenty years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'kenmu', area: 'Japan', years: [1333, 1338], scene: 'banner', title: 'The Emperor\'s War',
+    who: () => lateMsnBox(128, 146, 30, 44) && msnOwnedBy(['Kamakura', 'Kyoto'], () => true).length > 0,
+    text: () => 'The Emperor has escaped from exile and calls every loyal warrior to overthrow those who rule in the shogun\'s name. The great houses are choosing sides. Whoever takes the capital of his enemies will shape the new order.',
+    goal: () => ({ take: msnOwnedBy(['Kamakura', 'Kyoto'], () => true), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 7,
+    goalTxt: 'Take Kamakura or Kyoto and hold it', reward: { prestige: 60, mod: { m: 120, nob: 12, label: 'Victor of the Emperor\'s war' } }, rewardTxt: 'Prestige +60; nobles +12 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'niger', area: 'Sahel', years: [1300, 1335], scene: 'banner', title: 'The Bend of the Niger',
+    who: () => msnFam() === 'isl' && lateMsnBox(-18, 20, 8, 22) && msnOwnedBy(['Gao', 'Timbuktu', 'Djenné', 'Walata'], () => true).length > 0,
+    text: () => 'Salt comes south across the desert and gold comes north out of the forest, and both must pass the great bend of the river. The towns there grow rich on other men\'s journeys. One ruler holding them all would be the richest king in the world.',
+    goal: () => ({ take: msnOwnedBy(['Gao', 'Timbuktu', 'Djenné', 'Walata'], () => true), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 12, bonus: { take: ['Timbuktu', 'Gao'] }, bonusTxt: 'take Timbuktu or Gao',
+    goalTxt: 'Take a trading town on the bend of the Niger', reward: { prestige: 45, mod: { m: 180, trade: 0.08, label: 'Lord of the Niger bend' } }, rewardTxt: 'Prestige +45; trade +8% for fifteen years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'songLoyal', area: 'China', years: [1273, 1282], scene: 'siege', title: 'The Last Stand of the South',
+    who: () => R(S.player).rel === 'confucian' && lateMsnBox(100, 123, 18, 35) && !!lateAI('YUA') && !!msnMongolNear(msnSeat()) && !(R(S.player).tributeTo && MONGOLS.includes(R(S.player).tributeTo)),
+    text: () => 'The fortresses on the great river have fallen after years of siege, and the armies of the Great Khan are coming down it by land and water. His general promises that no city which opens its gates will be harmed. Your ministers are divided between the river and the sea.',
+    goal: () => ({ hold: 'cap' }), onAccept: () => msnInvade('YUA', msnSeat(), 10000, 'The army of the Great Khan'), yrs: 6, bonus: { big: 7000 }, bonusTxt: 'beat the army of the Great Khan in the field (an army of 7,000 or more)',
+    goalTxt: 'Keep your capital out of the invaders\' hands (an army is marching on it)', reward: { prestige: 90, mod: { m: 240, nob: 10, bur: 10, cle: 10, label: 'The South unconquered' } }, rewardTxt: 'Prestige +90; nobles, commons and clergy +10 for twenty years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'holdAcre', area: 'Outremer', years: [1285, 1291], scene: 'siege', title: 'The Last Harbour',
+    who: () => R(S.player).rel === 'catholic' && lateOwner('Acre') === S.player && !!lateAI('AYY') && famOf(R('AYY').rel) === 'isl',
+    text: () => 'One by one the castles of the coast have fallen to the Sultan of Egypt, and Acre is the last great harbour left to the Christians of the East. His engineers are building the largest siege engines anyone has seen, and giving them names.',
+    goal: () => ({ hold: ['Acre'] }), until: 1292, onAccept: () => { const p = PID('Acre'); S.prov[p].fort = Math.min(4, (S.prov[p].fort || 0) + 1); return msnInvade('AYY', p, 9000, 'The Sultan\'s siege train'); }, bonus: { big: 6000 }, bonusTxt: 'beat the Sultan\'s army in the field (an army of 6,000 or more)',
+    goalTxt: 'Hold Acre until 1292 (its walls are strengthened; the Sultan\'s army is coming)', reward: { prestige: 80, mod: { m: 240, cle: 15, nob: 10, label: 'Acre held' } }, rewardTxt: 'Prestige +80; clergy +15 and nobles +10 for twenty years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'flanders', area: 'France', years: [1297, 1310], scene: 'banner', title: 'The Towns of Flanders',
+    who: () => R(S.player).rel === 'catholic' && msnCapNear('Paris', 500) && msnOwnedBy(['Bruges', 'Ghent', 'Arras'], () => true).length > 0,
+    text: () => 'The cloth towns of Flanders are the richest in the north, and their lord answers to no one. His weavers buy their wool across the sea and sell their cloth from Novgorod to Naples. Your lawyers have found the grounds, and your marshals want the towns.',
+    goal: () => ({ take: msnOwnedBy(['Bruges', 'Ghent', 'Arras'], () => true), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 10, bonus: { take: ['Bruges'] }, bonusTxt: 'take Bruges, the market of the north',
+    goalTxt: 'Take a town of Flanders and hold it', reward: { prestige: 40, mod: { m: 120, trade: 0.08, label: 'Lord of the cloth towns' } }, rewardTxt: 'Prestige +40; trade +8% for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
+  { id: 'rajput', area: 'India', years: [1296, 1315], scene: 'siege', title: 'The Sultan\'s Siege',
+    who: () => msnFam() === 'dha' && lateMsnBox(68, 88, 20, 31) && !!lateFoeNear(r => famOf(r.rel) === 'isl' && realmStrength(r.id) > realmStrength(S.player), 900),
+    text: () => 'The Sultan has taken the plains, and now he wants the hill forts that have never opened their gates to anyone. His siege engines are on the road. Your garrison has sworn to die before it yields.',
+    goal: () => ({ hold: 'cap' }), onAccept: () => msnInvade(lateFoeNear(r => famOf(r.rel) === 'isl' && realmStrength(r.id) > realmStrength(S.player), 900), msnSeat(), 8000, 'The Sultan\'s army'), yrs: 8, bonus: { big: 5000 }, bonusTxt: 'beat the Sultan\'s army in the field (an army of 5,000 or more)',
+    goalTxt: 'Keep your capital out of the Sultan\'s hands (an army is marching on it)', reward: { prestige: 70, mod: { m: 120, nob: 12, cle: 10, label: 'The fort that did not fall' } }, rewardTxt: 'Prestige +70; nobles +12 and clergy +10 for ten years', penalty: { prestige: -15 }, penaltyTxt: 'Prestige −15' },
+  { id: 'yarlyk', area: 'Rus', years: [1263, 1338], scene: 'envoy', title: 'The Road to Sarai', journey: 10, away: 'The prince is away at the Khan\'s court', home: 'You return from the Horde alive, with the Khan\'s patent in your saddlebag.',
+    who: () => R(S.player).rel === 'orthodox' && lateMsnBox(26, 50, 48, 62) && !!R(S.player).tributeTo && MONGOLS.includes(R(S.player).tributeTo) && msnPeace() && ME().gold > 150 + msnInc() * 5,
+    cost: () => Math.round(150 + msnInc() * 4), dest: () => 'Sarai',
+    text: d => `No prince of Rus rules securely without the Khan's patent, and patents are given at Sarai, to those who come in person with gifts for the Khan, his wives and his emirs. Your rivals are already on the road. It would take most of a year and ${fmt(d.cost)} gold, and not every prince who makes the journey comes home.`,
+    goalTxt: 'Travel to the Khan\'s court and return with his patent', reward: { prestige: 30, mod: { m: 180, nob: 12, label: 'The Khan\'s patent' } }, rewardTxt: 'Prestige +30; nobles +12 for fifteen years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (10 months)` },
+);
+// the crusade against the Baltic pagans went on through the whole fourteenth century
+{ const n = MISSIONS.find(m => m.id === 'northcrusade'); if (n) n.years = [1198, 1338]; }
 
 // ---------- the health of the world: find and mend states that should never exist ----------
 // Returns the problems it could NOT mend (an empty list is a healthy world). Mended ones go to S.healthLog.
@@ -12102,6 +12669,10 @@ function governorsMonthly() {
   }
   baronsLeagueMonthly();
 }
+// one fire at a time (v113): while rebels in arms hold two or more of the player's provinces, the other malcontents wait to
+// see who wins. The test games showed a realm of 107 provinces lose 81 in ten years to four risings at once.
+function realmInArms() { let n = 0; for (const p of myProvs()) { const c = S.prov[p].ctrl; if (c && R(c) && R(c).rebel && R(c).of === S.player && atWar(c, S.player)) n++; } return n >= 2; }
+function civilPeace() { return !realmInArms() && !(S.lastCivil && S.day - S.lastCivil < 360 * 10); }   // and no second war of succession within ten years of the last
 // ---- the strain of a wide realm (v112): discontented lords find one another ----
 // In a realm of 25 lords or more, when enough of them are disaffected (loyalty under 38) they stop grumbling one by one and
 // come to court together. The crown may grant what they ask, divide them with gold, or refuse and fight them.
@@ -12109,7 +12680,7 @@ const BARONS_AT = 38;
 function baronsLeague() { const L = governorsOf().filter(p => { const g = S.prov[p].gv; return g.kind !== 'kid' && !S.prov[p].ctrl && p !== ME().cap && g.loy < BARONS_AT && !(g.favour > S.day); }).sort((a, b) => S.prov[a].gv.loy - S.prov[b].gv.loy);
   const lords = governorsOf().filter(p => S.prov[p].gv.kind !== 'kid').length; return { L, lords, need: Math.max(5, Math.round(lords * 0.1)) }; }
 function baronsLeagueMonthly() {
-  if (S.baronsCd > S.day || pendingKey('baronsLeague') || S.wars.some(w => ['revolt', 'civilwar'].includes(w.cb) && w.d.includes(S.player))) return;
+  if (S.baronsCd > S.day || pendingKey('baronsLeague') || realmInArms() || S.wars.some(w => w.cb === 'civilwar' && w.d.includes(S.player))) return;
   const b = baronsLeague(); if (b.lords < 25 || b.L.length < b.need) return;
   if (rnd() > 0.04 * levelK()) return;
   S.baronsCd = S.day + Math.round(360 * 8 / levelK()); S.stats.barons = (S.stats.barons || 0) + 1;
@@ -12146,7 +12717,7 @@ function govLoyalty(p, g) {
   if (g.loy < 32 && !(g.warned > S.day)) { g.warned = S.day + 360; govNote(`${g.name} in ${n} grows restless (loyalty ${Math.round(g.loy)}). Reward him, grant his demands, or replace him before it is too late.`, 'bad', { prov: p }); }
   if (g.loy < 28 && !g.demand && !(g.demandCd > S.day) && (g.trait === 'ambitious' || g.loy < 20) && !pendingKey('govDemand')) { g.demand = true; g.demandCd = S.day + 360 * 3; queueEvent('govDemand', { p }); }
   g.low = g.loy < 15 ? (g.low || 0) + 1 : 0;
-  if (g.low >= 4 && rnd() < 0.2) { const others = governorsOf().filter(q => q !== p && S.prov[q].gv.kind !== 'kid' && !S.prov[q].ctrl && S.prov[q].gv.loy < 25); if (others.length >= 2) lordsRising([p, ...others]); else govRevolt(p); }
+  if (g.low >= 4 && rnd() < 0.2 && !realmInArms()) { const others = governorsOf().filter(q => q !== p && S.prov[q].gv.kind !== 'kid' && !S.prov[q].ctrl && S.prov[q].gv.loy < 25); if (others.length >= 2) lordsRising([p, ...others]); else govRevolt(p); }
 }
 // the cost of honouring a governor grows with the crown's income
 function govRewardCost() { return price(0.1, 30); }
