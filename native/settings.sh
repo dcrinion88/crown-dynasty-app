@@ -15,6 +15,10 @@ i=0; for o in UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsid
 # iPhone only: pb "Delete :UISupportedInterfaceOrientations~ipad"   (and remove the four lines above)
 # iPhone only: sed -i '' -E 's/TARGETED_DEVICE_FAMILY = "?1,2"?;/TARGETED_DEVICE_FAMILY = 1;/g' ios/App/App.xcodeproj/project.pbxproj
 sed -i '' -E 's/TARGETED_DEVICE_FAMILY = "?1"?;/TARGETED_DEVICE_FAMILY = "1,2";/g' ios/App/App.xcodeproj/project.pbxproj
+# the name under the icon: the initials of the store name, "Sword & Succession", which is too long to show whole.
+# Set here and not as appName in capacitor.config.json, so that the "&" is written into the file correctly.
+put CFBundleDisplayName string 'S&S'
+[ "$(pb "Print :CFBundleDisplayName")" = 'S&S' ] || { echo "::error::the name under the icon was not set"; exit 1; }
 # the game is dark: the clock and battery at the top are drawn light
 put UIUserInterfaceStyle string Dark
 put UIRequiresFullScreen bool true
