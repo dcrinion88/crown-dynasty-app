@@ -945,7 +945,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v120, 2026-12-03';
+const BUILD_ID = 'v121, 2026-12-03';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -973,6 +973,7 @@ function errReport() {
   const L = errList(); const when = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
   const lines = ['Sword & Succession problem report', 'Build: ' + BUILD_ID, 'Written: ' + when(Date.now()) + ' UTC', 'Device: ' + navigator.userAgent, `Screen: ${window.innerWidth} x ${window.innerHeight}`, 'Game now: ' + errGame(), ''];
   try { const hl = (typeof S !== 'undefined' && S && S.healthLog) || []; if (hl.length) { lines.push('Repairs made by the health check:'); for (const x of hl.slice(-8)) lines.push('  ' + (typeof x === 'string' ? x : `${x.d != null ? shortDate(x.d) + ': ' : ''}${x.t || JSON.stringify(x)}`)); lines.push(''); } } catch (e) { }
+  try { if (typeof fileSummary === 'function' && typeof fsNative === 'function' && fsNative()) { lines.push(...fileSummary(), ''); } } catch (e) { }
   if (!L.length) lines.push('No problems recorded.');
   L.slice().reverse().forEach((x, i) => { lines.push(`${i + 1}. ${x.msg}`, `   kind: ${x.kind}${x.where ? ' · ' + x.where : ''} · ${x.n} time${x.n === 1 ? '' : 's'} · first ${when(x.first)}, last ${when(x.last)} · build ${x.build}`, `   game: ${x.game}`); if (x.stack) for (const s of x.stack.split('\n').slice(0, 5)) lines.push('     ' + s); });
   return lines.join('\n');
@@ -980,7 +981,7 @@ function errReport() {
 function sheetProblems() {
   const L = errList();
   let h = `<div class="sec"><div class="note">${L.length ? `The game has recorded ${L.length} problem${L.length === 1 ? '' : 's'} on this device. Copy the report and send it, and the fault can be found without a screenshot.` : 'Nothing has gone wrong on this device. If something ever does, it is recorded here so you can copy it and send it.'} The report holds no personal details: the build, your device type, the game date and what failed.</div>
-  <div class="btnrow"><button class="btn primary" data-act="errCopy">Copy the report</button>${L.length ? '<button class="btn" data-act="errClear" data-two="1">Clear the record</button>' : ''}<button class="btn" data-act="tab" data-arg="menu">Back</button></div></div>`;
+  <div class="btnrow"><button class="btn primary" data-act="errCopy">Copy the report</button>${typeof fsNative === 'function' && fsNative() ? '<button class="btn" data-act="fileCheck">Check the safe copies</button>' : ''}${L.length ? '<button class="btn" data-act="errClear" data-two="1">Clear the record</button>' : ''}<button class="btn" data-act="tab" data-arg="menu">Back</button></div></div>`;
   h += `<div class="sec"><h3>The report</h3><textarea id="errText" readonly style="width:100%;height:46vh;box-sizing:border-box;background:rgba(0,0,0,.25);color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto">${esc(errReport())}</textarea><div class="note">If Copy does not work on your device, press and hold inside the box, choose Select All, then Copy.</div></div>`;
   return ['Report a problem', h];
 }
@@ -3824,9 +3825,87 @@ async function cloudLoad(slot) {
   let s = ''; for (let i = 0; i < (cloudMeta[slot].chunks || 1); i++) { const d = await cloud.db.doc(cloud.base + 'save_' + slot + '_' + i).get(); if (!d.exists) return null; s += d.data().d; }
   return s;
 }
+// ---- the app's own files (the App Store app only): a second copy of every save, which the phone does not clear ----
+// A web page's storage may be emptied by the phone when it runs short of room, and inside the App Store shell that is where
+// the saves above live. So there every save is also written as an ordinary file in the app's Library folder (Capacitor's
+// Filesystem plug-in) and is read from there when it is the newer copy, or the only one left, or the other will not open.
+// Each slot has two files, written in turn, so that a write cut short by the phone never spoils the last good copy.
+// A file is one line of facts about the save (with the length of what follows), then the packed save itself.
+const FS_DIR = 'LIBRARY', FS_FOLDER = 'saves';
+let fileOn = false, fileReady = true, fileState = 'not in the App Store app', fileFails = 0; const fileMeta = {};
+function fsNative() { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && ((C.Plugins && C.Plugins.Filesystem) || C.nativePromise)); } catch (e) { return false; } }
+function fsCall(m, o) {
+  const C = window.Capacitor, P = C.Plugins && C.Plugins.Filesystem, a = { directory: FS_DIR, ...o };
+  return Promise.race([new Promise(res => res(P && typeof P[m] === 'function' ? P[m](a) : C.nativePromise('Filesystem', m, a))), new Promise((res, rej) => setTimeout(() => rej(new Error('the file store did not answer')), 6000))]);
+}
+const fsPath = (slot, ab) => `${FS_FOLDER}/${slot}-${ab}.txt`;
+const fsWrite = (path, data) => fsCall('writeFile', { path, data, encoding: 'utf8', recursive: true });
+async function fsRead(path) { const r = await fsCall('readFile', { path, encoding: 'utf8' }); return r && typeof r.data === 'string' ? r.data : null; }
+// one file: its facts, and its save if asked for; null if it is missing or was cut short
+async function fsOpen(slot, ab, whole) {
+  let str = null; try { str = await fsRead(fsPath(slot, ab)); } catch (e) { return null; }
+  const i = str ? str.indexOf('\n') : -1; if (i < 0) return null;
+  let m = null; try { m = JSON.parse(str.slice(0, i)); } catch (e) { return null; }
+  if (!m || str.length - i - 1 !== m.len) return null;
+  return whole ? { meta: m, data: str.slice(i + 1) } : { meta: m };
+}
+async function fileSave(slot, packed, meta) {
+  if (!fileOn) return false;
+  const ab = fileMeta[slot] && fileMeta[slot].f === 'a' ? 'b' : 'a'; const m = { ...meta, len: packed.length, f: ab };
+  try { await fsWrite(fsPath(slot, ab), JSON.stringify(m) + '\n' + packed); fileMeta[slot] = m; fileFails = 0; return true; }
+  catch (e) { if (!fileFails++) { try { errNote('safe copy', 'could not write: ' + (e && e.message || e)); } catch (e2) { } } return false; }
+}
+async function fileLoad(slot) {
+  if (!fileOn || !fileMeta[slot]) return null;
+  const first = fileMeta[slot].f || 'a';
+  for (const ab of [first, first === 'a' ? 'b' : 'a']) { const r = await fsOpen(slot, ab, true); if (r) return r.data; }   // the newer file, or the one before it
+  return null;
+}
+function fileDrop(slot) { delete fileMeta[slot]; if (!fileOn) return; for (const ab of ['a', 'b']) fsCall('deleteFile', { path: fsPath(slot, ab) }).catch(() => { }); }
+// saves that the web store has and the files do not (an older version of the app, or a write that failed)
+async function fileCatchUp() {
+  for (const slot of Object.keys(SLOTS)) {
+    try {
+      const m = JSON.parse(localStorage.getItem(SLOTS[slot] + '_meta') || 'null'); if (!m || (fileMeta[slot] && (fileMeta[slot].saved || 0) >= (m.saved || 0))) continue;
+      let rec = null; try { rec = await idbGet(SLOTS[slot]); } catch (e) { }
+      const str = rec && rec.data && rec.t >= (m.saved || 0) ? rec.data : localStorage.getItem(SLOTS[slot]); if (str) await fileSave(slot, str, m);
+    } catch (e) { }
+  }
+}
+// for the problem report and the check on the Save tab: what the files hold, in words
+function fileSummary() {
+  if (!fsNative()) return ['Safe copy of saves: ' + fileState];
+  const out = ['Safe copy of saves: ' + fileState];
+  for (const slot of Object.keys(SLOTS)) { const m = fileMeta[slot]; out.push(`  ${slot === 'auto' ? 'autosave' : 'slot ' + slot}: ${m ? `${m.realm || '?'}, ${m.date || '?'}, ${Math.round((m.len || 0) / 1024)} KB, file ${m.f}` : 'no file'}`); }
+  return out;
+}
+async function fileCheck() {
+  const out = []; if (!fileOn) return ['The safe copy is not being kept: ' + fileState];
+  for (const slot of Object.keys(SLOTS)) {
+    const name = slot === 'auto' ? 'Autosave' : 'Slot ' + slot; const m = fileMeta[slot]; if (!m) { out.push(`${name}: no file${localMeta(slot) ? ' (it will be written at the next save)' : ''}`); continue; }
+    const data = await fileLoad(slot); if (!data) { out.push(`${name}: THE FILE COULD NOT BE READ BACK`); continue; }
+    let ok = false; try { const s_ = await unpackJson(data); ok = !!(s_ && s_.realms); } catch (e) { }
+    let web = null; try { const rec = await idbGet(SLOTS[slot]); web = rec && rec.data; } catch (e) { } if (!web) { try { web = localStorage.getItem(SLOTS[slot]); } catch (e) { } }
+    out.push(`${name}: ${ok ? 'reads back whole' : 'READS BACK BUT WILL NOT OPEN'} (${m.realm || '?'}, ${m.date || '?'}); ${!web ? 'the web copy is missing' : web === data ? 'the same as the web copy' : 'differs from the web copy (one is newer)'}`);
+  }
+  return out;
+}
+(async () => {
+  if (!fsNative()) return;
+  fileReady = false; fileState = 'looking';
+  try {
+    await fsWrite(`${FS_FOLDER}/check.txt`, 'written ' + new Date().toISOString());   // can the app write a file at all?
+    const found = await Promise.all(Object.keys(SLOTS).flatMap(slot => ['a', 'b'].map(async ab => [slot, await fsOpen(slot, ab, false)])));
+    for (const [slot, r] of found) if (r && (!fileMeta[slot] || (r.meta.saved || 0) > (fileMeta[slot].saved || 0))) fileMeta[slot] = r.meta;
+    fileOn = true; fileState = 'on';
+  } catch (e) { fileState = 'off (' + (e && e.message || e) + ')'; try { errNote('safe copy', fileState); } catch (e2) { } }
+  fileReady = true;
+  try { if (!booted && typeof renderSetup === 'function' && !$('#setup').hidden) renderSetup(); } catch (e) { }
+  if (fileOn) fileCatchUp();
+})();
 function localMeta(slot) { try { const m = localStorage.getItem(SLOTS[slot] + '_meta'); const q = slot === 'auto' ? quitMeta() : null; if (q && (!m || (q.saved || 0) > (JSON.parse(m).saved || 0))) return q; if (m) return JSON.parse(m); if (localStorage.getItem(SLOTS[slot])) return { ruler: '?', realm: 'Saved game', date: '', gen: 1 }; } catch (e) { } return null; }
-// the newer of the two copies
-function slotInfo(slot) { const l = localMeta(slot), c = cloudMeta[slot]; if (l && c) return (c.saved || 0) > (l.saved || 0) ? { ...c, where: 'cloud' } : { ...l, where: 'local' }; return l ? { ...l, where: 'local' } : c ? { ...c, where: 'cloud' } : null; }
+// the newest of the copies: the web store, the cloud (inside Claude) or the app's own files (the App Store app)
+function slotInfo(slot) { let best = null; for (const [m, where] of [[localMeta(slot), 'local'], [cloudMeta[slot], 'cloud'], [fileOn ? fileMeta[slot] : null, 'file']]) if (m && (!best || (m.saved || 0) > (best.saved || 0))) best = { ...m, where }; return best; }
 function hasSave() { return Object.keys(SLOTS).some(k => slotInfo(k)); }
 function latestSlot() { let best = null, t = -1; for (const k of Object.keys(SLOTS)) { const i = slotInfo(k); if (i && (i.saved || 0) > t) { t = i.saved || 0; best = k; } } return best; }
 // save now; resolves true if at least one copy was written
@@ -3860,6 +3939,7 @@ async function saveWrite(slot, { json, meta, opts }) {
   try { localStorage.setItem(SLOTS[slot] + '_meta', JSON.stringify(meta)); } catch (e) { }
   try { localStorage.setItem(SLOTS[slot], packed); ok = true; } catch (e) { try { localStorage.removeItem(SLOTS[slot]); } catch (e2) { } }
   try { await idbSet(SLOTS[slot], { t: meta.saved, data: packed }); ok = true; } catch (e) { }
+  if (fileOn) { const f = await fileSave(slot, packed, meta); ok = ok || f; }   // the App Store app: the copy the phone does not clear
   // the cloud copy: always for manual saves; the autosave at most every two minutes
   if (ok && slot === 'auto') { const q = quitMeta(); if (q && (q.saved || 0) <= (meta.saved || 0)) quitClear(); }   // the copy made on leaving is no longer the newest
   if (cloud && (slot !== 'auto' || opts.force || Date.now() - cloudLast > 120000)) { const c = await cloudSave(slot, packed, meta); ok = ok || c; }
@@ -3870,15 +3950,23 @@ async function loadGame(slot = 'auto') {
     const info = slotInfo(slot); if (!info) return null;
     let str = null;
     if (info.where === 'cloud') str = await cloudLoad(slot);
+    if (info.where === 'file') str = await fileLoad(slot);
     if (!str && slot === 'auto') { const q = quitMeta(); if (q && (q.saved || 0) >= (info.saved || 0)) { try { str = localStorage.getItem(QUIT_KEY); } catch (e) { } } }   // the copy made as the app was put away, if nothing newer was written
     if (!str) { let rec = null; try { rec = await idbGet(SLOTS[slot]); } catch (e) { } let ls = null; try { ls = localStorage.getItem(SLOTS[slot]); } catch (e) { }
       str = rec && rec.data && (!ls || rec.t >= (info.saved || 0)) ? rec.data : ls || (rec && rec.data) || null; }   // whichever copy is the newer
     if (!str && info.where !== 'cloud') str = await cloudLoad(slot);
+    let fromFile = info.where === 'file' && !!str;
+    if (!str && info.where !== 'file') { str = await fileLoad(slot); fromFile = !!str; }
     if (!str) return null;
-    const s_ = await unpackJson(str); if (!s_ || s_.v < 3) return null; return migrate(s_);
+    let s_ = null, bad = null; try { s_ = await unpackJson(str); } catch (e) { bad = e; }
+    if (!s_ && !fromFile) { const f = await fileLoad(slot); if (f && f !== str) { try { s_ = await unpackJson(f); fromFile = !!s_; } catch (e) { } } }   // the web copy will not open: the file copy
+    if (!s_ && bad) throw bad;
+    if (!s_ || s_.v < 3) return null;
+    if (fromFile) setTimeout(() => { try { toast('This game was read from the safe copy kept in the app.', 'info'); } catch (e) { } }, 900);
+    return migrate(s_);
   } catch (e) { errCaught('load', e); return null; }
 }
-function deleteSlot(slot) { if (slot === 'auto') quitClear(); try { localStorage.removeItem(SLOTS[slot]); localStorage.removeItem(SLOTS[slot] + '_meta'); } catch (e) { } idbDel(SLOTS[slot]).catch(() => { }); }
+function deleteSlot(slot) { if (slot === 'auto') quitClear(); try { localStorage.removeItem(SLOTS[slot]); localStorage.removeItem(SLOTS[slot] + '_meta'); } catch (e) { } idbDel(SLOTS[slot]).catch(() => { }); fileDrop(slot); }
 // ---- save files: a copy the player keeps themselves ----
 async function exportSave() {
   const packed = await packJson(snapState()); const me = ME(); const name = `crown-${(me.n || 'realm').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${yearOf(S.day)}.crownsave`;
@@ -9287,7 +9375,7 @@ function sheetGame() {
   h += `<div class="sec"><h3>Sound</h3>${sndMenu()}${buzzMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
   h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a decision: play on at Normal · change' : 'After a decision: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
   { const n = errList().length; h += `<div class="sec"><h3>Report a problem</h3><div class="note">${n ? `<span class="warnNote">${n} problem${n === 1 ? ' has' : 's have'} been recorded on this device.</span> ` : ''}If the game misbehaves, it keeps a record you can copy and send. Build ${esc(BUILD_ID)}.</div><div class="btnrow"><button class="btn" data-act="tab" data-arg="problems">${n ? 'Open the report' : 'Open the problem report'}</button></div></div>`; }
-  h += `<div class="sec"><h3>About</h3><div class="note">Sword &amp; Succession, by Lanternfall. Build ${typeof BUILD_ID !== 'undefined' ? BUILD_ID : ''}. The game keeps everything on this device and asks nothing of any server.<br>Lettering: Alegreya Sans and Alegreya Sans SC, © 2013 The Alegreya Sans Project Authors, and Grenze Gotisch, © 2020 The Grenze Gotisch Project Authors, used under the SIL Open Font License 1.1.</div><details class="lic"><summary>The font licence in full</summary><pre>${esc(FONT_LICENCE)}</pre></details></div>`;
+  h += `<div class="sec"><h3>About</h3><div class="note">Sword &amp; Succession, by Lanternfall. Build ${typeof BUILD_ID !== 'undefined' ? BUILD_ID : ''}. The game keeps everything on this device and asks nothing of any server.${typeof fsNative === 'function' && fsNative() ? (fileOn ? ' A second copy of every save is kept in the app\'s own files, in case the phone clears the first.' : ' <span class="warnNote">The second copy of your saves is not being kept on this device: see Report a problem.</span>') : ''}<br>Lettering: Alegreya Sans and Alegreya Sans SC, © 2013 The Alegreya Sans Project Authors, and Grenze Gotisch, © 2020 The Grenze Gotisch Project Authors, used under the SIL Open Font License 1.1.</div><details class="lic"><summary>The font licence in full</summary><pre>${esc(FONT_LICENCE)}</pre></details></div>`;
   h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. Once you make a decision (build, march, declare war, answer an event), the game plays on at Normal speed by itself; you can turn this off above. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
   h += `<div class="sec"><h3>New game</h3><button class="btn danger" data-act="newGame">Abandon this dynasty and start again</button></div>`;
   return ['Save & settings', h];
@@ -9375,6 +9463,7 @@ function sheetProv(p) {
 
 // ---------- actions ----------
 const ACT = {
+  fileCheck: async () => { const el = $('#errText'); if (el) el.value = 'Checking the safe copies…'; let out = []; try { out = await fileCheck(); } catch (e) { out = ['The check failed: ' + (e && e.message || e)]; } const bad = out.some(x => /COULD NOT|WILL NOT|not being kept|failed/.test(x)); if ($('#errText')) $('#errText').value = ['The safe copies of your saves (files kept in the app):', ...out.map(x => '  ' + x), '', errReport()].join('\n'); toast(bad ? 'The safe copies need attention: see the report.' : 'The safe copies are in order.', bad ? 'bad' : 'good'); },
   errCopy: () => { const text = errReport(); const el = $('#errText'); const done = ok => toast(ok ? 'Report copied. Paste it into your message.' : 'Could not copy: press and hold in the box, Select All, then Copy.', ok ? 'good' : 'bad');
     const old = () => { try { el.focus(); el.select(); el.setSelectionRange(0, text.length); done(document.execCommand('copy')); } catch (e) { done(false); } };
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), old); else old(); } catch (e) { old(); } },
@@ -14839,7 +14928,7 @@ function renderTitle() {
       <button class="btn ${li ? '' : 'primary'} big" data-sact="newGame">New game</button>
       <button class="btn big" data-sact="loadMenu">Load game</button>
       <div class="titleTwo"><button class="btn" data-sact="guide">Player's guide</button><button class="btn" data-sact="settings">${buzzCan() ? 'Sound &amp; vibration' : 'Sound'}</button></div>
-      ${!APP && !cloudReady && !li ? '<div class="note">Looking for your saved games…</div>' : ''}${appInstallNote()}
+      ${((!APP && !cloudReady) || !fileReady) && !li ? '<div class="note">Looking for your saved games…</div>' : ''}${appInstallNote()}
     </div>
   </div>`;
   return true;
