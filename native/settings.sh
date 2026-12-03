@@ -24,6 +24,54 @@ put UIUserInterfaceStyle string Dark
 put UIRequiresFullScreen bool true
 # no encryption of its own, so Apple does not ask at every upload
 put ITSAppUsesNonExemptEncryption bool false
+# The privacy manifest. The Filesystem plug-in (the second copy of every save) reads the dates of files, and Capacitor itself
+# keeps a setting or two in the app's defaults; Apple asks every app to give its reason for both. Nothing is collected or tracked.
+cat > ios/App/App/PrivacyInfo.xcprivacy <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
+XML
+plutil -lint ios/App/App/PrivacyInfo.xcprivacy
+# put the file into the app: a project that gathers its folder by itself needs nothing more; an older kind of project must be told
+if grep -q "PBXFileSystemSynchronizedRootGroup" ios/App/App.xcodeproj/project.pbxproj; then echo "privacy manifest: the project gathers its own folder"; else
+  ruby -rxcodeproj -e 1 2>/dev/null || sudo gem install xcodeproj --no-document
+  ruby -rxcodeproj -e '
+    p = Xcodeproj::Project.open("ios/App/App.xcodeproj"); t = p.targets.find { |x| x.name == "App" } or abort("no App target")
+    g = p.main_group["App"] or abort("no App group")
+    unless t.resources_build_phase.files_references.any? { |f| f && f.path == "PrivacyInfo.xcprivacy" }
+      f = g.files.find { |x| x.path == "PrivacyInfo.xcprivacy" } || g.new_file("PrivacyInfo.xcprivacy"); t.add_resources([f])
+    end
+    p.save; puts "privacy manifest: added to the project"'
+  grep -q "PrivacyInfo.xcprivacy in Resources" ios/App/App.xcodeproj/project.pbxproj || { echo "::error::the privacy manifest was not added to the project"; exit 1; }
+fi
 echo "settings applied:"; /usr/libexec/PlistBuddy -c "Print" "$PL" | grep -E "UIUserInterfaceStyle|ITSApp|CFBundleDisplayName|Portrait" || true
 echo "device families:"; grep -E "TARGETED_DEVICE_FAMILY" ios/App/App.xcodeproj/project.pbxproj | sort | uniq -c
 grep -q 'TARGETED_DEVICE_FAMILY = "1,2";' ios/App/App.xcodeproj/project.pbxproj || { echo "::error::the project is not set for both iPhone and iPad"; exit 1; }

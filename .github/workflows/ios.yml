@@ -50,7 +50,7 @@ jobs:
         run: |
           # Capacitor is held at version 8, the one this shell was built and proven on. Version 9 (December 2026) wants a newer
           # Node and may change the lowest iOS; move to it on purpose, with a test build, never by accident on the day of an upload.
-          npm install --no-audit --no-fund @capacitor/core@^8 @capacitor/ios@^8 @capacitor/haptics@^8
+          npm install --no-audit --no-fund @capacitor/core@^8 @capacitor/ios@^8 @capacitor/haptics@^8 @capacitor/filesystem@^8
           npm install --no-audit --no-fund -D @capacitor/cli@^8 @capacitor/assets@latest
           npx cap --version
           npx cap add ios
@@ -63,6 +63,17 @@ jobs:
           set -o pipefail
           if [ -d ios/App/App.xcworkspace ]; then P=(-workspace ios/App/App.xcworkspace); else P=(-project ios/App/App.xcodeproj); fi
           xcodebuild "${P[@]}" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -25
+      - name: Check the built app
+        run: |
+          APPDIR="$(find ~/Library/Developer/Xcode/DerivedData -type d -name 'App.app' -path '*iphonesimulator*' | head -1)"; echo "built app: $APPDIR"
+          [ -n "$APPDIR" ] || { echo "::error::the built app was not found"; exit 1; }
+          [ -f "$APPDIR/PrivacyInfo.xcprivacy" ] || { echo "::error::the privacy manifest is not inside the built app"; exit 1; }
+          cat "$APPDIR/capacitor.config.json"; echo
+          grep -q "FilesystemPlugin" "$APPDIR/capacitor.config.json" || { echo "::error::the Filesystem plug-in (the second copy of saves) is not in the built app"; exit 1; }
+          grep -q "HapticsPlugin" "$APPDIR/capacitor.config.json" || echo "::warning::the Haptics plug-in is not listed in the built app"
+          echo "name under the icon: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APPDIR/Info.plist")"
+          echo "lowest iOS: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APPDIR/Info.plist")"
+          echo "size of the built app (simulator build, not the store download): $(du -sh "$APPDIR" | cut -f1)"
       - name: Archive and send to TestFlight
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
         env:
