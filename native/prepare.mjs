@@ -29,7 +29,8 @@ async function main() {
   // the offline worker and the web manifest belong to the web version only
   html = html.replace(/<link rel="manifest"[^>]*>\s*/, '');
   const { html: pointed, href } = repoint(html);
-  if (!href) console.log('::warning::no Google Fonts link found in the page; fonts left as they are');
+  // since version 115 the typefaces are inside the page itself, so there is normally nothing to fetch
+  if (!href) console.log('fonts: already inside the page');
   else {
     try {
       const res = await fetch(href, { headers: { 'User-Agent': UA } }); if (!res.ok) throw new Error('stylesheet ' + res.status);
@@ -38,6 +39,9 @@ async function main() {
       await writeFile(new URL('fonts/fonts.css', WWW), css); html = pointed; console.log(`fonts: ${files.length} files packed in`);
     } catch (e) { console.log(`::warning::fonts could not be packed in (${e.message}); the app will fetch them when online`); }
   }
+  // the app must ask nothing of the network: refuse a page that still points at an outside address
+  const out = (html.match(/(?:src|href)="https?:\/\/[^"]+"/g) || []);
+  if (out.length) { console.log(`::error::the page still points outside the app: ${out.slice(0, 3).join(' ')}`); process.exit(1); }
   await writeFile(new URL('index.html', WWW), html);
   console.log(`www ready: index.html ${(html.length / 1024).toFixed(0)} KB`);
 }
