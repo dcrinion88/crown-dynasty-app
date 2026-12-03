@@ -944,7 +944,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v117, 2026-12-03';
+const BUILD_ID = 'v118, 2026-12-03';
 const ERR_SEEN = {};
 let errToldOnce = false;
 function errList() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); } catch (e) { return []; } }
@@ -3494,6 +3494,10 @@ function peaceVerdict(w, terms) {
   }
   if (allLandsTaken(w)) { why.push('Every one of their lands is in your hands: they have nothing left to bargain with.'); return { ok: true, why }; }
   const beaten = F.theirs < F.mine * 0.5;
+  // a stronger realm that has lost no battle does not sign away land or gold because a few open towns were walked into
+  { const side2 = sideOf(w, S.player); const wins2 = (w.fw && w.fw[side2]) || 0; const foes = side2 === 'a' ? w.d : w.a;
+    const pressing = warHeldOfMine(w).length > 0 || provsOf(S.player).some(p => S.prov[p].siege && foes.includes(S.prov[p].siege.by));
+    if (!beaten && !wins2 && F.theirs > F.mine * 1.2 && months < 24 && ex < 40) { why.push(`Their army is unbeaten and stronger than yours (${fmtK(F.theirMen)} men)${pressing ? ', and it stands on your land' : ''}: they will sign nothing away to a realm that has not beaten them. Win a battle in the field, or hold what you have taken for two years.`); return { ok: false, why }; } }
   if (terms.cede?.length && beaten && !F.theirAllies.length) { why.push(`Their army is beaten (${fmtK(F.theirMen)} men left against your host): they cannot hope to take ${terms.cede.length > 1 ? 'those lands' : SITES[terms.cede[0]].n} back.`); return { ok: true, why }; }
   const ok = ps + ex * 0.3 + (beaten ? 25 : 0) >= cost;
   if (!ok) {
@@ -6772,7 +6776,7 @@ function surrender(p, how) {
   const st = S.prov[p]; const sg = st.siege; const by = sg.by; const holder = siegeHolder(p);
   // under terms, the troops inside march out with their arms
   if (how === 'terms') for (const a of stationedAt(p)) { a.garrison = false; a.rout = 6; sendHome(a); }
-  if (by === S.player) log(how === 'terms' ? `${SITES[p].n} accepts your terms. The garrison marches out with its banners furled.` : `Starving and broken, ${SITES[p].n} surrenders!`, 'good', p);
+  if (by === S.player) log(how === 'terms' ? `${SITES[p].n} accepts your terms. The garrison marches out with its banners furled.` : effFort(p) > 0 ? `Starving and broken, ${SITES[p].n} surrenders!` : `${SITES[p].n} has no walls to hold: its elders open the town to you.`, 'good', p);
   else if (holder === S.player) log(how === 'terms' ? `${SITES[p].n} yields to ${R(by).n} on terms.` : `${SITES[p].n}, starving, surrenders to ${R(by).n}.`, 'bad', p, 'me');
   captureProvince(p, by, how);
 }
@@ -7139,7 +7143,7 @@ function doActivity(p, k) {
 const AMBITIONS = [
   { id: 'gold300', tier: 's', t: 'A Full Treasury', d: 'Hold 300 gold in the treasury.', ok: () => ME().gold >= 300, prog: () => [ME().gold, 300], reward: 'Stability +6 for 3 years', give: () => mod({ m: 36, stab: 6, label: 'Sound finances' }) },
   { id: 'market2', tier: 's', t: 'Towns and Markets', d: 'Have markets in two provinces.', ok: () => myProvs().filter(p => S.prov[p].b.market).length >= 2, prog: () => [myProvs().filter(p => S.prov[p].b.market).length, 2], reward: 'Towns +12 for 5 years', give: () => { mod({ m: 60, bur: 12, label: 'Chartered towns' }); } },
-  { id: 'temple', tier: 's', t: 'House of God', d: 'Build a cathedral, mosque or temple.', ok: () => myProvs().some(p => S.prov[p].b.temple), reward: 'Clergy +12 for 5 years, prestige +5', give: () => { ME().prestige += 5; mod({ m: 60, cle: 12, label: 'Pious founder' }); } },
+  { id: 'temple', tier: 's', t: 'House of God', d: 'Build a house of worship in one of your provinces.', ok: () => myProvs().some(p => S.prov[p].b.temple), reward: 'Clergy +12 for 5 years, prestige +5', give: () => { ME().prestige += 5; mod({ m: 60, cle: 12, label: 'Pious founder' }); } },
   { id: 'castle', tier: 'm', t: 'A Ring of Stone', d: 'Raise castles (or stronger) in two provinces.', ok: () => myProvs().filter(p => S.prov[p].fort >= 2).length >= 2, prog: () => [myProvs().filter(p => S.prov[p].fort >= 2).length, 2], reward: 'Nobles +10 for 5 years', give: () => mod({ m: 60, nob: 10, label: 'Castle builder' }) },
   { id: 'army3k', tier: 's', t: 'A Standing Host', d: 'Field 3,000 men under arms.', ok: () => sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen) >= 3000, prog: () => [Math.round(sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen)), 3000], reward: 'Prestige +10', give: () => { ME().prestige += 10; } },
   { id: 'win1', tier: 's', t: 'First Blood', d: 'Win a battle.', ok: () => S.stats.battlesWon >= 1, reward: 'Prestige +8, nobles +6 for 3 years', give: () => { ME().prestige += 8; mod({ m: 36, nob: 6, label: 'Proven in battle' }); } },
@@ -8705,7 +8709,7 @@ function armyStatus(a) {
 }
 let lastOrderHtml = '';
 function showOrder(force) {
-  hideTapMenu();
+  if (force) hideTapMenu();   // an order given or changed closes the map's menu; the bar's own quiet refresh must not (v115 to v117 closed it within a tenth of a second)
   const a = S.armies[sel.army]; if (!a) { hideOrder(); return; }
   if (!force && !quiet()) return;
   const r = R(a.o); const mine = a.o === S.player; const ob = $('#orderBar');
@@ -12774,13 +12778,13 @@ EVENTS.firstCouncil = {
     const men = Math.round(sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen));
     const kids = heirCandidates().length;
     const lines = [
-      ['chancellor', `Our neighbours are ${nb.slice(0, 4).map(n => R(n).n).join(', ')}${nb.length > 4 ? ' and others' : ''}. ${tp ? `${R(tp).n} would welcome a trade agreement: it is the quickest gold we can find.` : 'We should seek trade wherever we can.'}`],
+      ['chancellor', `Our neighbours are ${nb.length > 4 ? nb.slice(0, 4).map(n => R(n).n).join(', ') + ' and others' : nb.map(n => R(n).n).and()}. ${tp ? `${R(tp).n} would welcome a trade agreement: it is the quickest gold we can find.` : 'We should seek trade wherever we can.'}`],
       ['steward', `The treasury holds ${fmt(Math.round(me.gold))} gold and takes in about ${Math.max(1, Math.round(me.last.net || 12))} a month after costs. A market in ${SITES[me.cap].n} would repay itself in a few years.`],
       ['marshal', `We have ${fmt(men)} men under arms. ${strongest ? `${R(strongest).n} fields far more.` : ''} ${w ? `${R(w.id).n} is the one we could hope to beat${w.ratio > 1 ? ', but not yet: we need more troops first' : ''}.` : ''}${S.opt && S.opt.gentle ? ' No neighbour is likely to attack us before 1190: we have time to grow.' : ' Keep the army close to home until we are ready.'}`],
       ['spymaster', `${cold ? `${R(cold).n} mislikes us (opinion ${Math.round(rel(cold, S.player))}). ` : ''}${w ? `Give me six months and I can forge a claim on ${R(w.id).n}: a just cause for war.` : 'I will keep my ears open.'}`],
-      ['chaplain', `${kids === 1 ? 'You have one child, majesty: pray for more, and name your heir.' : kids ? `You have ${kids} children. Name your heir.` : 'You have no child yet. The realm prays for one.'} The people will be calmer with a house of God in every town.`],
+      ['chaplain', `${kids === 1 ? 'You have one child, majesty: pray for more, and name your heir.' : kids ? `You have ${kids} children. Name your heir.` : 'You have no child yet. The realm prays for one.'} The people will be calmer with a house of worship in every town.`],
     ];
-    return `<div class="council">${lines.map(([seat, txt]) => `<div class="crep"><div class="cseat">${SEATS[seat]}<span>${esc(c[seat].name)} · skill ${c[seat].sk}</span></div><div class="ctxt">${esc(txt)}</div></div>`).join('')}</div><div class="cagenda"><b>The council's plan</b>${PLAN.map((s, i) => `<div>${i + 1}. ${esc(s.t)}</div>`).join('')}<small>Each step pays a small reward. The plan stays on the map, with a button to show you where to go.</small></div>`;
+    return `<div class="council">${lines.map(([seat, txt]) => `<div class="crep"><div class="cseat">${courtWords(SEATS[seat])}<span>${esc(c[seat].name)} · skill ${c[seat].sk}</span></div><div class="ctxt">${esc(courtWords(txt))}</div></div>`).join('')}</div><div class="cagenda"><b>The council's plan</b>${PLAN.map((s, i) => `<div>${i + 1}. ${esc(s.t)}</div>`).join('')}<small>Each step pays a small reward. The plan stays on the map, with a button to show you where to go.</small></div>`;
   },
   choices: () => [
     ['Follow the council\'s plan', 'A guide for your first years, step by step, with rewards (recommended for a first game)', () => { S.councilMet = true; startPlan(); }],
@@ -12989,7 +12993,7 @@ function aiWorksYearly() {
     if (r.workY < aiWorkNeed(r.works)) continue;
     r.workY -= aiWorkNeed(r.works); const nm = aiWorkName(r, r.works); r.works++; r.prestige = Math.min(400, r.prestige + 20);
     (r.workLog = r.workLog || []).push({ y: yearOf(S.day), n: nm }); if (r.workLog.length > 12) r.workLog.shift();
-    if (isGreatPower(id) || playerNb().has(id)) log(`${r.n} completes ${nm}: its ${ordinal(r.works)} great work.`, 'info', r.cap, 'world');
+    if (playerNb().has(id) || (S.rival && S.rival.id === id) || (S.rank || []).filter(x => x.id !== S.player).slice(0, 3).some(x => x.id === id)) log(`${r.n} completes ${nm}: its ${ordinal(r.works)} great work.`, 'info', r.cap, 'world');
   }
 }
 // what the player's own foundations and court add to the standing of the house in the yearly ranking
