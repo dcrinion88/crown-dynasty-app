@@ -457,7 +457,7 @@ body:has(#sheet:not([hidden])) #tipCard, body:has(#siegeView:not([hidden])) #tip
 @media (min-width: 900px) { #siegeView, #cityView { left: auto; width: 520px; border-top: 0; border-left: 1px solid var(--gold-dim); bottom: var(--nav-h, 60px); } }
 #cvCanvas { width: 100%; aspect-ratio: 720 / 440; max-height: 44vh; display: block; background: #7d9a52; border-block: 1px solid var(--line); cursor: pointer; touch-action: manipulation; }
 .cvStats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; } .cvStats div { background: var(--panel2); border-radius: 8px; padding: 6px 8px; display: grid; } .cvStats small { color: var(--muted); font-size: 11.5px; } .cvStats b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.cvChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .chip.pick.on { background: var(--gold); color: #1b1408; border-color: var(--gold); font-weight: 700; } .chip.pick.empty { border-style: dashed; color: var(--muted); }
+.cvChips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .chip.pick.on { background: var(--gold); color: #1b1408; border-color: var(--gold); font-weight: 700; } .chip.pick.empty { border-style: dashed; color: var(--muted); } .chip.pick.empty.on { border-style: solid; color: #1b1408; }
 .cvPanel { display: grid; gap: 8px; } .cvPanel h3 { margin: 4px 0 0; font-family: var(--caps); font-size: 14px; letter-spacing: .06em; color: var(--gold); } .stars { color: var(--gold); letter-spacing: 1px; font-size: 13px; }
 .cvJob { display: grid; gap: 4px; } .cvJob .m { display: block; height: 6px; background: var(--ink); border-radius: 3px; overflow: hidden; } .cvJob .m i { display: block; height: 100%; background: var(--gold); }
 #planCard { left: max(8px, env(safe-area-inset-left, 0px)); top: 50px; z-index: 5; max-width: min(340px, calc(100% - 16px)); }
@@ -945,7 +945,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v121, 2026-12-03';
+const BUILD_ID = 'v122, 2026-12-03';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1795,6 +1795,7 @@ function rulerTitle(r) {
   const n = String(r.n || '');
   const byName = [[/Caliphate/, 'Caliph', 'Caliph'], [/Sultanate/, 'Sultan', 'Sultana'], [/Emirate/, 'Emir', 'Emira'], [/Principality/, 'Prince', 'Princess'], [/County/, 'Count', 'Countess'], [/Atabegate/, 'Atabeg', 'Atabeg'], [/Beylik/, 'Bey', 'Bey'], [/Khanate|Horde/, 'Khan', 'Khatun'], [/Imamate/, 'Imam', 'Imam'], [/Despotate/, 'Despot', 'Despoina'], [/Shogunate/, 'Shogun', 'Shogun']];
   for (const [re, m, w] of byName) if (re.test(n)) return f ? w : m;
+  if (/^Angevin Empire/.test(n)) return f ? 'Queen' : 'King';   // Henry II was King of England; "Angevin Empire" is the historians' name for his lands
   if (map[k] && k !== 'T' && k !== 'S' && typeof famOf === 'function' && famOf(r.rel) === 'isl') return k === 'D' || k === 'C' ? (f ? 'Emira' : 'Emir') : (f ? 'Sultana' : 'Sultan');
   return map[k] || '';
 }
@@ -2173,7 +2174,7 @@ function findPath(a, from, goalFn, maxDays = 999, opt = {}) {
   const hostileHolder = q => { const st = S.prov[q]; if (st.wild || !st.o) return false; const h = st.ctrl || st.o; return h !== o && atWar(o, h); };
   const keepRoad = (u, v) => { if (free || opt.noZoc) return false; const k = S.prov[v].keeps; return !!(k && k[u] && !S.prov[v].wild && hostileHolder(v)); };
   const zoc = new Map(); const blocks = u => { if (free || opt.noZoc) return false; const st = S.prov[u]; if (st.fort < 2 || st.wild || !st.o) return false; const h = st.ctrl || st.o; if (h === o) return false; let v = zoc.get(h); if (v === undefined) { v = fortBlocks(o, u); zoc.set(h, v); } return v; };
-  const enter = p => { if (free || opt.pass) return true; const st = S.prov[p]; if (st.wild || !st.o) return true; const k = st.o + '|' + (st.ctrl || ''); let v = memo.get(k); if (v === undefined) { v = canEnter(o, p); memo.set(k, v); } return v; };
+  const enter = p => { if (free || opt.pass) return true; const st = S.prov[p]; if (st.wild || !st.o) return true; if (opt.foe && (st.o === opt.foe || st.ctrl === opt.foe)) return true; const k = st.o + '|' + (st.ctrl || ''); let v = memo.get(k); if (v === undefined) { v = canEnter(o, p); memo.set(k, v); } return v; };
   const s0 = from * 2 + (a.atSea ? 1 : 0); dist[s0] = 0;
   const heap = [[0, s0]];
   const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -2199,6 +2200,17 @@ function findPath(a, from, goalFn, maxDays = 999, opt = {}) {
     }
   }
   return null;
+}
+// Before a war: can the player's main army get at this realm at all? Null if it can (by road, or with the ships in hand) or if no
+// way exists whatever the fleet; otherwise how many men the army has, how many the ships can carry, and the squadrons wanting.
+function shipsToReach(id) {
+  if (S._str && S._str.day === S.day && S._str.id === id) return S._str.v;
+  let v = null; const a = Object.values(S.armies).filter(x => x.o === S.player && !x.garrison && !x.atSea).sort((x, y) => armyMen(y) - armyMen(x))[0];
+  if (a && provsOf(id).length) {
+    const goal = u => S.prov[u].o === id && !S.prov[u].wild;
+    if (!findPath(a, a.loc, goal, 999, { foe: id, noZoc: true }) && findPath(a, a.loc, goal, 999, { foe: id, noZoc: true, anyFleet: true })) { const men = armyMen(a), cap = Math.max(0, shipsFree(S.player, a)); v = { men, cap, need: Math.max(1, Math.ceil((men - cap) / 500)) }; }
+  }
+  Object.defineProperty(S, '_str', { value: { day: S.day, id, v }, writable: true, enumerable: false, configurable: true }); return v;
 }
 function sendHome(a) {
   if (!provsOf(a.o).length) return false;
@@ -2355,13 +2367,13 @@ function monthlyRealm(id) {
   estatesMonthly(r);
   // research
   // idle scholars are not idle: what they learn is written down and waits for the next field (three quarters of it, up to a year's work)
-  if (isPlayer(id) && !r.research) r._bank = Math.min((r._bank || 0) + researchRate(r) * 0.75, Math.max(200, researchRate(r) * 12));
+  if (isPlayer(id) && !r.research) { const cap = Math.max(200, researchRate(r) * 12); if ((r._bank || 0) < cap) r._bank = Math.min((r._bank || 0) + researchRate(r) * 0.75, cap); }   // what was carried over from a finished field is never cut down to the cap
   if (isPlayer(id) && r.research) {
     const pts = researchRate(r);
     r.research.prog += pts;
     const t = techById(r.research.id, r);
     if (!t) r.research = null;
-    else if (r.research.prog >= techCost(r, t)) { if (t[1].startsWith('study:')) studyDone(r, t[0]); else r.tech[t[1]] = true; log(`Your scholars complete ${t[2]}: ${t[5]}.`, 'good'); r.research = null; if (isPlayer(id)) notifyResearch(); }
+    else if (r.research.prog >= techCost(r, t)) { const over = r.research.prog - techCost(r, t);   /* reckoned before the field is marked as learnt, which can change what it would cost */ if (t[1].startsWith('study:')) studyDone(r, t[0]); else r.tech[t[1]] = true; log(`Your scholars complete ${t[2]}: ${t[5]}.`, 'good'); r.research = null; if (over > 0) r._bank = (r._bank || 0) + over;   /* points beyond the cost (a scholar's gift, a saved store) wait for the next field */ if (isPlayer(id)) notifyResearch(); }
   }
   // building progress
   for (const p of ps) { const st = S.prov[p]; if (st.builds && st.builds.length) { for (const j of st.builds) j.left--; const done = st.builds.filter(j => j.left <= 0); st.builds = st.builds.filter(j => j.left > 0); for (const j of done) finishBuild(p, j); } }
@@ -2562,6 +2574,7 @@ function warScore(w) {
 function endWar(w, terms) {
   S.wars = S.wars.filter(x => x !== w); if (typeof ageWarEnd === 'function') ageWarEnd(w, terms);
   const winners = terms.winner === 'a' ? w.a : terms.winner === 'd' ? w.d : [];
+  if (winners.includes(S.player)) S.flags.warWon = true;
   // return occupations
   for (let i = 0; i < NS; i++) { const st = S.prov[i]; if (!st.ctrl) continue; const involved = (w.a.includes(st.o) && w.d.includes(st.ctrl)) || (w.d.includes(st.o) && w.a.includes(st.ctrl)); if (involved && !(terms.cede || []).includes(i)) st.ctrl = null; }
   // a defeated player is never stripped of every province at the peace table: they keep the capital and pay tribute instead
@@ -5272,7 +5285,7 @@ function supplySource(o, p) {
   if (st.o && st.o !== o && !st.ctrl && (sideAlly(o, st.o) || (R(o) && R(o).tr[st.o] && R(o).tr[st.o].ally))) return true; // an ally feeds us
   return false;
 }
-function hostileFieldArmy(o, p) { for (const id in S.armies) { const b = S.armies[id]; if (b.loc === p && !b.garrison && !b.atSea && !(b.rout > 0) && armyMen(b) >= 200 && atWar(o, b.o)) return b; } return null; }
+function hostileFieldArmy(o, p) { for (const id in S.armies) { const b = S.armies[id]; if (b.loc === p && !b.garrison && !b.atSea && !(b.edgeSea && b.path && b.path.length && b.prog > 0) && !(b.rout > 0) && armyMen(b) >= 200 && atWar(o, b.o)) return b;   /* men already putting to sea hold no road */ } return null; }
 function seaSupply(o, p) {
   if (!SITES[p].coast) return false; const r = R(o); if (!r) return false;
   const ships = isPlayer(o) ? (r.fleet || 0) > 0 : fleetCap(o) > 0; if (!ships) return false;
@@ -8302,7 +8315,7 @@ const COUNCIL_DECISIONS = [
   { k: 'levy', seat: 'steward', when: () => ME().gold < Math.max(80, (ME().last.income || 10) * 3), t: 'A special levy', d: () => `"We could raise ${Math.round((ME().last.income || 10) * 2)} gold at once with a special levy, majesty. The common folk will not thank us."`,
     ch: () => [['Raise the levy', `+${Math.round((ME().last.income || 10) * 2)} gold; common people −8`, () => { ME().gold += Math.round((ME().last.income || 10) * 2); mod({ m: 18, bur: -8, label: 'Special levy' }); }]] },
   { k: 'drill', seat: 'marshal', when: () => Object.values(S.armies).some(a => a.o === S.player), t: 'Drill the troops', d: () => '"Give me thirty gold for a muster and a summer of drill, and the men will fight like veterans."',
-    ch: () => [['Pay for the drill', '−' + gp(30) + ' gold; army +8; morale restored; green troops gain experience', () => { ME().gold -= gp(30); mod({ m: 18, arm: 8, label: 'Drilled' }); for (const k in S.armies) if (S.armies[k].o === S.player) { S.armies[k].mor = 1; if (xpOf(S.armies[k]) < 30) addXp(S.armies[k], 8); } }]] },
+    ch: () => [['Pay for the drill', '−' + gp(30) + ' gold; the army thinks better of you (+8); morale restored; green troops gain experience', () => { ME().gold -= gp(30); mod({ m: 18, arm: 8, label: 'Drilled' }); for (const k in S.armies) if (S.armies[k].o === S.player) { S.armies[k].mor = 1; if (xpOf(S.armies[k]) < 30) addXp(S.armies[k], 8); } }]] },
   { k: 'gift', seat: 'chancellor', when: () => giftTarget() != null, t: 'Soften a rival', d: () => { const f = giftTarget(); return f ? `"${R(f).n} grows hostile. A rich gift now might spare us a war later."` : '"Our neighbours have softened towards us. The gift can wait."'; },
     ch: () => { const f = giftTarget(); if (!f) return []; const c = Math.round(25 + realmDev(f) * 0.8); return [[`Send ${c} gold in gifts`, `${R(f).n}: opinion +20`, () => { ME().gold -= c; addRel(S.player, f, 20); }]]; } },
   { k: 'alms', seat: 'chaplain', when: () => true, t: 'Alms and a hospital', d: () => '"Forty gold for alms and a hospital for pilgrims would please God, and the people."',
@@ -8405,7 +8418,8 @@ function fixThe(s) {
     while (i >= 0 && str[i] === ' ') i--;
     const bare = name.replace(/^The /, '');
     if (i < 0 || (/[.!?\n]/.test(str[i]) && i < off - 1) || str[i] === '\n') return (/^The /.test(name) ? name : 'The ' + name) + v;   // a sentence begins with it
-    if (/[“"‘⚠]/.test(str[i]) && (verb || /^ [a-z]/.test(str.slice(off + name.length, off + name.length + 2)))) return (/^The /.test(name) ? name : 'The ' + name) + v;   // speech or a warning that opens with the name and runs on as a sentence
+    const runsOn = verb || /^ [a-z]/.test(str.slice(off + name.length, off + name.length + 2));
+    if ((/[“"‘⚠>]/.test(str[i]) || /&quot;$/.test(str.slice(Math.max(0, i - 5), i + 1))) && runsOn) return (/^The /.test(name) ? name : 'The ' + name) + v;   // speech, a warning or a line of its own that opens with the name and runs on as a sentence
     if (!/[a-z,;\u00E0-\u024F]/.test(str[i])) return name + v;   // a label, a heading, a quotation: leave it be
     let j = i; while (j >= 0 && /[A-Za-z\u00C0-\u024F'’-]/.test(str[j])) j--; const prev = str.slice(j + 1, i + 1);
     if (NO_THE.test(prev)) return (/^The /.test(name) ? bare : name) + v;
@@ -8435,7 +8449,7 @@ function courtWords(s, key) {
   return s.replace(re, (m, w) => { let r = map[w.toLowerCase()]; if (r == null) return m; if (/^[A-Z]/.test(w)) r = titleish ? tc(r) : r[0].toUpperCase() + r.slice(1); return r; });
 }
 // everything shown to the player as running text passes through here
-function fixText(s) { return fixThe(fixNums(String(s))).replace(/\b([A-Za-z]+(?:airs|iders|ids|uks|ohads|ilis|plars|llers|ibes|yas|ates))'s(?![A-Za-z])/g, "$1'"); }   // "the corsairs' fleet", not "corsairs's"
+function fixText(s) { return fixThe(fixNums(String(s))).replace(/\b([A-Za-z]+(?:airs|iders|ids|uks|ohads|ilis|plars|llers|ibes|yas|ates|sles))'s(?![A-Za-z])/g, "$1'"); }   // "the corsairs' fleet", not "corsairs's"
 const esc = s => fixNums(String(s)).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => { n = Math.round(n); return Math.abs(n) >= 10000 ? (n / 1000).toFixed(0) + 'k' : Math.abs(n) >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); };
 const sgn = n => (n >= 0 ? '+' : '−') + fmt(Math.abs(n));
@@ -8768,7 +8782,7 @@ function tap(x, y) {
   const items = [];
   if (cur) {
     // an army of yours is waiting for an order: marching there comes first, then whatever else stands in the province
-    if (p != null && p !== cur.loc) items.push({ go: true, tag: 'Order', label: `${hostileProv(cur, p) ? 'Attack' : 'March to'} ${SITES[p].n}`, sub: 'send the army you have chosen', fn: () => planMove(p) });
+    if (p != null && p !== cur.loc) items.push({ go: true, tag: 'Order', label: `${hostileProv(cur, p) ? 'Attack' : 'March to'} ${SITES[p].n}`, sub: 'shows the road, then asks you to confirm', fn: () => planMove(p) });
     for (const a of armies) { if (a === cur) continue; const row = tapArmyRow(a); if (atWar(a.o, S.player) && !a.garrison) items.push({ ...row, tag: 'Hunt this army', fn: () => planHunt(a.id) }); else if (a.o === S.player) items.push({ ...row, tag: 'Choose your other army', fn: () => selectArmy(a.id) }); }
     if (!items.length) { if (p != null) planMove(p); return; }
     if (items.length === 1 && items[0].go) { planMove(p); return; }
@@ -8784,13 +8798,22 @@ let tapMenuItems = [];
 function showTapMenu(x, y, items, title) {
   tapMenuItems = items; const m = $('#tapMenu');
   m.innerHTML = `<div class="tmHead">${esc(title || 'Which did you mean?')}</div><div class="tmList">${items.map((it, i) => `<button class="${it.cls || ''}${it.go ? ' go' : ''}" data-act="tapPick" data-arg="${i}">${it.go ? '<i class="go">➜</i>' : it.prov ? '<i class="prov"></i>' : `<i style="background:${it.col}"></i>`}<span><em>${esc(it.tag || '')}</em><b>${esc(it.label)}</b><small>${esc(it.sub || '')}</small></span></button>`).join('')}</div>`;
-  m.hidden = false; const W = $('#mapwrap').clientWidth, H = $('#mapwrap').clientHeight; const ob = $('#orderBar'); const floor = (ob && !ob.hidden ? Math.min(H, ob.offsetTop) : H) - 8;
-  const w = m.offsetWidth, h = m.offsetHeight;
+  const list = m.querySelector('.tmList'); list.style.maxHeight = '';
+  m.hidden = false; tapMenuShownAt = performance.now(); const W = $('#mapwrap').clientWidth, H = $('#mapwrap').clientHeight; const ob = $('#orderBar'); const floor = (ob && !ob.hidden ? Math.min(H, ob.offsetTop) : H) - 8;
+  const w = m.offsetWidth; let h = m.offsetHeight;
   m.style.left = Math.max(8, Math.min(W - w - 8, x - w / 2)) + 'px';
-  // below the finger where there is room, otherwise above it, and never under the order bar
-  let top = y + 26; if (top + h > floor) top = y - h - 26; if (top < 50) top = Math.max(50, floor - h);
+  // Never under the finger: the tap that opens the menu must not be able to choose from it (Version 122).
+  // Below the finger where there is room above the army's panel; otherwise above the finger; otherwise below it and over the
+  // panel (the menu lies above the panel, and is gone at the next tap); and if even that is too small, the list is shortened and scrolls.
+  const GAP = 26, TOP = 50, below = y + GAP, above = y - GAP - h;
+  let top;
+  if (below + h <= floor) top = below;
+  else if (above >= TOP) top = above;
+  else if (below + h <= H - 8) top = below;
+  else { const roomBelow = H - 8 - below, roomAbove = y - GAP - TOP, down = roomBelow >= roomAbove, room = Math.max(96, down ? roomBelow : roomAbove); list.style.maxHeight = Math.max(64, room - (h - list.offsetHeight)) + 'px'; h = m.offsetHeight; top = down ? below : Math.max(TOP, y - GAP - h); }
   m.style.top = top + 'px';
 }
+let tapMenuShownAt = 0;
 function hideTapMenu() { const m = $('#tapMenu'); if (m && !m.hidden) m.hidden = true; }
 function clearSel() { sel.prov = null; sel.army = null; sel.dest = null; sel.destPath = null; sel.hunt = null; hideOrder(); }
 
@@ -8803,7 +8826,10 @@ function askConfirm(o) {
 }
 let armed = null; // { key, at }
 function armKey(el) { return el.dataset.act + '|' + (el.dataset.arg || ''); }
-function applyArmed(root) { if (!armed) return; if (performance.now() - armed.at > 5000) { armed = null; return; } root.querySelectorAll('[data-two]').forEach(b => { if (armKey(b) === armed.key) { b.classList.add('armed'); b.innerHTML = esc(b.dataset.two); } }); }
+const ARM_MS = 8000; let armTimer = null;
+function applyArmed(root) { if (!armed) return; if (performance.now() - armed.at > ARM_MS) { armed = null; return; } root.querySelectorAll('[data-two]').forEach(b => { if (armKey(b) === armed.key && !b.classList.contains('armed')) { b.classList.add('armed'); b.dataset.orig = b.innerHTML; b.innerHTML = esc(b.dataset.two); } }); }
+// the question is withdrawn: every button that was asking goes back to what it said before
+function disarm() { armed = null; clearTimeout(armTimer); document.querySelectorAll('.armed').forEach(b => { b.classList.remove('armed'); if (b.dataset.orig != null) { b.innerHTML = b.dataset.orig; delete b.dataset.orig; } }); }
 
 // ---------- order bar ----------
 function selectArmy(id) { sel.army = id; sel.prov = null; sel.dest = null; sel.destPath = null; sel.blocked = null; sel.blockedBy = null; sel.blockedFort = null; sel.stayHere = false; closeSheet(); showOrder(true); armyInView(id); if (S.armies[id] && S.armies[id].o === S.player) tip('armySel'); }
@@ -8931,7 +8957,7 @@ function updateTop() {
   const pip = enemiesOf(S.player).size > 0; const dn = $('#nav [data-tab=diplo]'); let p = dn.querySelector('.pip'); if (pip && !p) dn.insertAdjacentHTML('beforeend', '<i class="pip"></i>'); if (!pip && p) p.remove();
 }
 let lastWhisperHtml = '';
-function renderWhispers() { const box = $('#whispers'); const h = S.whispers.map((w, i) => `<button class="whisper ${w.k}" data-act="whisper" data-arg="${i}">${esc(w.t)}</button>`).join('') + `<button class="whisper info" data-act="hideWhispers">Hide council</button>`; if (h !== lastWhisperHtml) { box.innerHTML = h; lastWhisperHtml = h; } }
+function renderWhispers() { const box = $('#whispers'); const h = S.whispers.map((w, i) => `<button class="whisper ${w.k}" data-act="whisper" data-arg="${i}">${fixText(esc(w.t))}</button>`).join('') + `<button class="whisper info" data-act="hideWhispers">Hide council</button>`; if (h !== lastWhisperHtml) { box.innerHTML = h; lastWhisperHtml = h; } }
 let portraitKey = '';
 function updatePortraitMini() { const r = ME().ruler; const key = r.name + ageOf(r) + S.gen; if (key === portraitKey) return; portraitKey = key; paintPortrait($('#portraitMini'), r, true, ME().col); }
 
@@ -8952,7 +8978,7 @@ function pumpAlerts() {
   while (S.alerts.length) {
     const w = S.alerts.shift(); if (shownAlerts[w.id]) continue; shownAlerts[w.id] = w;
     const el = document.createElement('div'); el.className = 'alert ' + w.k; el.dataset.id = w.id;
-    el.innerHTML = `<button class="alertGo" data-act="alertGo" data-arg="${w.id}"><b>${w.label || (w.k === 'bad' ? 'Warning' : 'Caution')} ›</b><span>${esc(w.t)}</span></button><button class="alertX" data-act="alertX" data-arg="${w.id}" aria-label="Dismiss">×</button>`;
+    el.innerHTML = `<button class="alertGo" data-act="alertGo" data-arg="${w.id}"><b>${w.label || (w.k === 'bad' ? 'Warning' : 'Caution')} ›</b><span>${fixText(esc(w.t))}</span></button><button class="alertX" data-act="alertX" data-arg="${w.id}" aria-label="Dismiss">×</button>`;
     box.prepend(el); while (box.children.length > 2) { const last = box.lastChild; delete shownAlerts[last.dataset.id]; last.remove(); }
     setTimeout(() => dismissAlert(w.id), w.k === 'bad' ? 20000 : 12000);
   }
@@ -9053,7 +9079,7 @@ function sheetRealm(sub) {
     const A = S.amb || { active: [], done: [] };
     if (typeof ambitionHtml === 'function') h += ambitionHtml();
     h += `<div class="sec"><h3>Goals</h3>${A.active.map(id => { const a = ambDef(id); if (!a) return ''; let pr = ''; if (a.prog) { const [v, tgt] = safe(a.prog) || [0, 1]; const pct = a.low ? (v > 0 ? clamp(tgt / v, 0, 1) : 0) : clamp(v / tgt, 0, 1); pr = `<div class="meterRow"><span>${a.low ? 'Rank #' + (v || '—') : Math.round(v) + ' / ' + tgt}</span><span class="m"><i style="width:${Math.round(pct * 100)}%"></i></span><b>${Math.round(pct * 100)}%</b></div>`; } return `<div class="card"><div class="t"><b>${esc(a.t)}</b></div><div class="note">${esc(a.d)}</div>${pr}<div class="chips"><span class="chip y rw">Reward: ${esc(ambRewardTxt(a))}</span></div></div>`; }).join('') || '<div class="note">No goals just now. New ones come as the realm changes.</div>'}
-    <div class="note">${A.done.length - (A.passed || 0)} achieved so far${A.passed ? ` (and ${A.passed} early goals your realm had already outgrown)` : ''}. A new goal replaces each one you complete, set a step beyond where your realm stands. Your ruler's one great Ambition is shown above.</div></div>`;
+    <div class="note">${A.done.length - (A.passed || 0)} achieved so far${A.passed ? ` (and ${A.passed} early goal${A.passed === 1 ? '' : 's'} your realm had already outgrown)` : ''}. A new goal replaces each one you complete, set a step beyond where your realm stands. Your ruler's one great Ambition is shown above.</div></div>`;
   }
   if (tab === 'works') h += worksTab();
   if (tab === 'treasury') {
@@ -9289,6 +9315,7 @@ function warWarningHtml(id) {
   if (t.ally) notes.push('⚠ They are your ALLY. Breaking an alliance: stability −15, nobles −10, prestige −25, and no one will trust you.');
   else if (t.nap) notes.push(`⚠ You have a pact of non-aggression with ${r.n}. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less.`);
   else if (t.truce > S.day) notes.push(`⚠ You have a truce with ${r.n} until ${yearOf(t.truce)}, from the last peace between you. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less. Wait until ${yearOf(t.truce)} to attack with clean hands.`);
+  { const sh = typeof shipsToReach === 'function' ? shipsToReach(id) : null; if (sh) notes.push(`⚠ Their lands lie across the sea, and you have not the ships. Your fleet can carry ${fmt(sh.cap)} men and your main army has ${fmt(Math.round(sh.men))}: build about ${sh.need} more squadron${sh.need > 1 ? 's' : ''} first (Armies → Fleet), hire ships there, or send a smaller army that fits. Until then you cannot reach them, and they can reach you.`); }
   if (r.tributeTo === S.player) notes.push(`⚠ ${r.n} pays you tribute${r.tributeUntil ? ` until ${yearOf(r.tributeUntil)}` : ''}: 15% of its income each month. The tribute ends the day you attack.`);
   if (t.trade) notes.push(`Your trade agreement with ${r.n} ends with the war.`);
   // a friend of both: they must choose
@@ -9369,7 +9396,7 @@ function slotCard(slot, mode) {
   return `<div class="slot"><div><b>${name}</b><div class="note">${desc}${when ? ' · saved ' + esc(when) : ''}</div></div>${btns}</div>`;
 }
 function sheetGame() {
-  let h = `<div class="sec"><h3>Save game</h3><div class="note">Your game saves itself every season (the autosave). Save to a slot to keep a game you can return to. ${cloud ? 'Saves are also kept in your Claude account, so they survive if the app clears its storage.' : (APP ? 'Saves are kept on this device. Send yourself a save file now and then to be safe: it is the only copy.' : 'Saves live in this browser. Download a save file now and then to be safe.')}</div>${['1', '2', '3'].map(s => slotCard(s, 'save')).join('')}</div>`;
+  let h = `<div class="sec"><h3>Save game</h3><div class="note">Your game saves itself every season (the autosave). Save to a slot to keep a game you can return to. ${cloud ? 'Saves are also kept in your Claude account, so they survive if the app clears its storage.' : (typeof fsNative === 'function' && fsNative() && fileOn ? 'Saves are kept on this device, with a second copy in the app\'s own files. They do not travel to another phone by themselves: to move a game, or to keep one safe if the app is deleted, send yourself a save file.' : APP ? 'Saves are kept on this device. Send yourself a save file now and then to be safe: it is the only copy.' : 'Saves live in this browser. Download a save file now and then to be safe.')}</div>${['1', '2', '3'].map(s => slotCard(s, 'save')).join('')}</div>`;
   h += `<div class="sec"><h3>${S.over ? 'The story of your house' : 'The story so far'}</h3><div class="note">The lands of your house in ${YEAR0} and today, each reign and what it did, and a picture to keep.</div><div class="btnrow"><button class="btn" data-act="houseStory">Open the story</button></div></div>`;
   h += `<div class="sec"><h3>Load game</h3>${['auto', '1', '2', '3'].map(s => slotCard(s, 'load')).join('')}<div class="btnrow"><button class="btn" data-act="exportSave">${APP ? 'Share a save file' : 'Download a save file'}</button><button class="btn" data-act="importSave">Load a save file</button></div></div>`;
   h += `<div class="sec"><h3>Sound</h3>${sndMenu()}${buzzMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
@@ -9632,7 +9659,8 @@ document.addEventListener('click', e => {
   const fn = ACT[el.dataset.act]; if (!fn) return;
   e.preventDefault();
   if (typeof modalFresh === 'function' && modalFresh() && el.closest('#modal')) return;   // a tap meant for the dialog that has just closed
-  if (el.dataset.two) { const key = armKey(el); if (!armed || armed.key !== key || performance.now() - armed.at > 5000) { armed = { key, at: performance.now() }; document.querySelectorAll('.armed').forEach(b => { b.classList.remove('armed'); }); el.classList.add('armed'); el.dataset.orig = el.innerHTML; el.innerHTML = esc(el.dataset.two); return; } armed = null; }
+  if (el.dataset.act === 'tapPick' && performance.now() - tapMenuShownAt < 350) return;   // the same tap that opened the map menu must not choose from it
+  if (el.dataset.two) { const key = armKey(el); if (!armed || armed.key !== key || performance.now() - armed.at > ARM_MS) { disarm(); armed = { key, at: performance.now() }; el.classList.add('armed'); el.dataset.orig = el.innerHTML; el.innerHTML = esc(el.dataset.two); armTimer = setTimeout(() => { if (armed && armed.key === key) disarm(); }, ARM_MS); return; } armed = null; clearTimeout(armTimer); }
   const inGameMenu = sheetTab === 'menu';
   fn(el.dataset.arg);
   // a decision taken while paused restarts the clock (see the loop); browsing and cancelling do not
@@ -12615,7 +12643,7 @@ Object.assign(ACT, {
   sgTerms: p => { p = +p; const ok = offerTerms(p); toast(ok ? 'They accept your terms. The garrison marches out.' : 'They refuse your terms.', ok ? 'good' : 'bad'); staticDirty = true; svRender(true); },
   sgLift: p => { p = +p; askConfirm({ title: `Lift the siege of ${SITES[p].n}?`, text: 'Your army breaks camp and marches home. All the work of the siege is lost.', ok: 'Lift the siege', danger: true, fn: () => { for (const a of armiesAt(p).filter(a => a.siege && a.o === S.player)) { leaveSiege(a); sendHome(a); } closeSiege(); } }); },
   sgDef: arg => { const [p, k] = arg.split(':'); const msg = defendAct(+p, k); if (msg) toast(msg, /refuse|caught|laugh/.test(msg) ? 'bad' : 'good'); svRender(true); },
-  sgClear: id => { const a = S.armies[id]; if (!a) return; const blk = supplyBlock(a); if (!blk) { toast('The road is open again.'); return; } closeSiege(); sel.army = id; planHunt(blk.army.id); },
+  sgClear: id => { const a = S.armies[id]; if (!a) return; const blk = supplyBlock(a); if (!blk) { toast('The road is open again.'); return; } if (typeof interceptPlan === 'function' && !interceptPlan(a, blk.army)) { const food = Math.round(a.food || 0); toast(`The army that cuts your road stands at ${SITES[blk.p].n}, and yours cannot get at it from here. ${food > 0 ? `Your men have food for ${food} days` : 'Your men are already hungry'}: press the siege, send another army to open the road, or lift the siege and march home.`, 'bad'); return; } closeSiege(); sel.army = id; planHunt(blk.army.id); },
 });
 ['sgTac', 'sgDef', 'sgTerms', 'sgAim', 'sgWater'].forEach(k => DECISIONS.add(k));
 
@@ -12623,12 +12651,12 @@ Object.assign(ACT, {
 let cvP = null, cvSel = 'overview', cvLastHtml = '', cvAnim = false, cvHits = [];
 function openCity(p) {
   p = +p; const st = S.prov[p]; if (!st || st.wild || !st.o) return;
-  cvP = p; cvSel = 'overview'; if (st.o === S.player) { S.flags.planCity = true; if (typeof planCheck === 'function') setTimeout(planCheck, 50); } cvLastHtml = ''; closeSheet(); sel.army = null; sel.dest = null; sel.destPath = null; hideOrder();   // entering a city lets go of any army that was chosen if (svP != null) closeSiege();
+  cvP = p; cvSel = 'overview'; if (st.o === S.player) S.flags.planCity = true;   /* the plan ticks this when the city is left, so that its word of thanks is seen (closeCity) */ cvLastHtml = ''; closeSheet(); sel.army = null; sel.dest = null; sel.destPath = null; hideOrder();   // entering a city lets go of any army that was chosen if (svP != null) closeSiege();
   document.documentElement.style.setProperty('--top-h', Math.round($('#top').getBoundingClientRect().bottom) + 'px');
   $('#cityView').hidden = false; cvRender(true); tip('cityView');
   if (!cvAnim) { cvAnim = true; requestAnimationFrame(cvFrame); }
 }
-function closeCity() { cvP = null; cvAnim = false; $('#cityView').hidden = true; }
+function closeCity() { cvP = null; cvAnim = false; $('#cityView').hidden = true; if (typeof planCheck === 'function') setTimeout(planCheck, 250); }
 function cvMine() { return cvP != null && S.prov[cvP].o === S.player && !S.prov[cvP].ctrl; }
 // where each building stands, relative to the city centre, in units of the wall's radius
 const CITY_PLOTS = {
@@ -12852,7 +12880,11 @@ Object.assign(ACT, {
 function weakestTarget() {
   const me = S.player; const myS = Math.max(1, realmStrength(me));
   const c = neighbours(me).filter(n => R(n) && !R(n).rebel && !treaty(me, n).ally && S.prov.some(q => q && q.o === n && (!q.ctrl || q.ctrl === n) && !(q.siege && q.siege.by !== me)))   /* a realm whose towns are all in another's hands or under another's siege is no first target */.map(n => [n, realmStrength(n) + sum(Object.keys(R(n).tr).filter(o => R(n).tr[o].ally && R(o) && R(o).alive && o !== me), o => realmStrength(o) * 0.5)]);
-  c.sort((a, b) => a[1] - b[1]); return c.length ? { id: c[0][0], ratio: c[0][1] / myS } : null;
+  c.sort((a, b) => a[1] - b[1]);
+  // a first war should not need a fleet the realm has not got: the weakest neighbour that the army can march on comes first
+  // (but not at any price: if every neighbour within a march is stronger than the realm, the weak one over the water stays the target, and the plan says that ships are wanted)
+  const dry = typeof shipsToReach === 'function' ? c.filter(x => !shipsToReach(x[0])) : c; const best = dry[0] && (dry[0] === c[0] || dry[0][1] < myS) ? dry[0] : c[0];
+  return best ? { id: best[0], ratio: best[1] / myS, overall: best === c[0], ships: best !== dry[0] && typeof shipsToReach === 'function' ? shipsToReach(best[0]) : null } : null;
 }
 function bestTradePartner() { const me = ME(); const c = neighbours(S.player).filter(n => R(n) && !R(n).rebel && !(me.tr[n] && me.tr[n].trade)).sort((a, b) => (typeof dealValue === 'function' ? dealValue(b, 'fair') - dealValue(a, 'fair') : 0)); return c[0] || null; }
 const PLAN = [
@@ -12861,9 +12893,9 @@ const PLAN = [
   { k: 'research', t: 'Set your scholars to work', d: () => 'Choose a field of study under Realm → Research. Your scholars are idle.', ok: () => !!ME().research || Object.keys(ME().tech).length > 4, go: () => openSheet('realm', 'research'), tier: 's', reward: [0, 0] },
   { k: 'city', t: 'Visit your city', d: () => `Enter ${SITES[ME().cap].n} and see it for yourself. Check that the city guard is at full strength.`, ok: () => S.flags.planCity, go: () => openCity(ME().cap), tier: 's', reward: [0, 5] },
   { k: 'troops', t: 'Raise troops', d: () => 'Your marshal asks for more men. In the Armies tab, choose some companies and recruit them. Spearmen hold the line; archers win the skirmish.', ok: () => S.flags.planRecruit, go: () => openSheet('army'), tier: 's', reward: [0, 0] },
-  { k: 'target', t: 'Choose your first target', d: () => { const w = weakestTarget(); return w ? `${R(w.id).n} is the weakest of your neighbours (${w.ratio < 0.8 ? 'weaker than you' : w.ratio < 1.2 ? 'about as strong as you' : 'still stronger than you: grow first'}). Ask your spymaster to forge a claim on them: it gives you a just cause for war.` : 'Look at your neighbours in Diplomacy and choose a target.'; }, ok: () => !!ME().fabricating || Object.keys(ME().claims || {}).length > 0 || warsOf(S.player).some(w => w.a.includes(S.player) && !R(w.d[0]).rebel), go: () => { const w = weakestTarget(); if (w) openSheet('realmView', w.id); else openSheet('diplo'); }, tier: 's', reward: [0, 5] },
-  { k: 'win', t: 'Win your first war', d: () => { const f = ME().fabricating; const wait = f && !warsOf(S.player).length ? `Your claim on ${R(f.on).n} will be ready in about ${Math.max(1, Math.round((f.until - S.day) / 30))} month${Math.round((f.until - S.day) / 30) > 1 ? 's' : ''}. Until then let time pass: the speed buttons are at the top right. ` : ''; return wait + 'When your claim is ready, raise more men in the Armies tab before you declare war: a castle holds a garrison of its own, and a host smaller than the garrison will not take it. Then take their castle, win the battles, and offer peace terms from Diplomacy. Keep an army near home: your capital must not fall.'; }, ok: () => myProvs().length > (S.plan.startProvs || 2) || S.stats.battlesWon > 0, go: () => { const a = Object.values(S.armies).find(a => a.o === S.player); if (a) ACT.selArmy(a.id); else openSheet('army'); }, tier: 'm', reward: [0, 10] },
-  { k: 'heir', t: 'Secure your line', d: () => 'Name your heir in the Court, and when a child turns 16, send them to govern a province. A dynasty with one child hangs by a thread.', ok: () => !!ME().heir || heirCandidates().some(c => c.gov != null), go: () => openSheet('court'), tier: 's', reward: [0, 8] },
+  { k: 'target', t: 'Choose your first target', d: () => { const w = weakestTarget(); return w ? `${R(w.id).n} is the ${w.overall ? 'weakest of your neighbours' : 'weakest of the neighbours your army can march on'} (${w.ratio < 0.8 ? 'weaker than you' : w.ratio < 1.2 ? 'about as strong as you' : 'still stronger than you: grow first'}). Ask your spymaster to forge a claim on them: it gives you a just cause for war.${w.ships ? ` They lie across the sea, and your nearer neighbours are all stronger than you: you will need about ${w.ships.need} more squadron${w.ships.need > 1 ? 's' : ''} of ships (Armies → Fleet, to build or to hire) before your army can reach them.` : ''}` : 'Look at your neighbours in Diplomacy and choose a target.'; }, ok: () => !!ME().fabricating || Object.keys(ME().claims || {}).length > 0 || warsOf(S.player).some(w => w.a.includes(S.player) && !R(w.d[0]).rebel), go: () => { const w = weakestTarget(); if (w) openSheet('realmView', w.id); else openSheet('diplo'); }, tier: 's', reward: [0, 5] },
+  { k: 'win', t: 'Win your first war', d: () => { const f = ME().fabricating; const wait = f && !warsOf(S.player).length ? `Your claim on ${R(f.on).n} will be ready in about ${Math.max(1, Math.round((f.until - S.day) / 30))} month${Math.round((f.until - S.day) / 30) > 1 ? 's' : ''}. Until then let time pass: the speed buttons are at the top right. ` : ''; return wait + 'When your claim is ready, raise more men in the Armies tab before you declare war: a castle holds a garrison of its own, and a host smaller than the garrison will not take it. Then take their castle, win the battles, and offer peace terms from Diplomacy. Keep an army near home: your capital must not fall.'; }, ok: () => myProvs().length > (S.plan.startProvs || 2) || !!S.flags.warWon, go: () => { const a = Object.values(S.armies).find(a => a.o === S.player); if (a) ACT.selArmy(a.id); else openSheet('army'); }, tier: 'm', reward: [0, 10] },
+  { k: 'heir', t: 'Secure your line', d: () => 'Name your heir in the Court. Later, when a child turns 16, you can send them to govern a province and learn to rule. A dynasty with one child hangs by a thread.', ok: () => !!ME().heir || heirCandidates().some(c => c.gov != null), go: () => openSheet('court'), tier: 's', reward: [0, 8] },
 ];
 function planStep() { return S.plan && S.plan.on ? PLAN[S.plan.step] || null : null; }
 function planCheck() {
@@ -12913,7 +12945,7 @@ function renderPlan() {
   const h = S.plan.open
     ? `<div class="pTop"><b>The council's plan · ${S.plan.step + 1} of ${PLAN.length}</b><button class="pX" data-act="planToggle" aria-label="Close">▾</button></div><div class="pT">${esc(st.t)}</div><div class="pD">${esc(st.d())}</div><div class="pD"><b>Reward:</b> ${esc(rewardJoin(rewardGoldTxt(st.tier), st.reward[1] ? `Prestige +${st.reward[1]}` : ''))}</div><div class="btnrow"><button class="btn sm primary" data-act="planGo">Show me</button><button class="btn sm" data-act="planOff">Hide the plan</button></div>`
     : `<button class="pPill" data-act="planToggle"><span>Plan ${S.plan.step + 1}/${PLAN.length}</span><b>${esc(st.t)}</b><i>›</i></button>`;
-  if (h !== planHtml) { el.innerHTML = h; planHtml = h; el.classList.toggle('open', !!S.plan.open); }
+  if (h !== planHtml) { el.innerHTML = typeof fixText === 'function' ? fixText(h) : h; planHtml = h; el.classList.toggle('open', !!S.plan.open); }
   el.hidden = false;
 }
 Object.assign(ACT, {
@@ -13133,7 +13165,7 @@ function foundState(p, k) {
   const F = FOUNDATIONS[k]; const st = S.prov[p]; const me = ME(); const jobs = S.foundJobs || [];
   if (st.found && st.found[k]) return `Founded ${st.found[k]}`;
   if (jobs.some(j => j.p === p && j.k === k)) return 'Under way';
-  if (!foundOpen()) return 'You must first be a Kingdom';
+  if (!foundOpen()) return 'Your realm must first reach the standing of a Kingdom: 5 provinces, or development 30';
   if (st.o !== S.player || st.ctrl || st.siege) return 'The city is not in your hands';
   if (F.coast && !SITES[p].coast) return 'Needs a coast';
   if (F.fort && st.fort < F.fort) return 'Needs a castle first';
@@ -13244,7 +13276,7 @@ function foundHtml() {
   const me = ME(); const fam = famOf(me.rel); const jobs = S.foundJobs || []; const cities = foundCities();
   let h = `<div class="sec"><h3>Foundations in your cities</h3><div class="note">A school, a hospital, a market hall, a harbour mole or a citadel, built in one of your cities and named for it. Each costs four to six months of your income, takes three or four years, and adds to the score of your house and its standing in the rankings. ${foundMax()} can be under way at once; ${foundCount()} stand today.</div>`;
   for (const j of jobs) h += `<div class="card"><div class="t"><b>The ${esc(foundName(j.p, j.k))}</b><small>${Math.ceil(j.left / 12)} year${Math.ceil(j.left / 12) === 1 ? '' : 's'} left</small></div><div class="meterRow slim"><span>Progress</span><span class="m"><i style="width:${Math.round((1 - j.left / j.total) * 100)}%"></i></span><b></b></div></div>`;
-  if (!foundOpen()) return h + '<div class="note">Open to a Kingdom or greater.</div></div>';
+  if (!foundOpen()) return h + '<div class="note">Open once your realm reaches the standing of a Kingdom: 5 provinces, or development 30 (see Standing, among your goals). Until then it counts as a petty realm, whatever it is called.</div></div>';
   if (!cities.length) return h + '<div class="note">No city of yours has reached development 6 yet.</div></div>';
   const p = cities.includes(foundCity) ? foundCity : cities.find(c => Object.keys(FOUNDATIONS).some(k => !foundState(c, k))) ?? cities[0];
   const left = c => Object.keys(FOUNDATIONS).filter(k => !(S.prov[c].found && S.prov[c].found[k]) && !(FOUNDATIONS[k].coast && !SITES[c].coast)).length;
@@ -13280,7 +13312,7 @@ DYN_LABEL.patron = 'Scholars and makers at your court (5 each)';
 function storyRulers() {
   const out = Object.values(S.chars).filter(c => c.ruled && c.reign).sort((a, b) => a.reign[0] - b.reign[0]).map(c => ({ name: c.name + (c.epithet ? ' ' + c.epithet : ''), from: yearOf(c.reign[0]), to: yearOf(c.reign[1]), s: c.reignStats || null, how: c.how || '' }));
   const me = ME();
-  if (me && me.alive && me.ruler && S.over && S.over.why !== 'noheir') { let s = null, from = null; try { s = reignStats(); from = yearOf(reignOf().start); } catch (e) { } out.push({ name: me.ruler.name, from: from ?? (out.length ? out[out.length - 1].to : YEAR0), to: yearOf(S.day), s, now: true }); }
+  if (me && me.alive && me.ruler && !(S.over && S.over.why === 'noheir')) { let s = null, from = null; try { s = reignStats(); from = yearOf(reignOf().start); } catch (e) { } out.push({ name: me.ruler.name, from: from ?? (out.length ? out[out.length - 1].to : YEAR0), to: yearOf(S.day), s, now: true }); }
   return out;
 }
 function storyReignLine(r) {
@@ -13353,7 +13385,7 @@ function storyCardCanvas() {
     c.restore(); c.strokeStyle = '#3a4656'; c.lineWidth = 2; c.strokeRect(x, y, mw, mh); c.fillStyle = '#e8e0cf'; c.font = `600 30px ${body}`; c.textAlign = 'center'; c.fillText(label, x + mw / 2, y + mh + 40); };
   drawMap(56, 290, F.start, `${F.y0} · ${F.start.length} province${F.start.length === 1 ? '' : 's'}`); drawMap(W - 56 - mw, 290, myProvs(), `${F.y1} · ${myProvs().length} province${myProvs().length === 1 ? '' : 's'}`);
   // figures
-  let y = 290 + mh + 110; const fig = [[S.over && S.over.why === 'complete' ? '#' + S.over.pos : (F.pos1 ? '#' + F.pos1 : '—'), 'final place'], [String(F.first), 'years first'], [String(F.works.length + F.founds.length), 'works and foundations'], [String(dynScore()), 'dynasty score']];
+  let y = 290 + mh + 110; const fig = [[S.over && S.over.why === 'complete' ? '#' + S.over.pos : (F.pos1 ? '#' + F.pos1 : '—'), S.over ? 'final place' : 'place in ' + F.y1], [String(F.first), 'years first'], [String(F.works.length + F.founds.length), 'works and foundations'], [String(dynScore()), 'dynasty score']];
   fig.forEach(([v, l], i) => { const x = 56 + (W - 112) / 4 * (i + 0.5); c.textAlign = 'center'; c.fillStyle = '#d8ad4c'; c.font = `700 64px ${head}`; c.fillText(v, x, y); c.fillStyle = '#a3a99f'; c.font = `400 26px ${body}`; c.fillText(l, x, y + 38); });
   // the reigns
   y += 110; c.textAlign = 'left'; const rows = F.rulers.slice(-8); const lh = Math.min(62, (H - 110 - y) / Math.max(1, rows.length));
