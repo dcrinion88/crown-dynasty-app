@@ -48,8 +48,10 @@ jobs:
         run: node prepare.mjs
       - name: Make the Xcode project (Capacitor)
         run: |
-          npm install --no-audit --no-fund @capacitor/core@latest @capacitor/ios@latest @capacitor/haptics@latest
-          npm install --no-audit --no-fund -D @capacitor/cli@latest @capacitor/assets@latest
+          # Capacitor is held at version 8, the one this shell was built and proven on. Version 9 (December 2026) wants a newer
+          # Node and may change the lowest iOS; move to it on purpose, with a test build, never by accident on the day of an upload.
+          npm install --no-audit --no-fund @capacitor/core@^8 @capacitor/ios@^8 @capacitor/haptics@^8
+          npm install --no-audit --no-fund -D @capacitor/cli@^8 @capacitor/assets@latest
           npx cap --version
           npx cap add ios
           npx capacitor-assets generate --ios || echo "::warning::the icon and splash screen were not generated"
