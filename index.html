@@ -66,6 +66,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .speed { display: flex; gap: 2px; background: var(--ink); border-radius: 8px; padding: 2px; flex: none; }
 .speed button { width: 34px; height: 36px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
 .speed button.on { background: var(--gold); color: #1b1408; }
+body.clockWaits #sp1 { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); animation: spBeat 1.3s ease-in-out infinite; }
+@keyframes spBeat { 0%, 100% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 0 rgba(216,173,76,.55); } 50% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 7px rgba(216,173,76,0); } }
 body.tipTempo .speed { box-shadow: 0 0 0 2px var(--gold); animation: tempoPulse 1.3s ease-in-out infinite; }
 @keyframes tempoPulse { 50% { box-shadow: 0 0 0 5px rgba(216,173,76,.35); } }
 @media (prefers-reduced-motion: reduce) { body.tipTempo .speed { animation: none; } }
@@ -945,7 +947,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v122, 2026-12-03';
+const BUILD_ID = 'v123, 2026-12-03';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1943,6 +1945,15 @@ function neighbours(id) {
 }
 function realmStrength(id) { let p = 0; for (const k in S.armies) { const a = S.armies[k]; if (a.o === id) p += armyPower(a); } return p; }
 function realmDev(id) { return sum(provsOf(id), p => S.prov[p].dev); }
+// A realm's standing, by one measure for every realm: 0 petty realm, 1 kingdom, 2 great kingdom, 3 empire (the player's own is me.tier, which never falls).
+function standingOf(id) { const n = provsOf(id).length, dev = realmDev(id); return n >= 25 || dev >= 160 ? 3 : n >= 12 || dev >= 80 ? 2 : n >= 5 || dev >= 30 ? 1 : 0; }
+// Fame in the Rankings (Version 123). A name carries as far as the realm behind it: the player's prestige counts up to a limit set by
+// his standing, and every other house keeps a name that fits its own (the great powers more). Before, every other realm began at
+// nothing, so a realm of one province with a few deeds to its name led the whole world in the Dynasty column within three years.
+const FAME_CAP = [30, 70, 160, 400], FAME_AI = [15, 55, 100, 140];
+function fameCap(r) { return FAME_CAP[clamp((r && r.tier) || 0, 0, 3)]; }
+function fameCounted(r) { const p = clamp(r.prestige, 0, 400); return isPlayer(r.id) ? Math.min(p, fameCap(r)) : p; }
+function fameFloor(r) { return typeof isGreatPower === 'function' && isGreatPower(r.id) ? 140 + (typeof aiWorks === 'function' ? aiWorks(r) * 6 : 0) : FAME_AI[standingOf(r.id)]; }
 
 // ---------- state creation ----------
 function newProvState(i) {
@@ -2050,6 +2061,8 @@ function newGame(opt) {
   for (const b of neighbours('PLY')) { S.realms.PLY.rl[b] = 0; S.realms[b].rl.PLY = -5; }
   // starting armies
   for (const id in S.realms) { const r = S.realms[id]; if (!r.alive) continue; seedArmies(id); }
+  // every house but the player's begins with the name its standing gives it
+  for (const id in S.realms) { const r = S.realms[id]; if (r.alive && !isPlayer(id) && !r.rebel && provsOf(id).length) r.prestige = Math.round(fameFloor(r) * 0.95); }
   // historical starting wars
   startWar('MIN', 'TAI', 'war', { silent: true }); joinWar('KSO', S.wars[S.wars.length - 1], 'a');
   startWar('AYY', 'ZEN', 'war', { silent: true });
@@ -2607,7 +2620,8 @@ function transferProv(p, to) {
   if (from && S.realms[from] && S.realms[from].cap === p) { const rest = realmProvs(from); S.realms[from].cap = rest.length ? rest.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b) : null; }
   if (to === S.player && S.rival && from === S.rival.id) S.rival.taken = (S.rival.taken || 0) + 1;
   if (from === S.player && to !== S.player && typeof ageLostProv === 'function') ageLostProv();
-  if (to === S.player) { S.stats.conquered++; if (from && S.realms[from]) S.threat = Math.min(100, (S.threat || 0) + 3 + S.prov[p].dev * 0.4); }
+  // one province won by a realm of three is a third of a realm: it frightens as such (v123). No league gathers against a realm under twelve provinces, so its fear stops at 50.
+  if (to === S.player) { S.stats.conquered++; if (from && S.realms[from]) { const n = myProvs().length, small = n < 12; S.threat = Math.min(small ? Math.max(50, S.threat || 0) : 100, (S.threat || 0) + (3 + S.prov[p].dev * 0.4) * clamp(10 / Math.max(1, n), 1, 2.5)); } }
   if (from && S.realms[from] && realmProvs(from).length === 0 && !S.realms[from].rebel) killRealm(from);
 }
 function killRealm(id) {
@@ -3091,13 +3105,30 @@ function leagueReach() {
 // who would join a league against the player today: unfriendly, bound by no alliance, pact or truce
 function leagueCandidates() { return leagueReach().filter(r => { const t = treaty(r.id, S.player); return !t.ally && !t.nap && !(t.truce > S.day) && !atWar(r.id, S.player) && rel(r.id, S.player) < 10; }).sort((a, b) => realmStrength(b.id) - realmStrength(a.id)); }
 const menOf = id => sum(Object.values(S.armies).filter(a => a.o === id), armyMen);
+// Small realms that fear a growing neighbour draw together (Version 123). Long before the player is large enough for a league,
+// two of the unfriendly realms within his reach, neither yet bound to an ally or a master, swear to defend each other: the next
+// war against either is a war against both, and the declare-war screen says so. At most once in two years; the fear is spent by it.
+function fearPact() {
+  const t = S.threat || 0;
+  // a pact sworn in fear lapses when the fear has gone: five years on at the least, and only once the player is little feared
+  if (S.fearPacts && S.fearPacts.length && t < 15) { const keep = []; for (const x of S.fearPacts) { const a = S.realms[x.a], b = S.realms[x.b]; if (!a || !b || !a.alive || !b.alive || !treaty(x.a, x.b).ally) continue; if (S.day - x.day < 1800 || atWar(x.a, S.player) || atWar(x.b, S.player)) { keep.push(x); continue; } setTreaty(x.a, x.b, 'ally', false); log(`${a.n} and ${b.n} let their pact against you lapse: you are no longer feared.`, 'info', a.cap ?? null, 'me'); } S.fearPacts = keep; }
+  if (t < 30 || myProvs().length >= 12 || (S.pactDay != null && S.day - S.pactDay < 720)) return;
+  const mine = myProvs(), nb = new Set(neighbours(S.player)); const free = r => !r.tributeTo && !r.vassal && !Object.keys(r.tr || {}).some(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive);
+  const c = Object.values(S.realms).filter(r => r.alive && !r.player && !r.rebel && !r.kin && provsOf(r.id).length && provsOf(r.id).length <= Math.max(6, mine.length) && (nb.has(r.id) || provsOf(r.id).some(p => mine.some(q => kmBetween(p, q) < 350)))
+    && free(r) && rel(r.id, S.player) < 10 && !atWar(r.id, S.player) && !treaty(r.id, S.player).ally && !treaty(r.id, S.player).nap).sort((a, b) => rel(a.id, S.player) - rel(b.id, S.player));
+  for (const a of c) for (const b of c) {
+    if (a === b || atWar(a.id, b.id) || rel(a.id, b.id) < -40 || relFam(a.rel) !== relFam(b.rel)) continue;
+    setTreaty(a.id, b.id, 'ally', true); addRel(a.id, b.id, 20); S.pactDay = S.day; S.threat = Math.max(0, t - 10); (S.fearPacts = S.fearPacts || []).push({ a: a.id, b: b.id, day: S.day });
+    log(`${a.n} and ${b.n}, alarmed by your conquests, swear to defend each other.`, 'bad', a.cap ?? null, 'me'); queueEvent('fearPact', { a: a.id, b: b.id }); return;
+  }
+}
 function threatMonthly() {
   const me = S.realms[S.player]; if (!me || !me.alive) return;
   // fear fades towards the level your size alone keeps alive, and creeps back up to it
   for (const k in S.armies) { const a = S.armies[k]; if (a.league && !S.wars.some(w => w.id === a.league)) delete S.armies[k]; }   // a league host does not outlive its war
   const rest = threatRest(); S.threatRest = rest; S.threat = S.threat || 0;
   if (S.threat > rest) S.threat = Math.max(rest, S.threat - 0.25 - (S.threat > 50 ? 0.15 : 0)); else S.threat = Math.min(rest, S.threat + 0.4);
-  S.arming = armsRace(); protectionMonthly();
+  S.arming = armsRace(); protectionMonthly(); fearPact();
   const t = S.threat; if (t < 45) S.leagueWarn = null; if (t < 20) return;
   const near = leagueReach();
   for (const r of near) if (rnd() < 0.2) addRel(r.id, S.player, -t / 40);
@@ -3488,7 +3519,9 @@ function enemyPrice(w) {
   const mine = provsOf(S.player); if (cede.length >= mine.length) cede = cede.slice(0, Math.max(0, mine.length - 1));
   if (cede.length > 1) cede = cede.filter(p => !seat(p));
   const inc = Math.max(5, me.incAvg ?? (me.last && me.last.income) ?? 5); const gold = Math.round(Math.max(30, inc * (cede.length ? clamp(-ps / 12, 0, 6) : clamp(4 - ps / 6, 4, 12))));
-  return { cede, gold: gold >= 30 && (ps < 0 || !cede.length) ? gold : 0 };
+  const g = gold >= 30 && (ps < 0 || !cede.length) ? gold : 0;
+  // a treasury emptied before the asking buys no peace: where no land is taken and the gold is not there, tribute is owed instead (v123)
+  return { cede, gold: g, tribute: !cede.length && g > 0 && me.gold < g * 0.6 && me.tributeTo !== (sideOf(w, S.player) === 'a' ? w.d[0] : w.a[0]) };
 }
 // will they accept? returns { ok, why: [reasons] }
 function peaceVerdict(w, terms) {
@@ -3532,7 +3565,7 @@ function offerPeace(w, terms) {
   const ok = peaceVerdict(w, terms).ok; const enemy = sideOf(w, S.player) === 'a' ? w.d[0] : w.a[0];
   if (!ok) return false;
   const side = sideOf(w, S.player);
-  if (terms.surrender) { const pr = enemyPrice(w); endWar(w, { winner: side === 'a' ? 'd' : 'a', cede: pr.cede, to: enemy, gold: pr.gold }); }
+  if (terms.surrender) { const pr = enemyPrice(w); endWar(w, { winner: side === 'a' ? 'd' : 'a', cede: pr.cede, to: enemy, gold: pr.gold, tribute: pr.tribute }); }
   else endWar(w, { winner: (terms.cede?.length || terms.gold || terms.tribute) ? side : null, cede: terms.cede, to: S.player, gold: terms.gold, tribute: terms.tribute });
   return true;
 }
@@ -3570,7 +3603,7 @@ function computeRanking() {
     const territory = sum(ps, p => S.prov[p].dev + 2) + sum(Object.values(S.realms).filter(x => x.alive && x.tributeTo === id), x => realmDev(x.id) * 0.4);
     const inc = Math.max(0, r.last.income || 0); const wealth = inc * 40 + Math.max(0, r.last.net || 0) * 25;   // what a realm earns, not what lies idle in its vaults (before v117 a hoard counted)
     const prosper = sum(ps, p => S.prov[p].pop * (1 - S.prov[p].unrest / 100) * (S.prov[p].ctrl ? 0.4 : 1)) / 10 + sum(ps, p => Object.keys(S.prov[p].b).length) * 2;
-    let dyn = clamp(r.prestige, 0, 400) + clamp(r.stab, 0, 100) + (isPlayer(id) ? Object.keys(S.worksDone || {}).length * 25 + houseRankPts() : 30 + aiWorks(r) * AI_WORK_PTS);
+    let dyn = fameCounted(r) + clamp(r.stab, 0, 100) + (isPlayer(id) ? Object.keys(S.worksDone || {}).length * 25 + houseRankPts() : 30 + aiWorks(r) * AI_WORK_PTS);
     let penalty = 1; if (r.famine) penalty -= 0.15; if (S.wars.some(w => R(w.a[0]) && R(w.a[0]).rebel && R(w.a[0]).of === id)) penalty -= 0.2;
     rows.push({ id, territory, wealth, prosper, dyn, penalty });
   }
@@ -5638,6 +5671,11 @@ const EVENTS = {
       return ch;
     },
   },
+  fearPact: {
+    title: () => 'The Courts Draw Together', scene: 'envoy',
+    text: d => { const a = R(d.a), b = R(d.b); if (!a || !b) return 'The envoys have gone home.'; return `Your conquests have been noticed. ${a.n} and ${b.n} have sworn to defend each other: from today a war against one is a war against both.\n\nFear fades with years of peace, and a pact sworn in fear lapses once the fear is gone. A gift, a pact of your own or a marriage can also part a court from its new friend. The Diplomacy tab shows how much you are feared.`; },
+    choices: () => [['Very well', '', () => { }]],
+  },
   leagueWarning: {
     title: 'Talk of a League', scene: 'envoy',
     text: d => `Your spies report envoys riding between the courts of ${d.names.slice(0, 4).join(', ')}${d.names.length > 4 ? ' and others' : ''}. They speak of one thing: your power, and how to end it. Your threat stands at ${d.t}.\n\nIf it is still above 55 six months from now, expect a league to be sworn against you: the strongest of them together, with one great host raised to face your armies.\n\nThreat falls in years without conquest, but never below the level your size alone keeps alive (Diplomacy shows it). A realm stays out of a league if it is your ally, has a pact of non-aggression or a truce with you, or thinks well of you (opinion 10 or more): gifts and envoys can peel them away one by one.`,
@@ -5693,7 +5731,7 @@ const RANDOM = [
   { k: 'charter', cd: 40, w: () => yearOf(S.day) > 1212 && ME().est.nob < 45 ? 0.5 : 0, title: 'The Barons\' Charter', scene: 'court', text: () => 'Your barons meet in a meadow and present a great charter: no taxes without their counsel, no lord imprisoned without judgement.', choices: () => [['Seal the charter', 'Nobles +20, taxes can no longer rise above Customary without their consent (stability −10 if you do)', () => { mod({ m: 120, nob: 20, label: 'Great Charter' }); S.flags.charter = true; }], ['Refuse', 'Nobles −20, risk of civil war', () => mod({ m: 36, nob: -20, label: 'Charter refused' })]] },
 
   { k: 'defector', cd: 12, w: () => defectorCand() ? 0.5 : 0, title: 'A Lord Changes Sides', scene: 'court', setup: () => defectorCand(), text: d => `The lord of ${SITES[d.p].n}, sworn to ${R(d.from).n}, sends a secret letter. He is tired of ${R(d.from).ruler.name}'s taxes and wars, and offers to swear fealty to you, with his lands.\n\n${R(d.from).n} will be furious.${realmStrength(d.from) > realmStrength(S.player) ? ' They are stronger than you.' : ''}`, choices: d => S.prov[d.p].o !== d.from || !R(d.from) || !R(d.from).alive ? [['The moment has passed', `${SITES[d.p].n} has changed hands since he wrote`, () => { }]] : [['Accept his oath', `Gain ${SITES[d.p].n}; ${R(d.from).n} may declare war`, () => { const fn = R(d.from).n; transferProv(d.p, S.player); S.prov[d.p].ctrl = null; S.prov[d.p].conq = 24; S.prov[d.p].unrest = 30; cacheRealmProvs(); addRel(S.player, d.from, -50); log(`The lord of ${SITES[d.p].n} forsakes ${theN(fn)} and swears fealty to you. ${SITES[d.p].n} is yours.`, 'good', d.p); if (!atWar(d.from, S.player) && rnd() < 0.35 + (realmStrength(d.from) > realmStrength(S.player) ? 0.35 : 0)) { log(`${fn} will not let ${SITES[d.p].n} go: it takes up arms to win it back.`, 'bad', d.p); startWar(d.from, S.player, 'claim'); } staticDirtyHook(); }], ['Send the letter to his master', `Prestige +4; ${R(d.from).n} grateful (+20)`, () => { ME().prestige += 4; addRel(S.player, d.from, 20); }], ['Ignore it', '', () => { }]] },
-  { k: 'mercOffer', cd: 7, w: () => S.mercs && S.mercs.length ? (warsOf(S.player).length ? 1.2 : 0.25) : 0, title: 'Sellswords at the Gate', scene: 'banner', setup: () => ({ i: 0 }), text: d => { const m = S.mercs[0]; return `A company of hard men rides up to your gates: the ${m.n}, ${m.men} strong. Their captain names his price — ${Math.round(m.cost * 0.75)} gold now, and double pay while they serve.`; }, choices: d => { const m = S.mercs[0]; const c = Math.round(m.cost * 0.75); return [['Hire them', `−${c} gold; ${m.men} veterans at your capital at once; upkeep ${mercUpkeep(m).toFixed(1)}/month`, () => { m.cost = c; if (ME().gold >= c) hireMerc(0); else log('You cannot pay them. The company rides on.', 'bad'); }], ['Send them away', '', () => { }]]; } },
+  { k: 'mercOffer', cd: 7, w: () => S.mercs && S.mercs.length ? (warsOf(S.player).length ? 1.2 : 0.25) : 0, title: 'Sellswords at the Gate', scene: 'banner', setup: () => ({ i: 0 }), text: d => { const m = S.mercs[0]; return `A company of hard men rides up to your gates: the ${m.n}, ${m.men} strong. Their captain names his price — ${Math.round(m.cost * 0.75)} gold now, and two and a half times a soldier's pay while they serve.`; }, choices: d => { const m = S.mercs[0]; const c = Math.round(m.cost * 0.75); return [['Hire them', `−${c} gold; ${m.men} veterans at your capital at once; upkeep ${mercUpkeep(m).toFixed(1)}/month`, () => { m.cost = c; if (ME().gold >= c) hireMerc(0); else log('You cannot pay them. The company rides on.', 'bad'); }], ['Send them away', '', () => { }]]; } },
   { k: 'childTalent', cd: 6, w: () => kidAged(7, 15) ? 0.7 : 0, title: 'A Gifted Child', scene: 'study', setup: () => ({ id: kidAged(7, 15) }), text: d => `${S.chars[d.id].name}'s tutor reports that the child learns faster than any pupil he has known. Where should that talent be turned?`, choices: d => [['To arms and horses', 'War +2', () => { S.chars[d.id].sk.mar += 2; }], ['To books and law', 'Administration +2', () => { S.chars[d.id].sk.adm += 2; }], ['To the court and its people', 'Diplomacy +2', () => { S.chars[d.id].sk.dip += 2; }], ['To ledgers and harvests', 'Stewardship +2', () => { S.chars[d.id].sk.ste += 2; }]] },
   { k: 'brawl', cd: 8, w: () => kidAged(15, 30) ? 0.5 : 0, title: 'Blood in the Tavern', scene: 'court', setup: () => ({ id: kidAged(15, 30) }), text: d => `${S.chars[d.id].name}, your ${sonDaughter(S.chars[d.id])}, has killed a merchant's son in a drunken quarrel. The townsfolk demand justice; the young nobles cheer.`, choices: d => [['Pay the blood price', '−' + gp(50) + ' gold; towns content', () => { ME().gold -= gp(50); mod({ m: 24, bur: 4, label: 'Blood price paid' }); }], ['Shield your child', 'Nobles +4, towns −12', () => mod({ m: 36, nob: 4, bur: -12, label: 'Royal impunity' })], ['Punish them publicly', 'Towns +8, nobles −4; your child learns humility (diplomacy +1)', () => { mod({ m: 36, bur: 8, nob: -4, label: 'Royal justice' }); S.chars[d.id].sk.dip += 1; }]] },
   { k: 'rivalry', cd: 10, w: () => heirCandidates().filter(c => ageOf(c) >= 13).length >= 2 ? 0.5 : 0, title: 'Sibling Rivalry', scene: 'court', setup: () => { const k = heirCandidates().filter(c => ageOf(c) >= 13).sort((a, b) => a.born - b.born); return { a: k[0].id, b: k[1].id }; }, text: d => `${S.chars[d.a].name} and ${S.chars[d.b].name} quarrelled at table before the whole court. Each has a faction of young lords behind them, and both look to you.`, choices: d => [[`Side with ${S.chars[d.a].name}, the elder`, `Nobles +5; ${S.chars[d.b].name} may grow ambitious`, () => { mod({ m: 24, nob: 5, label: 'The elder favoured' }); const c = S.chars[d.b]; if (rnd() < 0.5) (c.hidden || c.traits).push('ambitious'); }], [`Side with ${S.chars[d.b].name}`, `Nobles −6; ${S.chars[d.a].name} resents it`, () => { mod({ m: 24, nob: -6, label: 'The younger favoured' }); const c = S.chars[d.a]; if (rnd() < 0.5) (c.hidden || c.traits).push('ambitious'); }], ['Reconcile them with gifts', '−' + gp(40) + ' gold; stability +3', () => { ME().gold -= gp(40); mod({ m: 24, stab: 3, label: 'Family peace' }); }]] },
@@ -7410,7 +7448,13 @@ function diploFactors(target, kind, extra = {}) {
   if (kind === 'access') { f.push(['Asking passage', 15]); if (strong) f.push(['They fear your armies', 10]); if (enemiesOf(S.player).size && [...enemiesOf(S.player)].some(e => treaty(target, e).ally)) f.push(['Allied to your enemies', -60]); }
   if (kind === 'nap') f.push(['A pact costs them little', 20], [strong ? 'You are the stronger' : 'You are the weaker', strong ? 10 : -10]);
   if (kind === 'ally') { f.push(['Alliances are a heavy commitment', -25], ['Your size compared to theirs', Math.round(Math.min(30, sizeRatio * 15))]); if (enemiesOf(target).size) f.push(['They need friends in their wars', 15]); }
-  if (kind === 'tribute') f.push(['No realm wants to pay', -60], ['Your strength compared to theirs', Math.round(Math.min(80, (realmStrength(S.player) / Math.max(1, realmStrength(target)) - 1) * 40))]);
+  if (kind === 'tribute') {
+    // tribute is paid to overwhelming strength, not for the asking (v123: a realm twice the size of a friendly neighbour used to be paid)
+    const ratio = realmStrength(S.player) / Math.max(1, realmStrength(target));
+    f.push(['No realm pays tribute for the asking', -80], ['Your strength compared to theirs', Math.round(clamp((ratio - 1.5) * 30, -30, 70))]);
+    const prot = Object.keys(t.tr || {}).filter(o => t.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== S.player); if (prot.length) f.push([`They have ${prot.length > 1 ? 'allies' : 'an ally'} to call on (${prot.slice(0, 2).map(o => R(o).n).and()})`, -30]);
+    if (treaty(target, S.player).truce > S.day) f.push(['They have lately felt your arms', 20]);
+  }
   if (kind === 'marry' && sizeRatio < 0.4) f.push(['Their house is far greater than yours', -Math.round((0.4 - sizeRatio) * 320)]);
   if (kind === 'marry') f.push(['Marrying beneath or above them', Math.round(-10 + Math.min(40, sizeRatio * 20))], ['Your prestige', Math.round(extra.prestige || 0)]);
   if (enemiesOf(target).has(S.player)) f.push(['You are at war with them', -200]);
@@ -8141,7 +8185,7 @@ function factionParts(r) {
 }
 function factionTargets(r) { const P = factionParts(r); const tg = {}; for (const k of FKEYS) tg[k] = 50 + sum(P[k], x => x[1]); return tg; }
 function estatesMonthly(r) {
-  if (!isPlayer(r.id)) { r.warEx = clamp(r.warEx || 0, 0, 60); r.stab = clamp(r.stab + ((60 - r.warEx * 0.5) - r.stab) * 0.02, 0, 100); r.prestige = clamp(r.prestige * 0.995, -100, 400); if (typeof isGreatPower === 'function' && isGreatPower(r.id) && r.prestige < 140 + aiWorks(r) * 6) r.prestige += 0.9 + aiWorks(r) * 0.04; return; }   // the great houses of the age keep a name that the lesser ones cannot
+  if (!isPlayer(r.id)) { r.warEx = clamp(r.warEx || 0, 0, 60); r.stab = clamp(r.stab + ((60 - r.warEx * 0.5) - r.stab) * 0.02, 0, 100); r.prestige = clamp(r.prestige * 0.995, -100, 400); if (typeof fameFloor === 'function' && r.prestige < fameFloor(r)) r.prestige += 0.9 + aiWorks(r) * 0.04; return; }   // every house keeps the name its standing gives it, and the great houses of the age one that the lesser cannot (fameFloor, engine.js)
   for (const k of FKEYS) if (r.est[k] == null) r.est[k] = 55;
   r.policy.armyPay = r.policy.armyPay || 'normal'; r.policy.watchPay = r.policy.watchPay || 'normal';
   const tg = factionTargets(r);
@@ -9375,7 +9419,7 @@ function sheetRanks() {
   h += ageHtml();
   const hist = S.rankHist.filter(x => x.pos > 0);
   if (hist.length > 1) h += `<div class="sec"><h3>Your place over the years</h3>${rankChart(hist)}</div>`;
-  h += `<div class="sec"><h3>The road to first place</h3><div class="note">Land counts most, but only where it is developed. Wealth is what the realm earns each month, not what lies in its vaults. Prosperity weighs your people by how content they are, plus every building. Dynasty is prestige and stability, and what the house has built: great works, foundations in its cities and the names at its court. The other houses build too. A realm in famine or civil war at the yearly judgement loses up to a third of its score.</div></div>`;
+  h += `<div class="sec"><h3>The road to first place</h3><div class="note">Land counts most, but only where it is developed. Wealth is what the realm earns each month, not what lies in its vaults. Prosperity weighs your people by how content they are, plus every building. Dynasty is prestige and stability, and what the house has built: great works, foundations in its cities and the names at its court. A name carries only as far as the realm behind it: of your prestige, ${fameCap(ME())} counts here at your present standing (${STANDING[ME().tier || 0].n}; ${FAME_CAP.map((c, i) => STANDING[i].n + ' ' + c).join(', ')}). The other houses have names of their own, and they build too. A realm in famine or civil war at the yearly judgement loses up to a third of its score.</div></div>`;
   return ['Rankings', h];
 }
 function rankRow(r, i) { const R_ = S.realms[r.id]; return `<tr class="${r.id === S.player ? 'me' : ''}" ${r.id !== S.player ? `data-act="realmView" data-arg="${r.id}" style="cursor:pointer"` : ''}><td>${i + 1}${r.move > 0 ? ' <span style="color:var(--good)">▲</span>' : r.move < 0 ? ' <span style="color:var(--bad)">▼</span>' : ''}</td><td><i class="sw" style="background:${R_.col}"></i>${esc(R_.n)}</td><td><b>${r.score.toFixed(1)}</b></td><td>${r.T.toFixed(0)}</td><td>${r.W.toFixed(0)}</td><td>${r.P.toFixed(0)}</td><td>${r.D.toFixed(0)}</td></tr>`; }
@@ -9400,7 +9444,7 @@ function sheetGame() {
   h += `<div class="sec"><h3>${S.over ? 'The story of your house' : 'The story so far'}</h3><div class="note">The lands of your house in ${YEAR0} and today, each reign and what it did, and a picture to keep.</div><div class="btnrow"><button class="btn" data-act="houseStory">Open the story</button></div></div>`;
   h += `<div class="sec"><h3>Load game</h3>${['auto', '1', '2', '3'].map(s => slotCard(s, 'load')).join('')}<div class="btnrow"><button class="btn" data-act="exportSave">${APP ? 'Share a save file' : 'Download a save file'}</button><button class="btn" data-act="importSave">Load a save file</button></div></div>`;
   h += `<div class="sec"><h3>Sound</h3>${sndMenu()}${buzzMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
-  h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a decision: play on at Normal · change' : 'After a decision: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
+  h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a letter or a battle: the clock plays on · change' : 'After a letter or a battle: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
   { const n = errList().length; h += `<div class="sec"><h3>Report a problem</h3><div class="note">${n ? `<span class="warnNote">${n} problem${n === 1 ? ' has' : 's have'} been recorded on this device.</span> ` : ''}If the game misbehaves, it keeps a record you can copy and send. Build ${esc(BUILD_ID)}.</div><div class="btnrow"><button class="btn" data-act="tab" data-arg="problems">${n ? 'Open the report' : 'Open the problem report'}</button></div></div>`; }
   h += `<div class="sec"><h3>About</h3><div class="note">Sword &amp; Succession, by Lanternfall. Build ${typeof BUILD_ID !== 'undefined' ? BUILD_ID : ''}. The game keeps everything on this device and asks nothing of any server.${typeof fsNative === 'function' && fsNative() ? (fileOn ? ' A second copy of every save is kept in the app\'s own files, in case the phone clears the first.' : ' <span class="warnNote">The second copy of your saves is not being kept on this device: see Report a problem.</span>') : ''}<br>Lettering: Alegreya Sans and Alegreya Sans SC, © 2013 The Alegreya Sans Project Authors, and Grenze Gotisch, © 2020 The Grenze Gotisch Project Authors, used under the SIL Open Font License 1.1.</div><details class="lic"><summary>The font licence in full</summary><pre>${esc(FONT_LICENCE)}</pre></details></div>`;
   h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. Once you make a decision (build, march, declare war, answer an event), the game plays on at Normal speed by itself; you can turn this off above. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
@@ -9571,7 +9615,7 @@ const ACT = {
         else { const M = msnState(); const m = M.active.find(x => x.id === key); if (m) { m.how = 'You gave up the war.'; if (m.mainDone) { M.active = M.active.filter(x => x !== m); closeLockedWar(key, 'won', d.title); } else missionEnd(m, 'failed'); } else closeLockedWar(key, 'lost', d ? d.title : null); }
         render(); } }); },
   peace: arg => { const [wid, kind] = arg.split(':'); const w = S.wars.find(x => x.id === wid); if (!w) return; if (w.locked) return; const side = sideOf(w, S.player); const them = side === 'a' ? w.d : w.a; const terms = kind === 'white' ? {} : kind === 'take' ? { cede: occupiedBy(side === 'a' ? w.a : w.d, them) } : kind === 'gold' ? { gold: warIndemnity(w).gold } : kind === 'tribute' ? { tribute: true } : { surrender: true };
-    const txt = kind === 'white' ? `Both sides keep what they had before the war, and occupied provinces are returned. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'take' ? `You would take ${terms.cede.map(p => SITES[p].n).and()}. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'gold' ? `They would pay ${fmt(terms.gold)} gold: about ${warIndemnity(w).months} months of their income. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'tribute' ? `They would pay you 15% of their income every month for twenty years. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : (() => { const pr = enemyPrice(w); const land = pr.cede.length ? `They keep ${pr.cede.map(p => SITES[p].n).and()}` : ''; const gold = pr.gold ? `${land ? ' and take' : 'They take'} ${fmt(Math.min(pr.gold, Math.max(0, Math.floor(ME().gold))))} gold${ME().gold < pr.gold ? ' (all you have)' : ''}` : ''; return `${land}${gold}${land || gold ? '. ' : 'They ask nothing but your word. '}Everything else they hold is given back, and there is peace for five years. Your prestige will suffer.`; })();
+    const txt = kind === 'white' ? `Both sides keep what they had before the war, and occupied provinces are returned. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'take' ? `You would take ${terms.cede.map(p => SITES[p].n).and()}. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'gold' ? `They would pay ${fmt(terms.gold)} gold: about ${warIndemnity(w).months} months of their income. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : kind === 'tribute' ? `They would pay you 15% of their income every month for twenty years. ${peaceVerdict(w, terms).ok ? 'They should agree: ' : 'As things stand they will refuse: '}${peaceVerdict(w, terms).why.join(' ')}` : (() => { const pr = enemyPrice(w); const land = pr.cede.length ? `They keep ${pr.cede.map(p => SITES[p].n).and()}` : ''; const gold = pr.gold ? `${land ? ' and take' : 'They take'} ${fmt(Math.min(pr.gold, Math.max(0, Math.floor(ME().gold))))} gold${ME().gold < pr.gold ? ' (all you have)' : ''}` : ''; return `${land}${gold}${land || gold ? '. ' : 'They ask nothing but your word. '}${pr.tribute ? 'That is less than their price, so you will also pay them tribute: 15% of your taxes and trade each month for twenty years. ' : ''}Everything else they hold is given back, and there is peace for five years. Your prestige will suffer.`; })();
     askConfirm({ title: kind === 'surrender' ? 'Accept their price?' : 'Send peace terms?', text: txt + (kind === 'surrender' ? '' : ` Your envoys need about ${envoyDays(them[0])} days to reach them; the answer depends on the war at that time.`), ok: kind === 'surrender' ? 'Pay it and make peace' : 'Send the envoys', danger: kind === 'surrender', fn: () => { if (kind === 'surrender') { offerPeace(w, terms); toast('You pay their price. Peace is signed.', 'bad'); staticDirty = true; renderSheet(); return; } if (envoyPending(them[0], 'peace')) { toast('Your envoys are already negotiating.', 'bad'); return; } const d = sendEnvoy(them[0], 'peace', { war: w.id, terms, desc: kind === 'white' ? 'Both sides keep what they held before the war.' : kind === 'take' ? `${terms.cede.map(p => SITES[p].n).and()} ${terms.cede.length > 1 ? 'are' : 'is'} yours.` : kind === 'gold' ? `They pay ${terms.gold} gold.` : 'They will pay you tribute.' }); toast(`Envoys carry your terms to ${R(them[0]).n}. An answer in about ${d} days.`, 'good'); renderSheet(); } }); },
   diplo: arg => { const [id, k, terms] = arg.split(':'); if (k === 'trade' && tradeFull()) { toast('Your merchants are fully committed. End an agreement under Realm → Trade first.', 'bad'); return; } const [title, text] = DIPLO_TEXT[k](id); const envoy = ENVOY_WHAT[k];
     const html = envoy ? `${esc(text)}${k === 'trade' ? `<div class="note">Worth about <b>${dealValue(id, terms || 'fair').toFixed(1)} gold a month</b>.</div>` : ''}${factorsHtml(diploFactors(id, k, { terms }), id)}<div class="note">Your envoys need about ${envoyDays(id)} days to reach ${esc(R(id).n)}. Their answer will come back to you.</div>` : (k === 'war' ? warWarningHtml(id) : esc(text).replace(/\n/g, '<br>'));
@@ -9677,7 +9721,7 @@ $('#letterBtn').addEventListener('click', () => { if (S && booted) openSheet('in
 $('#portraitMini').addEventListener('click', goHome);
 $('#modeBtn').addEventListener('click', () => { const i = MODES.findIndex(m => m[0] === mapMode); mapMode = MODES[(i + 1) % MODES.length][0]; $('#modeBtn').innerHTML = `Map: <b>${MODES[(i + 1) % MODES.length][1]}</b>`; renderLegend(); staticDirty = true; });
 $('#whisperToggle').addEventListener('click', () => { $('#whispers').hidden = false; lastWhisperHtml = ''; renderWhispers(); updateTop(); });
-for (let i = 0; i < 5; i++) $('#sp' + i).addEventListener('click', () => { S.speed = i; if (i > 0) S.pref = i; document.body.classList.remove('tipTempo'); updateTop(); if (i === 4) { tip('swift'); toast('Swift: the clock slows by itself when something needs you.', 'info'); } });
+for (let i = 0; i < 5; i++) $('#sp' + i).addEventListener('click', () => { S.speed = i; if (i > 0) { S.pref = i; clockWaits(false); } document.body.classList.remove('tipTempo'); updateTop(); if (i === 4) { tip('swift'); toast('Swift: the clock slows by itself when something needs you.', 'info'); } });
 function renderLegend() {
   const lg = $('#legend'); let items = null;
   if (mapMode === 'religion') { const seen = new Set(); for (const p of S.prov) if (p.rel && !p.wild) seen.add(p.rel); items = [...seen].map(r => [RELIGIONS[r].c, RELIGIONS[r].n]); }
@@ -14192,7 +14236,7 @@ const GUIDE = [
 <li><b>Non-aggression pact:</b> neither of you may attack the other.</li>
 <li><b>Alliance:</b> each defends the other, and allies may march through each other's land. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and they each send it an army, not their whole might.</li>
 <li><b>Military access:</b> your armies may pass through their land.</li>
-<li><b>Demand tribute:</b> a weaker realm pays you 15% of its income, or goes to war.</li>
+<li><b>Demand tribute:</b> a much weaker realm pays you 15% of its income. Few agree for the asking: it takes several times their strength, and an ally at their back stiffens them. A refusal is remembered. Tribute is more surely won at the peace table.</li>
 <li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war. A war for a mission needs no claim.</li>
 </ul>
 <h4>A living world</h4>
@@ -14380,9 +14424,9 @@ const GUIDE = [
 <p>The <b>Rankings</b> tab scores every realm on four measures:</p>
 <ul>
 <li><b>Territory (30%):</b> your provinces' development, plus tributaries.</li>
-<li><b>Wealth (25%):</b> income, surplus and treasury.</li>
+<li><b>Wealth (25%):</b> what the realm earns each month and what it keeps of it. Gold lying in the treasury does not count.</li>
 <li><b>Prosperity (25%):</b> contented people and buildings.</li>
-<li><b>Dynasty (20%):</b> prestige and stability.</li>
+<li><b>Dynasty (20%):</b> prestige and stability, great works, and what the house has founded. A name carries only as far as the realm behind it: a petty realm's prestige counts up to 30, a kingdom's to 70, a great kingdom's to 160 and an empire's to 400. The rest is not lost: it waits for the realm to grow into it, and it still weighs with your lords, your soldiers and other courts.</li>
 </ul>
 <p><b>The score of your house</b> (Rankings) is the other measure, and it only grows. It counts years in first place (3 each), years in second or third (1), provinces won (2), battles won (1 for every 5), great works (20, more for the late ones), goals achieved (5), missions won (10), a reign's ambition fulfilled (30) and each crown passed to an heir (15). The laurels are Bronze at 400, Silver at 800 and Gold at 1,300, and the list shows what each reign added.</p>
 <p><b>Research</b> runs to the end of the game: twelve later techniques open between 1280 and 1335, three in each field, from Pike Squares and Bombards to Banking Houses and the Estates of the Realm. A field can be studied at most 25 years before its time.</p>
@@ -14474,7 +14518,8 @@ const TIPS = {
   envoy: ['Envoys on the road', 'Your envoys need days to reach a foreign court. Their answer will come back to you with the reasons. Diplomacy → Envoys abroad shows who is travelling.', 'diplo'],
   garrison: ['Holding the castle', 'Your army is inside the walls: cheaper to keep, and the castle will hold out far longer. When the enemy besieges it, you can sally out to fight them in the field.', 'castles'],
   feed: ['The chronicle', 'What matters is shown here. Open it full-screen and choose Everything for the routine news as well. Tap an entry to fly to the place.', 'screen'],
-  tempo: ['Let time pass', 'Nothing needs you just now. The buttons at the top right set the pace: the arrows run the clock faster, and the last one, Swift, passes a quiet year in under a minute and slows by itself when something needs you. The first button pauses. After each decision the clock goes back to the speed you chose.', 'screen'],
+  tempo: ['Let time pass', 'Nothing needs you just now. The buttons at the top right set the pace: the arrows run the clock faster, and the last one, Swift, passes a quiet year in under a minute and slows by itself when something needs you. The first button pauses. When the game stops itself for a letter or a battle, the clock goes back to the speed you chose once you have answered. When you pause it yourself, it waits for you.', 'screen'],
+  held: ['The clock is stopped', 'Your order is given, but nothing will come of it until time runs. You paused the game, so it waits for you: give as many orders as you like, then press the beating button at the top right to let the days pass.', 'screen'],
   swift: ['Swift', 'A quiet year passes in about 45 seconds. The clock drops back to Normal by itself when something needs you.', 'screen'],
 };
 function tipsSeen() { try { return JSON.parse(localStorage.getItem('crownTips') || '{}'); } catch (e) { return (S && S.tipsSeen) || {}; } }
@@ -15052,6 +15097,7 @@ function swiftSlow(why) { if (S && S.pref === SWIFT && S.speed !== SWIFT && S.sp
 function startPlaying(loaded) {
   if (typeof feelReset === 'function') feelReset();
   $('#setup').hidden = true; booted = true; S.opt = S.opt || {}; if (loaded) S.speed = 0; S.speed = S.speed || 0;
+  resumeAfter = loaded ? false : 'auto'; clockWaits(false);   // a new reign sets off when its opening letters are read; a loaded game waits to be started
   if (!S.overShown) S.overShown = false;
   if (loaded && S.day > 30 && !S.flags.rules5 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules5 = 1; if (!S.queue.some(q => q.key === 'worldChanged')) queueEvent('worldChanged', {}); }
   if (loaded && S.day > 30 && !S.flags.rules6 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules6 = 1; if (!S.queue.some(q => q.key === 'newRules6')) queueEvent('newRules6', {}); }
@@ -15070,18 +15116,23 @@ function startPlaying(loaded) {
 function processQueue() {
   if (modalOpen || S.battle) return true;
   if (S.over) { if (!S.overShown) { showGameOver(); S.overShown = true; } return true; }
-  if ((S.pendingBattles || []).length) { const pb = S.pendingBattles.shift(); if (openTactic(pb)) { S.speed = 0; resumeAfter = 'auto'; return true; } }
-  while (S.queue.length) { const item = S.queue.shift(); if (showEvent(item)) { S.speed = 0; resumeAfter = 'auto'; return true; } }
+  if ((S.pendingBattles || []).length) { const pb = S.pendingBattles.shift(); if (openTactic(pb)) { if (S.speed > 0) resumeAfter = 'auto'; S.speed = 0; return true; } }
+  while (S.queue.length) { const item = S.queue.shift(); if (showEvent(item)) { if (S.speed > 0) resumeAfter = 'auto'; S.speed = 0; return true; } }
   return false;
 }
+// the clock stands still and the game is waiting for the player to start it: the play button beats, and a tip says so once
+function clockWaits(on) { document.body.classList.toggle('clockWaits', !!on); if (on && typeof tip === 'function') tip('held'); }
 function resumeSpeed(auto) { return auto && S.pref >= 1 && S.pref <= 4 ? S.pref : 1; }
 function loop(t) {
   const dt = Math.min(0.25, (t - lastT) / 1000 || 0); lastT = t;
   if (S && !S.over) {
     const blocked = processQueue();
-    // The game stopped itself for a letter or a battle: when that is settled it goes back to the speed you had chosen.
-    // You paused it yourself and then gave an order: it starts again at Normal, so there is time for the next order.
-    if (!blocked && resumeAfter) { const auto = resumeAfter === 'auto'; resumeAfter = false; if (S.opt.autoResume !== false && S.speed === 0 && !ME()._awaitHeir) { S.speed = resumeSpeed(auto); updateTop(); } }
+    // The game stopped itself, while it was running, for a letter or a battle: when that is settled it goes back to the speed
+    // you had chosen (unless the Save tab says to stay paused). You paused it yourself: it stays paused, whatever you order and
+    // whatever letter you answer meanwhile, until you start it; after an order the play button beats, to show what is waited for.
+    // (Until Version 123 an order given while paused started the clock at Normal. A player who pauses to give five orders
+    // does not expect the first to start it.)
+    if (!blocked && resumeAfter) { const why = resumeAfter; resumeAfter = false; if (S.speed === 0 && !ME()._awaitHeir) { if (why === 'auto' && S.opt.autoResume !== false) { S.speed = resumeSpeed(true); clockWaits(false); updateTop(); } else clockWaits(true); } }
     if (!blocked && S.speed > 0 && !ME()._awaitHeir) {
       acc += dt * SPEEDS[S.speed]; let n = 0;
       while (acc >= 1 && n < 12) { acc -= 1; n++; dailyTick(); me_fab(); if (S.queue.length || (S.pendingBattles || []).length || S.over) { acc = 0; break; } }
