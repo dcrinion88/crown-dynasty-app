@@ -1,0 +1,367 @@
+[
+ {
+  "n": 1,
+  "pass": 1,
+  "name": "title",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": [],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "dpr": 2,
+  "screen": [
+   820,
+   1180
+  ],
+  "insets": [
+   24,
+   0,
+   25,
+   0
+  ],
+  "how": null
+ },
+ {
+  "n": 2,
+  "pass": 1,
+  "name": "new game",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 3,
+  "pass": 1,
+  "name": "new game, chosen",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 4,
+  "pass": 1,
+  "name": "the first letter",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 5,
+  "pass": 1,
+  "name": "the first council",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 4"
+  ]
+ },
+ {
+  "n": 6,
+  "pass": 1,
+  "name": "the map",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 5"
+  ]
+ },
+ {
+  "n": 7,
+  "pass": 1,
+  "name": "realm, goals",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 8,
+  "pass": 1,
+  "name": "realm, research",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 9,
+  "pass": 1,
+  "name": "court",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 10,
+  "pass": 1,
+  "name": "armies",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 11,
+  "pass": 1,
+  "name": "diplomacy",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 12,
+  "pass": 1,
+  "name": "rankings",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 13,
+  "pass": 1,
+  "name": "save and settings",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 14,
+  "pass": 1,
+  "name": "report a problem",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 15,
+  "pass": 1,
+  "name": "a province",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 16,
+  "pass": 1,
+  "name": "a foreign realm",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 17,
+  "pass": 1,
+  "name": "army orders",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 18,
+  "pass": 1,
+  "name": "the city",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 19,
+  "pass": 1,
+  "name": "the guide",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 20,
+  "pass": 1,
+  "name": "the story of the house",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 21,
+  "pass": 1,
+  "name": "the map at war",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 22,
+  "pass": 1,
+  "name": "a siege",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 23,
+  "pass": 1,
+  "name": "the besieging army",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 24,
+  "pass": 1,
+  "name": "a besieged town",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 25,
+  "pass": 1,
+  "name": "the enemy realm",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 26,
+  "pass": 1,
+  "name": "realm, goals, year three",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 27,
+  "pass": 1,
+  "name": "a battle, drawing up",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 28,
+  "pass": 1,
+  "name": "a battle, fighting",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 29,
+  "pass": 1,
+  "name": "a battle, the result",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 30,
+  "pass": 1,
+  "name": "the map, afterwards",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 31,
+  "pass": 2,
+  "name": "turn",
+  "w": 820,
+  "h": 1180,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 32,
+  "pass": 2,
+  "name": "title",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": [
+   "sideways: the simulator was turned, now 1180x820"
+  ],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "dpr": 2,
+  "screen": [
+   820,
+   1180
+  ],
+  "insets": [
+   24,
+   0,
+   25,
+   0
+  ],
+  "how": "the simulator was turned"
+ },
+ {
+  "n": 33,
+  "pass": 2,
+  "name": "new game",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 34,
+  "pass": 2,
+  "name": "new game, chosen",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 35,
+  "pass": 2,
+  "name": "the first letter",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 36,
+  "pass": 2,
+  "name": "the first council",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 37,
+  "pass": 2,
+  "name": "the map",
+  "w": 1180,
+  "h": 820,
+  "out": [],
+  "notes": []
+ }
+]
