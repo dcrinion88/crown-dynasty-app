@@ -12,7 +12,12 @@
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
   // where the tour has got to is kept in a file, not in the page's own storage, which the game's saves can fill
   let pass = 1, n = 0, log = [];
-  const keep = () => fs('writeFile', { path: 'tour/state.txt', data: JSON.stringify({ pass, n, log }), encoding: 'utf8', recursive: true }).catch(e => note('state file: ' + e.message));
+  // (written until it reads back the same: a slow simulator can let one write go unanswered)
+  async function keep() {
+    const data = JSON.stringify({ pass, n, log });
+    for (let i = 0; i < 6; i++) { try { await fs('writeFile', { path: 'tour/state.txt', data, encoding: 'utf8', recursive: true }); const r = await fs('readFile', { path: 'tour/state.txt', encoding: 'utf8' }); if (String(r.data) === data) return true; } catch (e) { note('state file, try ' + (i + 1) + ': ' + e.message); } await sleep(1500); }
+    return false;
+  }
   const notes = []; const note = s => { notes.push(String(s).slice(0, 300)); try { console.log('[tour] ' + s); } catch (e) { } };
   window.addEventListener('error', e => note('page error: ' + (e.message || e) + ' @' + (e.lineno || '')));
   window.addEventListener('unhandledrejection', e => note('unhandled: ' + ((e.reason && e.reason.message) || e.reason)));
@@ -35,8 +40,10 @@
     await sleep(700);
     const info = Object.assign({ n: n + 1, pass, name, w: innerWidth, h: innerHeight, out: name === 'turn' || name === 'done' ? [] : measure(), notes: notes.splice(0) }, extra || {});
     n++; log.push(info); await keep();
-    try { await fs('writeFile', { path: 'tour/step.txt', data: JSON.stringify(info), encoding: 'utf8', recursive: true }); } catch (e) { note('step file: ' + e.message); return; }
-    for (let i = 0; i < 100; i++) { await sleep(250); try { const r = await fs('readFile', { path: 'tour/ack.txt', encoding: 'utf8' }); if (String(r.data).trim() === String(n)) return; } catch (e) { } }
+    let wrote = false; for (let i = 0; i < 4 && !wrote; i++) { try { await fs('writeFile', { path: 'tour/step.txt', data: JSON.stringify(info), encoding: 'utf8', recursive: true }); wrote = true; } catch (e) { note('step file: ' + e.message); await sleep(1500); } }
+    if (!wrote) return;
+    // the picture can take a minute on a slow machine: wait up to four minutes for the answer before going on
+    for (let i = 0; i < 480; i++) { await sleep(500); try { const r = await fs('readFile', { path: 'tour/ack.txt', encoding: 'utf8' }); if (String(r.data).trim() === String(n)) return; } catch (e) { } }
     note('no answer from the build machine for step ' + n);
   }
   const close = () => { try { closeModal(); closeSheet(); if (svP != null) closeSiege(); if (cvP != null) closeCity(); q('#guide').hidden = true; clearSel(); } catch (e) { note('close: ' + e.message); } };
@@ -110,7 +117,7 @@
     try { ACT.tvFinish(); } catch (e) { note('finish: ' + e.message); } await sleep(1800); await step('a battle, the result');
     tap('#tPanel button.btn.primary'); await sleep(500); close();
     await step('the map, afterwards');
-    if (pass === 1) { pass = 2; await keep(); await sleep(300); location.reload(); return; }
+    if (pass === 1) { pass = 2; if (!(await keep())) { note('the tour could not record that the upright pass is done'); await step('done'); return; } await sleep(300); location.reload(); return; }
     await step('done');
     try { await fs('writeFile', { path: 'tour/log.json', data: JSON.stringify(log), encoding: 'utf8', recursive: true }); } catch (e) { }
     n++; try { await fs('writeFile', { path: 'tour/step.txt', data: JSON.stringify({ n, pass, name: 'end', w: innerWidth, h: innerHeight, out: [], notes: [] }), encoding: 'utf8', recursive: true }); } catch (e) { }

@@ -41,7 +41,7 @@ jobs:
   build:
     name: Wrap and build
     runs-on: ${{ inputs.machine || 'macos-latest' }}
-    timeout-minutes: 75
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: native

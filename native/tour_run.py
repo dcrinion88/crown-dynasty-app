@@ -23,11 +23,13 @@ steps = []; udid = None
 def finish(code):
     json.dump(steps, open(os.path.join(OUT, 'steps.json'), 'w'), indent=1)
     if udid:
-        c, o, e = sh('xcrun', 'simctl', 'spawn', udid, 'log', 'show', '--last', '30m', '--style', 'compact', '--predicate', 'process == "App"', timeout=240)
+        c, o, e = sh('xcrun', 'simctl', 'spawn', udid, 'log', 'show', '--last', '8m', '--style', 'compact', '--predicate', 'process == "App"', timeout=120)
         lines = [l for l in o.splitlines() if re.search(r'tour|error|fault|⚡️', l, re.I)]
         open(os.path.join(OUT, 'app-log.txt'), 'w').write('\n'.join(lines[-600:]))
         print('the app\'s log, last lines:'); print('\n'.join(l[:300] for l in lines[-25:]))
         if os.path.isdir(os.path.join(OUT, 'small')): shutil.copy(os.path.join(OUT, 'app-log.txt'), os.path.join(OUT, 'small'))
+        # leave nothing running: a simulator left open keeps the job from closing
+        sh('xcrun', 'simctl', 'shutdown', udid, timeout=120); sh('killall', 'Simulator', timeout=30)
     sys.exit(code)
 
 # ---- pick an iPad
@@ -56,8 +58,10 @@ print('launch: ' + must('xcrun', 'simctl', 'launch', udid, BID, timeout=120))
 data = must('xcrun', 'simctl', 'get_app_container', udid, BID, 'data'); tour = os.path.join(data, 'Library', 'tour')
 
 def shot(fname):
-    c, o, e = sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, fname), timeout=60)
-    if c: print('  picture failed: ' + (e or o)[-200:])
+    for go in (1, 2):
+        c, o, e = sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, fname), timeout=150)
+        if not c: return
+        print('  picture failed (try %d): %s' % (go, (e or o)[-200:]))
 def turn():
     script = ['tell application "Simulator" to activate', 'delay 1.5',
               'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar item "Device" of menu bar 1']
@@ -71,8 +75,8 @@ def turn():
 seen = 0; t0 = time.time(); last = time.time(); code = 0
 while True:
     time.sleep(0.4); now = time.time()
-    if now - t0 > 1800: print('::error::the tour did not finish in 30 minutes'); code = 1; break
-    if now - last > (300 if seen else 240): print('::error::the tour stopped answering after step %d' % seen); shot('stuck-after-%02d.png' % seen); code = 1; break
+    if now - t0 > 3300: print('::error::the tour did not finish in 55 minutes'); code = 1; break
+    if now - last > 420: print('::error::the tour stopped answering after step %d' % seen); shot('stuck-after-%02d.png' % seen); code = 1; break
     try: s = json.load(open(os.path.join(tour, 'step.txt')))
     except Exception: continue
     if s.get('n') == seen: continue
