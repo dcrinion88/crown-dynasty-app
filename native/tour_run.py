@@ -8,6 +8,7 @@ import json, os, re, shutil, subprocess, sys, time
 
 BID = 'com.lanternfall.swordandsuccession'
 OUT = os.path.abspath(sys.argv[1]); APP = sys.argv[2]; WANT = sys.argv[3] if len(sys.argv) > 3 else ''
+WANT, _, MAJOR = WANT.partition('@')   # "iPad Air 11-inch (M3)@18" asks for that iPad with iOS 18; "@18" alone for the largest iPad with iOS 18
 os.makedirs(OUT, exist_ok=True)
 
 def sh(*a, timeout=300):
@@ -35,6 +36,7 @@ def finish(code):
 # ---- pick an iPad
 devs = json.loads(must('xcrun', 'simctl', 'list', 'devices', 'available', '-j'))['devices']
 ipads = [(ver(rt), d['name'], d['udid']) for rt, ds in devs.items() if 'iOS' in rt for d in ds if 'iPad' in d['name']]
+if MAJOR.strip().isdigit() and any(x[0][0] == int(MAJOR) for x in ipads): ipads = [x for x in ipads if x[0][0] == int(MAJOR)]
 print('iPads on this machine:'); [print('  iOS %d.%d  %s' % (v[0], v[1], n)) for v, n, u in sorted(ipads)]
 for want in [WANT, 'iPad Pro 13-inch', 'iPad Pro (12.9-inch)', 'iPad Air 13-inch', 'iPad Pro 11-inch', 'iPad']:
     hit = sorted(x for x in ipads if want and want.lower() in x[1].lower())
@@ -59,8 +61,8 @@ data = must('xcrun', 'simctl', 'get_app_container', udid, BID, 'data'); tour = o
 
 def shot(fname):
     for go in (1, 2):
-        c, o, e = sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, fname), timeout=150)
-        if not c: return
+        t = time.time(); c, o, e = sh('xcrun', 'simctl', 'io', udid, 'screenshot', '--type=png', os.path.join(OUT, fname), timeout=150)
+        if not c: print('  picture in %.0f s' % (time.time() - t)); return
         print('  picture failed (try %d): %s' % (go, (e or o)[-200:]))
 def turn():
     script = ['tell application "Simulator" to activate', 'delay 1.5',

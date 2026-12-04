@@ -7,6 +7,7 @@
   const C = window.Capacitor;
   if (!(C && C.isNativePlatform && C.isNativePlatform())) return;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const FULL = !window.TOUR_SHORT;   // TOUR=short keeps the main dozen screens of each pass, for a machine where a picture takes a minute
   const call = (plugin, m, o) => { const pl = C.Plugins && C.Plugins[plugin]; return Promise.race([new Promise(res => res(pl && typeof pl[m] === 'function' ? pl[m](o) : C.nativePromise(plugin, m, o))), new Promise((res, rej) => setTimeout(() => rej(new Error(plugin + '.' + m + ' did not answer')), 8000))]); };
   const fs = (m, o) => call('Filesystem', m, Object.assign({ directory: 'LIBRARY' }, o));
   const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
@@ -89,34 +90,34 @@
     await step('title', { ua: navigator.userAgent, dpr: devicePixelRatio, screen: [screen.width, screen.height], insets: insets(), how });
     if (q('[data-sact=newGame]')) { tap('[data-sact=newGame]'); await sleep(400); }
     await step('new game');
-    tap('[data-sact=region][data-arg=british]'); tap('[data-sact=trait][data-arg=martial]'); tap('[data-sact=trait][data-arg=steward]'); await step('new game, chosen');
+    tap('[data-sact=region][data-arg=british]'); tap('[data-sact=trait][data-arg=martial]'); tap('[data-sact=trait][data-arg=steward]'); if (FULL) await step('new game, chosen');
     tap('[data-sact=begin]'); await sleep(900); await step('the first letter');
-    for (let i = 0; i < 12 && q('#modal .choice'); i++) { if (i === 1) await step('the first council'); tap('#modal .choice'); await sleep(350); }
+    for (let i = 0; i < 12 && q('#modal .choice'); i++) { if (i === 1 && FULL) await step('the first council'); tap('#modal .choice'); await sleep(350); }
     await scene('the map', () => { });
     await scene('realm, goals', () => openSheet('realm', 'goals'));
-    await scene('realm, research', () => openSheet('realm', 'research'));
+    if (FULL) await scene('realm, research', () => openSheet('realm', 'research'));
     await scene('court', () => openSheet('court'));
-    await scene('armies', () => openSheet('army'));
-    await scene('diplomacy', () => openSheet('diplo'));
-    await scene('rankings', () => openSheet('ranks'));
+    if (FULL) await scene('armies', () => openSheet('army'));
+    if (FULL) await scene('diplomacy', () => openSheet('diplo'));
+    if (FULL) await scene('rankings', () => openSheet('ranks'));
     await scene('save and settings', () => openSheet('menu'));
-    await scene('report a problem', () => openSheet('problems'));
+    if (FULL) await scene('report a problem', () => openSheet('problems'));
     await scene('a province', () => openSheet('prov', ME().cap));
-    await scene('a foreign realm', () => openSheet('realmView', Object.keys(S.realms).find(id => id !== S.player && R(id).alive)));
+    if (FULL) await scene('a foreign realm', () => openSheet('realmView', Object.keys(S.realms).find(id => id !== S.player && R(id).alive)));
     await scene('army orders', () => selectArmy(Object.values(S.armies).find(a => a.o === S.player).id));
     await scene('the city', () => openCity(ME().cap));
-    await scene('the guide', () => openGuide());
-    await scene('the story of the house', () => openSheet('story'));
+    if (FULL) await scene('the guide', () => openGuide());
+    if (FULL) await scene('the story of the house', () => openSheet('story'));
     let ctx = {}; close(); try { ctx = warState(); } catch (e) { note('war: ' + e.message); }
-    await scene('the map at war', () => { });
-    if (ctx.siegeAt != null) { await scene('a siege', () => openSiege(ctx.siegeAt)); await scene('the besieging army', () => selectArmy(ctx.army1)); await scene('a besieged town', () => openSheet('prov', ctx.siegeAt)); } else note('no siege could be set up');
-    if (ctx.nb) await scene('the enemy realm', () => openSheet('realmView', ctx.nb));
-    await scene('realm, goals, year three', () => openSheet('realm', 'goals'));
+    if (FULL) await scene('the map at war', () => { });
+    if (ctx.siegeAt != null) { await scene('a siege', () => openSiege(ctx.siegeAt)); if (FULL) { await scene('the besieging army', () => selectArmy(ctx.army1)); await scene('a besieged town', () => openSheet('prov', ctx.siegeAt)); } } else note('no siege could be set up');
+    if (ctx.nb && FULL) await scene('the enemy realm', () => openSheet('realmView', ctx.nb));
+    if (FULL) await scene('realm, goals, year three', () => openSheet('realm', 'goals'));
     await scene('a battle, drawing up', () => battle());
-    tap('[data-act=tvBegin]'); await sleep(900); await step('a battle, fighting');
+    tap('[data-act=tvBegin]'); await sleep(900); if (FULL) await step('a battle, fighting');
     try { ACT.tvFinish(); } catch (e) { note('finish: ' + e.message); } await sleep(1800); await step('a battle, the result');
     tap('#tPanel button.btn.primary'); await sleep(500); close();
-    await step('the map, afterwards');
+    if (FULL) await step('the map, afterwards');
     if (pass === 1) { pass = 2; if (!(await keep())) { note('the tour could not record that the upright pass is done'); await step('done'); return; } await sleep(300); location.reload(); return; }
     await step('done');
     try { await fs('writeFile', { path: 'tour/log.json', data: JSON.stringify(log), encoding: 'utf8', recursive: true }); } catch (e) { }

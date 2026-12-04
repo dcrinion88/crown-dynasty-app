@@ -20,22 +20,26 @@ on:
         description: Which of GitHub's Macs to use (try another when the usual ones are all busy)
         type: choice
         default: macos-latest
-        options: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
+        options: [macos-latest, macos-15, macos-26, macos-14, macos-26-intel, macos-15-intel]
       tour:
         description: Screen tour on an iPad in the simulator (a test build; cannot be sent to TestFlight)
         type: boolean
         default: false
       device:
-        description: For the tour, part of a simulator's name (empty picks the largest iPad)
+        description: For the tour, part of a simulator's name, and "@18" for an iOS (empty picks the largest iPad on the newest iOS)
         type: string
         default: ''
+      short:
+        description: For the tour, only the main dozen screens each way up (for a slow machine)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['native/**', '.github/workflows/ios.yml']
 permissions:
   contents: read
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.machine || 'push' }}
   cancel-in-progress: true
 jobs:
   build:
@@ -60,7 +64,7 @@ jobs:
           xcodebuild -version
       - name: Gather the game and pack in the fonts
         env:
-          TOUR: ${{ inputs.tour && '1' || '0' }}
+          TOUR: ${{ inputs.tour && (inputs.short && 'short' || '1') || '0' }}
         run: node prepare.mjs
       - name: Make the Xcode project (Capacitor)
         run: |
@@ -117,7 +121,7 @@ jobs:
           APP_VERSION: ${{ inputs.version }}
         run: bash upload.sh
   pictures:
-    name: Put the tour's small pictures on the "tour" branch
+    name: Put the tour's small pictures on a "tour" branch
     if: ${{ always() && inputs.tour }}
     needs: build
     runs-on: ubuntu-latest
@@ -133,9 +137,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir branch && cd branch && git init -q && git checkout -q --orphan tour
+          B="tour-${{ inputs.machine }}"; mkdir branch && cd branch && git init -q && git checkout -q --orphan "$B"
           cp -R ../tour-out/small/. . 2>/dev/null || true
           cp ../tour-out/steps.json ../tour-out/app-log.txt . 2>/dev/null || true
           echo "Pictures from the screen tour, run $GITHUB_RUN_NUMBER. A scratch branch: safe to delete." > README.md
           git add -A && git -c user.name="tour" -c user.email="tour@users.noreply.github.com" commit -qm "Screen tour, run $GITHUB_RUN_NUMBER"
-          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tour
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$B"

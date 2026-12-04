@@ -43,7 +43,7 @@ async function main() {
   const out = (html.match(/(?:src|href)="https?:\/\/[^"]+"/g) || []);
   if (out.length) { console.log(`::error::the page still points outside the app: ${out.slice(0, 3).join(' ')}`); process.exit(1); }
   // TOUR=1 (the workflow's "tour" box): add the screen tour, a test aid for the simulator. upload.sh refuses such a page.
-  if (process.env.TOUR === '1') { const tour = await readFile(new URL('tour.js', import.meta.url), 'utf8'); if (/<\/script/i.test(tour)) { console.log('::error::tour.js may not hold a closing script tag'); process.exit(1); } html += '\n<script>\n' + tour + '\n</script>\n'; console.log('SCREEN TOUR added: this build is for the simulator only'); }
+  if (process.env.TOUR === '1' || process.env.TOUR === 'short') { const tour = await readFile(new URL('tour.js', import.meta.url), 'utf8'); if (/<\/script/i.test(tour)) { console.log('::error::tour.js may not hold a closing script tag'); process.exit(1); } html += '\n<script>\n' + (process.env.TOUR === 'short' ? 'window.TOUR_SHORT = 1;\n' : '') + tour + '\n</script>\n'; console.log('SCREEN TOUR added: this build is for the simulator only'); }
   await writeFile(new URL('index.html', WWW), html);
   console.log(`www ready: index.html ${(html.length / 1024).toFixed(0)} KB`);
 }
