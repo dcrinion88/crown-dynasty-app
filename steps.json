@@ -1,0 +1,388 @@
+[
+ {
+  "n": 1,
+  "pass": 1,
+  "name": "title",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "dpr": 2,
+  "screen": [
+   1032,
+   1376
+  ],
+  "insets": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "how": null
+ },
+ {
+  "n": 2,
+  "pass": 1,
+  "name": "new game",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 3,
+  "pass": 1,
+  "name": "new game, chosen",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 4,
+  "pass": 1,
+  "name": "the first letter",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 5,
+  "pass": 1,
+  "name": "the first council",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 4"
+  ]
+ },
+ {
+  "n": 7,
+  "pass": 1,
+  "name": "realm, goals",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 6"
+  ]
+ },
+ {
+  "n": 10,
+  "pass": 1,
+  "name": "armies",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 9"
+  ]
+ },
+ {
+  "n": 12,
+  "pass": 1,
+  "name": "rankings",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 11"
+  ]
+ },
+ {
+  "n": 14,
+  "pass": 1,
+  "name": "report a problem",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 13"
+  ]
+ },
+ {
+  "n": 17,
+  "pass": 1,
+  "name": "army orders",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 16"
+  ]
+ },
+ {
+  "n": 19,
+  "pass": 1,
+  "name": "the guide",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 18"
+  ]
+ },
+ {
+  "n": 21,
+  "pass": 1,
+  "name": "the map at war",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 20"
+  ]
+ },
+ {
+  "n": 23,
+  "pass": 1,
+  "name": "the besieging army",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 22"
+  ]
+ },
+ {
+  "n": 25,
+  "pass": 1,
+  "name": "the enemy realm",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 24"
+  ]
+ },
+ {
+  "n": 27,
+  "pass": 1,
+  "name": "a battle, drawing up",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 26"
+  ]
+ },
+ {
+  "n": 29,
+  "pass": 1,
+  "name": "a battle, the result",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 28"
+  ]
+ },
+ {
+  "n": 30,
+  "pass": 1,
+  "name": "the map, afterwards",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 29"
+  ]
+ },
+ {
+  "n": 1,
+  "pass": 1,
+  "name": "title",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "dpr": 2,
+  "screen": [
+   1032,
+   1376
+  ],
+  "insets": [
+   32,
+   0,
+   25,
+   0
+  ],
+  "how": null
+ },
+ {
+  "n": 2,
+  "pass": 1,
+  "name": "new game",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "state file: Filesystem.writeFile did not answer"
+  ]
+ },
+ {
+  "n": 3,
+  "pass": 1,
+  "name": "new game, chosen",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 4,
+  "pass": 1,
+  "name": "the first letter",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 6,
+  "pass": 1,
+  "name": "the map",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 5"
+  ]
+ },
+ {
+  "n": 8,
+  "pass": 1,
+  "name": "realm, research",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 7"
+  ]
+ },
+ {
+  "n": 10,
+  "pass": 1,
+  "name": "armies",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 9"
+  ]
+ },
+ {
+  "n": 13,
+  "pass": 1,
+  "name": "save and settings",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 12"
+  ]
+ },
+ {
+  "n": 15,
+  "pass": 1,
+  "name": "a province",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 14"
+  ]
+ },
+ {
+  "n": 17,
+  "pass": 1,
+  "name": "army orders",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 16"
+  ]
+ },
+ {
+  "n": 20,
+  "pass": 1,
+  "name": "the story of the house",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 19"
+  ]
+ },
+ {
+  "n": 21,
+  "pass": 1,
+  "name": "the map at war",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 20"
+  ]
+ },
+ {
+  "n": 23,
+  "pass": 1,
+  "name": "the besieging army",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 22"
+  ]
+ },
+ {
+  "n": 25,
+  "pass": 1,
+  "name": "the enemy realm",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 24"
+  ]
+ },
+ {
+  "n": 27,
+  "pass": 1,
+  "name": "a battle, drawing up",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 26"
+  ]
+ },
+ {
+  "n": 28,
+  "pass": 1,
+  "name": "a battle, fighting",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 27"
+  ]
+ },
+ {
+  "n": 29,
+  "pass": 1,
+  "name": "a battle, the result",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 28"
+  ]
+ }
+]
