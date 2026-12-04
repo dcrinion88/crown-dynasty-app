@@ -4,6 +4,8 @@
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (an App Store Connect API key with the Admin role) and APPLE_TEAM_ID.
 set -euo pipefail
 : "${ASC_KEY_ID:?missing}" "${ASC_ISSUER_ID:?missing}" "${ASC_KEY_P8:?missing}" "${APPLE_TEAM_ID:?missing}"
+# the screen tour (tour.js) is a test aid for the simulator: a page that holds it must never go to Apple
+for f in www/index.html ios/App/App/public/index.html; do if [ -f "$f" ] && grep -q "SCREEN-TOUR" "$f"; then echo "::error::$f holds the screen tour; build again without the tour box ticked"; exit 1; fi; done
 TMP="${RUNNER_TEMP:-/tmp}"; KEY="$TMP/AuthKey_${ASC_KEY_ID}.p8"; printf '%s\n' "$ASC_KEY_P8" > "$KEY"
 if [ -d ios/App/App.xcworkspace ]; then P=(-workspace ios/App/App.xcworkspace); else P=(-project ios/App/App.xcodeproj); fi
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")

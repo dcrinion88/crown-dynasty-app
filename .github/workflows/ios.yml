@@ -2,6 +2,8 @@
 # copied to .github/workflows/ios.yml in the app repository, where it runs.
 #   - every change to native/ : wrap the game and build it for the simulator, to prove the shell still compiles
 #   - "Run workflow" with the box ticked : also sign it and send it to App Store Connect (TestFlight)
+#   - "Run workflow" with "tour" ticked : a test build that walks through the main screens on an iPad in Apple's simulator,
+#     upright and sideways, and keeps a picture of each (native/tour.js, native/tour_run.py). Never sent to Apple.
 name: iPhone app
 on:
   workflow_dispatch:
@@ -19,6 +21,14 @@ on:
         type: choice
         default: macos-latest
         options: [macos-latest, macos-15, macos-26-intel, macos-15-intel]
+      tour:
+        description: Screen tour on an iPad in the simulator (a test build; cannot be sent to TestFlight)
+        type: boolean
+        default: false
+      device:
+        description: For the tour, part of a simulator's name (empty picks the largest iPad)
+        type: string
+        default: ''
   push:
     branches: [main]
     paths: ['native/**', '.github/workflows/ios.yml']
@@ -31,12 +41,16 @@ jobs:
   build:
     name: Wrap and build
     runs-on: ${{ inputs.machine || 'macos-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: native
     steps:
       - uses: actions/checkout@v4
+      - name: A tour build is never sent to Apple
+        if: ${{ inputs.tour && inputs.upload }}
+        run: |
+          echo "::error::tick either the tour or the upload, not both"; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -45,6 +59,8 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
           xcodebuild -version
       - name: Gather the game and pack in the fonts
+        env:
+          TOUR: ${{ inputs.tour && '1' || '0' }}
         run: node prepare.mjs
       - name: Make the Xcode project (Capacitor)
         run: |
@@ -52,6 +68,7 @@ jobs:
           # Node and may change the lowest iOS; move to it on purpose, with a test build, never by accident on the day of an upload.
           npm install --no-audit --no-fund @capacitor/core@^8 @capacitor/ios@^8 @capacitor/haptics@^8 @capacitor/filesystem@^8
           npm install --no-audit --no-fund -D @capacitor/cli@^8 @capacitor/assets@latest
+          if [ "${{ inputs.tour }}" = "true" ]; then npm install --no-audit --no-fund @capacitor/screen-orientation@^8; fi   # the tour's second way of turning the screen
           npx cap --version
           npx cap add ios
           npx capacitor-assets generate --ios || echo "::warning::the icon and splash screen were not generated"
@@ -62,7 +79,9 @@ jobs:
         run: |
           set -o pipefail
           if [ -d ios/App/App.xcworkspace ]; then P=(-workspace ios/App/App.xcworkspace); else P=(-project ios/App/App.xcodeproj); fi
-          xcodebuild "${P[@]}" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -25
+          # for the tour the app must run on this Mac's own kind of chip, whichever that is, so both kinds are built
+          if [ "${{ inputs.tour }}" = "true" ]; then EXTRA=(ONLY_ACTIVE_ARCH=NO); else EXTRA=(); fi
+          xcodebuild "${P[@]}" -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO "${EXTRA[@]}" build | tail -25
       - name: Check the built app
         run: |
           APPDIR="$(find ~/Library/Developer/Xcode/DerivedData -type d -name 'App.app' -path '*iphonesimulator*' | head -1)"; echo "built app: $APPDIR"
@@ -74,6 +93,20 @@ jobs:
           echo "name under the icon: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APPDIR/Info.plist")"
           echo "lowest iOS: $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APPDIR/Info.plist")"
           echo "size of the built app (simulator build, not the store download): $(du -sh "$APPDIR" | cut -f1)"
+      - name: Screen tour on an iPad in the simulator
+        if: ${{ inputs.tour }}
+        run: |
+          APPDIR="$(find ~/Library/Developer/Xcode/DerivedData -type d -name 'App.app' -path '*iphonesimulator*' | head -1)"
+          lipo -archs "$APPDIR/App" || true
+          python3 tour_run.py tour-out "$APPDIR" "${{ inputs.device }}"
+      - name: Keep the pictures
+        if: ${{ always() && inputs.tour }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tour
+          path: native/tour-out
+          retention-days: 14
+          if-no-files-found: warn
       - name: Archive and send to TestFlight
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload }}
         env:
@@ -83,3 +116,26 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APP_VERSION: ${{ inputs.version }}
         run: bash upload.sh
+  pictures:
+    name: Put the tour's small pictures on the "tour" branch
+    if: ${{ always() && inputs.tour }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tour
+          path: tour-out
+      - name: Push them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir branch && cd branch && git init -q && git checkout -q --orphan tour
+          cp -R ../tour-out/small/. . 2>/dev/null || true
+          cp ../tour-out/steps.json ../tour-out/app-log.txt . 2>/dev/null || true
+          echo "Pictures from the screen tour, run $GITHUB_RUN_NUMBER. A scratch branch: safe to delete." > README.md
+          git add -A && git -c user.name="tour" -c user.email="tour@users.noreply.github.com" commit -qm "Screen tour, run $GITHUB_RUN_NUMBER"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" tour
