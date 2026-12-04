@@ -1,0 +1,80 @@
+[
+ {
+  "n": 1,
+  "pass": 1,
+  "name": "title",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [],
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+  "dpr": 2,
+  "screen": [
+   1032,
+   1376
+  ],
+  "insets": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "how": null
+ },
+ {
+  "n": 2,
+  "pass": 1,
+  "name": "new game",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 3,
+  "pass": 1,
+  "name": "the first letter",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 4,
+  "pass": 1,
+  "name": "the map",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": [
+   "no answer from the build machine for step 3"
+  ]
+ },
+ {
+  "n": 5,
+  "pass": 1,
+  "name": "realm, goals",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 6,
+  "pass": 1,
+  "name": "court",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ },
+ {
+  "n": 7,
+  "pass": 1,
+  "name": "save and settings",
+  "w": 1032,
+  "h": 1376,
+  "out": [],
+  "notes": []
+ }
+]
