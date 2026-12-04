@@ -24,6 +24,11 @@ put UIUserInterfaceStyle string Dark
 put UIRequiresFullScreen bool true
 # no encryption of its own, so Apple does not ask at every upload
 put ITSAppUsesNonExemptEncryption bool false
+# The picture of a house's story can be saved to the player's photos, from the share sheet or by pressing and holding it.
+# iOS closes an app at once if it adds to the photo library without having said why, so the reason is given here. It is the
+# only permission the app can ever ask for, and it is asked only at that moment.
+plutil -replace NSPhotoLibraryAddUsageDescription -string "Saves the picture of the story of your house to your photos, when you choose to." "$PL"
+[ -n "$(pb "Print :NSPhotoLibraryAddUsageDescription")" ] || { echo "::error::the reason for saving to the photo library was not set"; exit 1; }
 # The privacy manifest. The Filesystem plug-in (the second copy of every save) reads the dates of files, and Capacitor itself
 # keeps a setting or two in the app's defaults; Apple asks every app to give its reason for both. Nothing is collected or tracked.
 cat > ios/App/App/PrivacyInfo.xcprivacy <<'XML'
