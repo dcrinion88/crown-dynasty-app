@@ -87,7 +87,9 @@ while True:
           ('  STICKS OUT: ' + json.dumps(s['out'])) if s.get('out') else '', ('  notes: ' + json.dumps(s['notes'])) if s.get('notes') else ''), flush=True)
     if s['name'] == 'end': break
     if s['name'] == 'turn': turn(); shot('%02d-turn.png' % s['n'])
-    elif s['name'] != 'done': shot('%02d-%s.png' % (s['n'], re.sub(r'[^a-z0-9]+', '-', s['name'].lower()).strip('-')))
+    elif s['name'] != 'done':
+        # twice, a few seconds apart, keeping the second: the first asks the simulator for a fresh frame, the second gets it
+        f = '%02d-%s.png' % (s['n'], re.sub(r'[^a-z0-9]+', '-', s['name'].lower()).strip('-')); time.sleep(2); shot(f); time.sleep(3); shot(f)
     open(os.path.join(tour, 'ack.txt'), 'w').write(str(s['n']))
 if os.path.exists(os.path.join(tour, 'log.json')): shutil.copy(os.path.join(tour, 'log.json'), os.path.join(OUT, 'tour-log.json'))
 

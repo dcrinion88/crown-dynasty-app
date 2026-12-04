@@ -37,8 +37,13 @@
     return bad.slice(0, 8);
   }
   function insets() { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(d); const s = getComputedStyle(d); const v = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(x => Math.round(parseFloat(x) || 0)); d.remove(); return v; }
+  // the clock is held for the whole tour: a still screen is one the simulator can keep up with, and no letter arrives over a scene
+  const hold = () => { try { if (typeof S !== 'undefined' && S && S.speed) { S.speed = 0; if (typeof updateTop === 'function') updateTop(); } } catch (e) { } };
+  // a small number in the corner says which step a picture really shows (a slow simulator can hand over an old frame)
+  const tag = document.createElement('div'); tag.style.cssText = 'position:fixed;right:3px;bottom:1px;z-index:99999;font:9px/1 monospace;color:#8a8f98;pointer-events:none';
   async function step(name, extra) {
-    await sleep(700);
+    hold(); if (!tag.isConnected) document.body.appendChild(tag); tag.textContent = String(n + 1);
+    await sleep(1500);
     const info = Object.assign({ n: n + 1, pass, name, w: innerWidth, h: innerHeight, out: name === 'turn' || name === 'done' ? [] : measure(), notes: notes.splice(0) }, extra || {});
     n++; log.push(info); await keep();
     let wrote = false; for (let i = 0; i < 4 && !wrote; i++) { try { await fs('writeFile', { path: 'tour/step.txt', data: JSON.stringify(info), encoding: 'utf8', recursive: true }); wrote = true; } catch (e) { note('step file: ' + e.message); await sleep(1500); } }
@@ -48,7 +53,7 @@
     note('no answer from the build machine for step ' + n);
   }
   const close = () => { try { closeModal(); closeSheet(); if (svP != null) closeSiege(); if (cvP != null) closeCity(); q('#guide').hidden = true; clearSel(); } catch (e) { note('close: ' + e.message); } };
-  async function scene(name, fn) { close(); try { await fn(); } catch (e) { note(name + ': ' + e.message); } await step(name); }
+  async function scene(name, fn) { hold(); close(); try { await fn(); } catch (e) { note(name + ': ' + e.message); } await step(name); }
   // three years of ordinary life, then a war, a siege and a second army (as in tests/crawl.py)
   function warState() {
     modalOpen = false; closeModal(); S.queue = []; const me = ME(); me.gold = 5000; me.mp = 20000;
