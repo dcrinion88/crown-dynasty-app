@@ -949,7 +949,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v127, 2026-12-05';
+const BUILD_ID = 'v128, 2026-12-05';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2129,7 +2129,7 @@ const LOG_MINOR = [
 ];
 // news that is worth a line but not worth stopping the swift clock for
 const SWIFT_CALM = /^(Goal achieved|A poor harvest|The harvest|A fine harvest|A good harvest|A bumper harvest)/;
-function logGroup(t, k) { for (const [re, g] of LOG_MINOR) if (re.test(t)) return g === 'warn' && k === 'bad' ? null : g; return null; }   // an adviser's grave warning is never minor
+function logGroup(t, k) { for (const [re, g] of LOG_MINOR) if (re.test(t)) return (g === 'warn' || g === 'battles') && k === 'bad' ? null : g; return null; }   // an adviser's grave warning is never minor, nor a battle you lost (v128: it slows the Swift clock even when your commanders fought it)
 // what the default view shows: your own important news, and the great events of the world
 function logMajor(l) { return !l.m && (l.sc === 'me' || l.k === 'big' || l.k === 'news'); }
 function log(t, k = 'info', p = null, sc = null) {
@@ -2860,7 +2860,7 @@ function checkBattles() {
       if (playerIn && !S.opt.autoBattle && !lopsided) { (S.pendingBattles ||= []).push({ loc: +loc, A: sideA.map(x => x.id), B: sideB.map(x => x.id) }); return; }
       if (playerIn && lopsided) { const bt = setupBattle(+loc, sideA, sideB); autoResolve(bt); const res = finishBattle(bt); const won = res.w === S.player || sideAlly(res.w, S.player); const t = won ? `Battle of ${SITES[+loc].n}: your army brushes aside a far weaker force (losses ${fmtK(bt.losses[bt.over])} against ${fmtK(bt.losses[bt.over === 'A' ? 'B' : 'A'])}).` : `Battle of ${SITES[+loc].n}: your army is overwhelmed by a far larger host and flees.`; if (typeof toast === 'function') toast(t, won ? 'good' : 'bad'); return; }
       const bt = setupBattle(+loc, sideA, sideB);
-      if (playerIn) { const ps = sideA.some(x => x.o === S.player) ? 'A' : 'B'; const T = tacSetup(bt, ps); tacQuick(T); const res = tacFinish(T, bt); const won = res.w === S.player || sideAlly(res.w, S.player); log(`Battle of ${SITES[+loc].n}, fought by your general: ${won ? 'victory' : 'defeat'} (losses ${fmtK(bt.losses[ps])} against ${fmtK(bt.losses[otherSide(ps)])}).`, won ? 'good' : 'bad', +loc, 'me'); }
+      if (playerIn) { const ps = sideA.some(x => x.o === S.player) ? 'A' : 'B'; const T = tacSetup(bt, ps); tacQuick(T); bt.quiet = true; const res = tacFinish(T, bt);   /* (v128) one line in the chronicle for one battle: the one below */ const won = res.w === S.player || sideAlly(res.w, S.player); log(`Battle of ${SITES[+loc].n}, fought by your general: ${won ? 'victory' : 'defeat'} (your losses ${fmtK(bt.losses[ps])}, theirs ${fmtK(bt.losses[otherSide(ps)])}).${won ? '' : ' ' + tacWhy(T, ps)}`, won ? 'good' : 'bad', +loc, 'me'); }
       else { autoResolve(bt); finishBattle(bt); }
       return;
     }
@@ -2951,7 +2951,7 @@ function finishBattle(bt) {
   if (pl === 'won') { S.stats.battlesWon++; missionBattle(lo, bt, w, l); } if (pl === 'lost') { S.stats.battlesLost++; S.stats.lastLost = { day: S.day, at: bt.loc }; }
   if (bt.captured && ((bt.captured === 'A' ? bt.A : bt.B).some(id => S.armies[id] && S.armies[id].o === S.player) || (bt.captured === l && lo === S.player))) { captureRuler(bt.captured === w ? lo : wo); }
   const where = SITES[bt.loc].n;
-  if (pl || (bt.start.A + bt.start.B >= 6000 && ((wo && notable(wo)) || (lo && notable(lo))))) log(`Battle of ${where}: ${R(wo) ? R(wo).n : '?'} defeats ${R(lo) ? R(lo).n : '?'} (losses ${fmtK(bt.losses[w])} vs ${fmtK(bt.losses[l])}).`, pl === 'won' ? 'good' : pl === 'lost' ? 'bad' : 'war', bt.loc);
+  if (!bt.quiet && (pl || (bt.start.A + bt.start.B >= 6000 && ((wo && notable(wo)) || (lo && notable(lo)))))) log(`Battle of ${where}: ${R(wo) ? R(wo).n : '?'} defeats ${R(lo) ? R(lo).n : '?'} (losses ${fmtK(bt.losses[w])} vs ${fmtK(bt.losses[l])}).`, pl === 'won' ? 'good' : pl === 'lost' ? 'bad' : 'war', bt.loc);
   return { w: wo, l: lo };
 }
 function hasOccupied(id) { for (let i = 0; i < NS; i++) if (S.prov[i].ctrl === id) return true; return false; }
@@ -3033,7 +3033,7 @@ function yearly(first) {
 const UNIQUE_NAMES = new Set(['Salah ad-Din', 'Baybars', 'Qalawun', 'Temüjin', 'Subutai', 'Jebe', 'Alp Arslan', 'Konchak', 'Köten']);
 // a successor's name: never the old ruler's, nor one the realm has used lately, nor a name history gave to one man only
 function aiHeirName(r, pool) { const used = new Set([r.ruler && r.ruler.name, ...(r.pastNames || [])].filter(Boolean).map(n => n.replace(/ [IVX]+$/, ''))); const fresh = pool.filter(n => !UNIQUE_NAMES.has(n) && !used.has(n)); const ok = pool.filter(n => !UNIQUE_NAMES.has(n)); return pick(fresh.length ? fresh : ok.length ? ok : pool); }
-function aiSuccession(r) {
+function aiSuccession(r, opt = {}) {
   const cul = CULTURES[r.cul] || CULTURES.anglo;
   const old = r.ruler.name; r.pastNames = [...(r.pastNames || []), old].slice(-8);
   const base = aiHeirName(r, cul.m); const female = rnd() < 0.06;
@@ -3041,7 +3041,10 @@ function aiSuccession(r) {
   if (r.kind === 'R') r.ruler.name = (r.id === 'VEN' ? 'Doge ' : 'Consul ') + base;
   if (r.id === 'PAP') r.ruler.name = 'Pope ' + pick(['Lucius III', 'Urban III', 'Gregory VIII', 'Clement III', 'Celestine III', 'Innocent III', 'Honorius III', 'Gregory IX', 'Innocent IV', 'Alexander IV', 'Urban IV', 'Clement IV', 'Gregory X', 'Nicholas III', 'Martin IV', 'Boniface VIII']);
   r.stab -= 8 + rnd() * 12;
-  if (typeof lineFails === 'function' && lineFails(r, old)) { log(`${old}, ruler of the ${r.n}, has died without an heir. Your house has a claim to the crown.`, 'good', r.cap, 'me'); return; }
+  // (v128) one line for one death: a kinsman crowned or refused says so itself, and only a claim that goes to the lords is told here
+  { const lf = !opt.noClaim && typeof lineFails === 'function' ? lineFails(r, old) : false;
+    if (lf === 'claim') { log(`${old}, ruler of the ${r.n}, has died without an heir. Your house has a claim to the crown.`, 'good', r.cap, 'me'); return; }
+    if (lf) return; }
   if (notable(r.id)) log(`${old} of ${r.n} has died. ${r.ruler.name} succeeds.`, 'info', r.cap);
   // succession crisis in big feudal realms
   if (r.stab < 30 && provsOf(r.id).length >= 6 && rnd() < 0.35) {
@@ -3105,7 +3108,8 @@ function absorbRealm(id, into, how) {
   S.stats.protected = (S.stats.protected || 0) + 1;
   if (how === 'quiet') return;
   if (how === 'union') { S.stats.unions = (S.stats.unions || 0) + 1; log(`The crowns of ${g.n} and ${n} are joined: ${ps.length} provinces and all their soldiers now follow ${g.n}.`, 'bad', g.cap ?? null, 'me'); queueEvent('unionOfCrowns', { n, into: g.n, k: ps.length, total: provsOf(into).length }); return; }
-  log(`Fearing your power, ${n} places itself under the protection of ${g.n}: its ${ps.length} province${ps.length === 1 ? '' : 's'} and its soldiers are theirs now.`, 'bad', g.cap ?? null, 'me');
+  { const pl = typeof pluralName === 'function' && pluralName(n);   // (v128) 'the Papal States place themselves', not 'place itself'
+    log(`Fearing your power, ${n} ${pl ? 'place themselves' : 'places itself'} under the protection of ${g.n}: ${pl ? 'their' : 'its'} ${ps.length} province${ps.length === 1 ? '' : 's'} and ${pl ? 'their' : 'its'} soldiers are theirs now.`, 'bad', g.cap ?? null, 'me'); }
   if (!S.flags.protectionSeen) { S.flags.protectionSeen = 1; queueEvent('protection', { n, into: g.n, k: ps.length }); }
 }
 function leagueReach() {
@@ -3420,7 +3424,7 @@ function climateYear() {
   const land = []; for (let p = 0; p < NS; p++) if (!SITES[p].sea && S.prov[p] && !S.prov[p].wild && S.prov[p].o) land.push(p);
   const n = rnd() < 0.5 ? 1 : rnd() < 0.6 ? 2 : 0;
   for (let i = 0; i < n && land.length; i++) { const p = pick(land); const s = SITES[p]; const d = { lat: s.lat, lon: s.lon, km: 450 + rnd() * 500, sev: 0.68 + rnd() * 0.14, left: 1 + (rnd() < 0.55 ? 1 : 0) + (rnd() < 0.2 ? 1 : 0), n: s.n }; S.droughts.push(d);
-    const me = ME(); if (me && me.alive && me.cap != null && geoKm(SITES[me.cap].lat, SITES[me.cap].lon, d.lat, d.lon) < d.km) { const yrs = d.left + 1; log(`A dry spell settles over the lands around ${d.n}. Your reeves fear for this harvest${yrs === 2 ? ' and the next' : yrs > 2 ? ' and the two after it' : ''}. Fill the granaries.`, 'bad', p, 'me'); } }
+    const me = ME(); if (me && me.alive && me.cap != null && geoKm(SITES[me.cap].lat, SITES[me.cap].lon, d.lat, d.lon) < d.km) { const yrs = d.left + 1; log(`${S.prov[p].o === S.player ? `A dry spell settles over your lands around ${d.n}.` : `A dry spell spreads from the lands around ${d.n} into your own.`} Your reeves fear for this harvest${yrs === 2 ? ' and the next' : yrs > 2 ? ' and the two after it' : ''}. Fill the granaries.`, 'bad', p, 'me'); } }
 }
 function setEdge(a) { const e = SITES[a.loc].adj.find(x => x[0] === a.path[0]); const sea = !!(e && (e[2] || (a.atSea && coastHop(a.loc, a.path[0])))); a.edge = e ? Math.max(1, edgeDays(a, a.loc, a.path[0], e[1], sea) - (sea && a.atSea ? 5 : 0)) : 3; a.edgeSea = sea; }
 // two shores side by side: a ship already at sea can sail from one to the other
@@ -3573,7 +3577,9 @@ function peaceVerdict(w, terms) {
     if (side === 'd') {   // they attacked you
       const stopped = (myWins > 0 && ps >= 0) || ps >= 10 || months > 24 || (months >= 6 && F.theirs < F.mine * 0.5);   // even a far weaker attacker needs half a year to see it cannot win
       if (!stopped) { why.push(`They went to war to take your land and nothing has yet stopped them. Beat their army in the field${months > 12 ? ', or hold out another year' : ', or hold out until the war wearies them'}.`); return { ok: false, why }; }
-      why.push(myWins > 0 ? 'You have beaten them in the field: their attack has failed.' : 'Their attack has come to nothing.'); return { ok: true, why };
+      // (v128) the reason given is the one that holds: not "you have beaten them in the field" after a war of their victories (the second play, 1226)
+      const theirWins = (w.fw && w.fw[side === 'a' ? 'd' : 'a']) || 0;
+      why.push(myWins > 0 && myWins >= theirWins && ps >= 0 ? 'You have beaten them in the field: their attack has failed.' : ps >= 10 ? 'The war has gone against them: their attack has failed.' : months > 24 ? 'Two years of war have not won them what they came for: they are ready to end it.' : months >= 6 && F.theirs < F.mine * 0.5 ? 'Their army is too weak to carry the attack any further.' : 'Their attack has come to nothing.'); return { ok: true, why };
     }
     if (F.theirs > F.mine * 1.1 && months < 12 && ps < 10 && !myWins) { why.push('You began this war, and they are the stronger: they mean to make you pay for it. Win a battle, or take something of theirs to bargain with.'); return { ok: false, why }; }
     why.push('They will be glad to see the war ended.'); return { ok: true, why };
@@ -3630,7 +3636,7 @@ function newChild(parent) {
   return c;
 }
 function gameOver(why) {
-  if (S.over) return; computeRanking();
+  if (S.over) return; computeRanking(); rankHistOnce();
   const pos = S.rank.findIndex(r => r.id === S.player) + 1;
   S.over = { why, pos, year: yearOf(S.day) }; S.paused = true;
   saveGame();
@@ -3658,6 +3664,8 @@ function computeRanking() {
   const pi = rows.findIndex(r => r.id === S.player);
   S.rankHist.push({ y: yearOf(S.day), pos: pi + 1, score: pi >= 0 ? rows[pi].score : 0 });
 }
+// (v128) the judgement reckons the ranking again on a day that already has its entry (1 January 1340): keep the newer one only
+function rankHistOnce() { const H = S.rankHist || []; if (H.length >= 2 && H[H.length - 1].y === H[H.length - 2].y) H.splice(H.length - 2, 1); }
 
 // ---------- scripted history ----------
 const SCRIPTED = [
@@ -5166,6 +5174,25 @@ function tacDrill(T, b, sd, en) {
 }
 // ---- quick battle: both sides commanded by their generals, in an instant ----
 // your general decides, as theirs does, whether to lead from the front
+// (v128) why a battle went against a side, in a few words, for a battle its general fought out of the player's sight (the second
+// play lost 33 battles to England, often with more men, and nothing said why). Measured the same way as "Compare forces":
+// head count, the worth of the average man, steadiness, experience, the commander, and who held the ground.
+function tacWhy(T, sd) {
+  const os = sd === 'A' ? 'B' : 'A';
+  const st = s => { const bl = T.blocks.filter(b => b.sd === s); const men = sum(bl, b => b.men0) || 1; const w = f => sum(bl, b => f(b) * b.men0) / men;
+    return { men, q: w(b => tIsRanged(b) ? Math.sqrt((b.atk + (b.ra || 0) * 0.6) * (b.def + 1)) : Math.sqrt(b.atk * b.def)), mor: w(b => b.mor0), xp: w(b => b.xp || 0), mar: (T.cmd[s] && T.cmd[s].mar) || 0 }; };
+  const me = st(sd), th = st(os); const qw = q => q >= 6 ? 'elite' : q >= 4.6 ? 'good troops' : q >= 3.4 ? 'regulars' : 'raw levies';
+  const why = [];
+  if (th.men > me.men * 1.12) why.push(`they had the numbers (${fmtK(th.men)} against ${fmtK(me.men)})`);
+  if (th.q > me.q * 1.12) why.push(qw(th.q) === qw(me.q) ? 'theirs were the better-armed men' : `theirs were ${qw(th.q)} against your ${qw(me.q)}`);
+  if (th.mor > me.mor * 1.15) why.push('their ranks were steadier');
+  if (th.xp >= me.xp + 15) why.push(`their men were ${th.xp >= 30 ? 'veterans' : 'seasoned'}${me.xp < 10 ? ' and yours green' : ''}`);
+  if (th.mar >= me.mar + 3) why.push(`their general was the abler (war skill ${th.mar} against ${me.mar})`);
+  if (T.defender === os && !why.length) why.push('they held the ground');
+  if (!why.length) return T.why === 'time' ? 'Neither side broke; they held the field at nightfall.' : 'An even fight, lost on the day.';
+  const s2 = why.slice(0, 2); const txt = s2.length > 1 ? `${s2[0]}, and ${s2[1]}` : s2[0];
+  return txt[0].toUpperCase() + txt.slice(1) + '.';
+}
 function tacQuick(T) { T.auto = true; T.phase = 'battle'; if (T.ps) { const c = T.cmd[T.ps]; if (c && !c.chosen && !c.front) tacAICommander(T, T.ps); tacAIOrders(T, T.ps, true); } let n = 0; while (!T.over && n++ < 4000) tacStep(T, 0.25); if (!T.over) { T.over = 'A'; T.why = 'time'; } return T; }
 
 // ---------- frontier castles: control of the roads, stationed garrisons, and neighbours who notice ----------
@@ -5802,7 +5829,7 @@ const RANDOM = [
   { k: 'pilgrimage', cd: 15, w: () => 0.25, title: 'The Pilgrim Road', scene: 'envoy', text: () => `Your confessor urges a pilgrimage to ${pilgrimSite()}. The journey would take half a year, and the realm would be ruled by the council while you are away.`, choices: () => [['Go on pilgrimage', 'Prestige +12, clergy +15 for 5 years; stability −6 for half a year', () => { ME().prestige += 12; mod({ m: 60, cle: 15, label: 'Pilgrim ruler' }); mod({ m: 6, stab: -6, label: 'Ruler abroad' }); }], ['Send rich gifts instead', '−' + gp(60) + ' gold; clergy +6', () => { ME().gold -= gp(60); mod({ m: 36, cle: 6, label: 'Pious gifts' }); }], ['The realm needs me here', '', () => { }]] },
   { k: 'relic', cd: 12, w: () => relFam(ME().rel) === 'chr' || ME().rel === 'buddhist' ? 0.3 : 0, title: 'A Relic for Sale', scene: 'church', text: () => `A travelling monk offers ${ME().rel === 'buddhist' ? 'a tooth of the Buddha, carried from Lanka' : pick(['a finger of Saint Andrew', 'a thorn from the Crown of Thorns', 'a piece of the True Cross', 'the jawbone of Saint Brigid'])}. He swears by his soul it is genuine.`, choices: () => [['Buy it for the cathedral', '−' + gp(100) + ' gold; clergy +15 for 10 years, prestige +8', () => { ME().gold -= gp(100); ME().prestige += 8; mod({ m: 120, cle: 15, label: 'Holy relic' }); }], ['Have him thrown out', '', () => { }]] },
   { k: 'silver', cd: 20, w: () => randMyProv(p => ['h', 'm'].includes(SITES[p].t) && !S.prov[p].resO && !BUILDINGS.mine.res.includes(SITES[p].res)) != null ? 0.25 : 0, title: 'Silver in the Hills', scene: 'forest', setup: () => ({ p: randMyProv(p => ['h', 'm'].includes(SITES[p].t) && !S.prov[p].resO && !BUILDINGS.mine.res.includes(SITES[p].res)) }), text: d => `Shepherds near ${SITES[d.p].n} have found a vein of silver in a stream bed. Your steward is already counting.`, choices: d => [['Open a royal mine', `−${gp(60)} gold; ${SITES[d.p].n} gains a silver mine`, () => { ME().gold -= gp(60); S.prov[d.p].resO = 'silver'; S.prov[d.p].b.mine = 1; }], ['Sell the rights to the Lombards', '+' + gp(120) + ' gold now', () => { ME().gold += gp(120); }]] },
-  { k: 'woolBoom', cd: 10, w: () => myProvs().some(p => ['wool', 'cloth', 'silk', 'wine', 'spices', 'horses', 'furs'].includes(SITES[p].res)) ? 0.35 : 0, title: 'Foreign Buyers', scene: 'market', setup: () => ({ p: randMyProv(p => ['wool', 'cloth', 'silk', 'wine', 'spices', 'horses', 'furs'].includes(SITES[p].res)) }), text: d => `Merchants from far away are buying every bale of ${SITES[d.p].res} that ${SITES[d.p].n} can produce, and paying in good coin.`, choices: d => [['Let trade flow freely', 'Trade income +15% for 5 years', () => mod({ m: 60, trade: 0.15, label: 'Export boom' })], ['Tax every bale', '+' + gp(100) + ' gold now; towns −5', () => { ME().gold += gp(100); mod({ m: 24, bur: -5, label: 'Export duty' }); }]] },
+  { k: 'woolBoom', cd: 10, w: () => myProvs().some(p => ['wool', 'cloth', 'silk', 'wine', 'spices', 'horses', 'furs'].includes(SITES[p].res)) ? 0.35 : 0, title: 'Foreign Buyers', scene: 'market', setup: () => ({ p: randMyProv(p => ['wool', 'cloth', 'silk', 'wine', 'spices', 'horses', 'furs'].includes(SITES[p].res)) }), text: d => `Merchants from far away are buying ${({ wool: 'every bale of wool', cloth: 'every bolt of cloth', silk: 'every bale of silk', wine: 'every cask of wine', spices: 'every sack of spices', horses: 'every horse', furs: 'every pelt' })[SITES[d.p].res] || 'every bale of ' + SITES[d.p].res} that ${SITES[d.p].n} can produce, and paying in good coin.`, choices: d => [['Let trade flow freely', 'Trade income +15% for 5 years', () => mod({ m: 60, trade: 0.15, label: 'Export boom' })], ['Tax every bale', '+' + gp(100) + ' gold now; towns −5', () => { ME().gold += gp(100); mod({ m: 24, bur: -5, label: 'Export duty' }); }]] },
   { k: 'scholar', cd: 8, w: () => 0.35, title: 'A Wandering Scholar', scene: 'study', text: () => `A scholar who has studied in ${pick(['Toledo', 'Baghdad', 'Bologna', 'Paris', 'Constantinople', 'Kaifeng', 'Nalanda', 'Cairo'])} asks for your patronage. He carries translations of works your own scholars have never seen.`, choices: () => [['Take him into your service', '−' + gp(60) + ' gold; research +100', () => { ME().gold -= gp(60); if (ME().research) ME().research.prog += 100; else ME()._bank = (ME()._bank || 0) + 100; }], ['Send him on his way', '', () => { }]] },
   { k: 'refugees', cd: 12, w: () => 0.3, title: 'Refugees at the Border', scene: 'envoy', text: () => `A column of families has reached your border, driven out of ${pick(['a neighbouring kingdom', 'a city sacked in war', 'lands ruined by famine'])}. Among them are weavers, smiths and merchants, many of another faith.`, choices: () => [['Let them settle', 'Capital population +8%, towns +8; clergy −5', () => { S.prov[ME().cap].pop *= 1.08; mod({ m: 48, bur: 8, cle: -5, label: 'Refugees welcomed' }); }], ['Turn them away', 'Clergy +3', () => mod({ m: 24, cle: 3, label: 'Borders closed' })]] },
   { k: 'hungry', cd: 8, w: () => neighbours(S.player).some(n => R(n).famine) ? 0.8 : 0, title: 'Hungry Neighbours', scene: 'famine', setup: () => ({ r: neighbours(S.player).find(n => R(n).famine) }), text: d => `Famine stalks ${R(d.r).n}. Their envoy begs for grain from your stores.`, choices: d => [['Give them grain', `−2 months of food; ${R(d.r).n} +35`, () => { ME().food = Math.max(0, ME().food - ME().last.foodNeed * 2); addRel(S.player, d.r, 35); }], ['Sell it dear', `−2 months of food, +${Math.round(ME().last.foodNeed * 0.25)} gold`, () => { ME().food = Math.max(0, ME().food - ME().last.foodNeed * 2); ME().gold += Math.round(ME().last.foodNeed * 0.25); addRel(S.player, d.r, 5); }], ['Refuse', `${R(d.r).n} −10`, () => addRel(S.player, d.r, -10)]] },
@@ -5886,7 +5913,10 @@ function doMarriage(forId, cand) {
 function genMarriageOffer() {
   const me = ME(); const kids = heirCandidates().filter(c => ageOf(c) >= 16 && !c.spouseObj);
   const to = !me.ruler.spouse && ageOf(me.ruler) >= 18 ? 'ruler' : kids.length ? pick(kids).id : null; if (!to) return;
-  const cands = marriageCandidates(to).filter(c => !c.local && rel(c.realm, S.player) > -20); if (!cands.length) return;
+  // (v128) an offer comes from a house of your own faith, and seldom from one far greater than yours (great houses look to their
+  // equals; the second play was offered the Holy Roman Empire, the Almohads in the middle of a crusade, France and Hungary)
+  const myDev = realmDev(S.player) + 5;
+  const cands = marriageCandidates(to).filter(c => !c.local && rel(c.realm, S.player) > -20 && relFam(c.rel) === relFam(me.rel) && ((realmDev(c.realm) + 5) <= myDev * 2.5 || rnd() < 0.12)); if (!cands.length) return;
   const c = pick(cands); queueEvent('marriageOffer', { from: c.realm, cand: c, to });
 }
 function genAllianceOffer() {
@@ -6131,7 +6161,7 @@ function msnInvade(who, target, n, tag, cb = 'conquest', land = false) {
   const a = msnSpawn(who, cands[0], Math.round(n * msnScale()), { tag, xp: 25 }); a.invade = target; let at = cands[0];
   for (const p of cands.slice(0, 25)) { a.loc = p; if (findPath(a, p, u => u === target, 200, { pass: true })) { at = p; break; } }
   a.loc = at;
-  log(`${tag}: ${fmtK(armyMen(a))} men ${land && SITES[at].coast && !/robber/i.test(tag) ? 'land' : 'gather'} at ${SITES[at].n}, marching on ${SITES[target].n}.`, 'bad', at);
+  log(`${tag}: ${fmtK(armyMen(a))} men ${land && SITES[at].coast && !/robber/i.test(tag) ? 'land' : 'gather'} at ${SITES[at].n}${target === at ? ', and lay waste to it' : `, marching on ${SITES[target].n}`}.`, 'bad', at);   // (v128) not 'land at Derry, marching on Derry'
   return { host: a.id, foe: who, big: Math.round(armyMen(a) * 0.7) };
 }
 // the nearest living realm (not the player's) that passes a test, if it has land within km of the capital
@@ -7975,6 +8005,11 @@ function dynastyMonthly() {
     if (c.spouseObj && ca >= 16 && rnd() < deathChance(ageOf(c.spouseObj))) { if (line.indexOf(c) < 6) log(`${c.spouseObj.name}, ${c.sex === 'F' ? 'husband' : 'wife'} of ${c.name}, dies.`, 'info'); (c.pastSpouses ||= []).push({ ...c.spouseObj, died: S.day }); c.spouseObj = null; }
     if (ca >= 10 && c.alive !== false && rnd() < deathChance(ca)) { c.alive = false; c.died = S.day; c.how = ca < 50 ? 'died young' : 'died of age and illness'; if (c.gov != null) c.gov = null; if (me.heir === c.id) me.heir = null; if (line.indexOf(c) < 8) log(`${c.name}, your ${c._rel}, dies at ${ca}.`, 'bad'); }
   }
+  // (v128) those out of the line (exiles, claimants who kept their lands, kin in holy orders) still grow old and die: the second
+  // play's exiled son was alive at 141. Kin wearing foreign crowns are not touched here unless they too are out of the line.
+  { const inL = new Set(line.map(c => c.id)); const rc = typeof rulerChar === 'function' ? rulerChar() : null;
+    for (const id in S.chars) { const c = S.chars[id]; if (!c || c.alive === false || c.born == null || inL.has(id) || (rc && rc.id === id)) continue;
+      const ca = ageOf(c); if (ca >= 10 && (ca >= 95 || rnd() < deathChance(ca))) { c.alive = false; c.died = S.day; c.how = 'died of age and illness'; if (c.gov != null) c.gov = null; } } }
   if (me.regency && ageOf(ru) >= 16) { me.regency = false; log(`${ru.name} comes of age and rules in ${hisHer(ru)} own right. The regency ends.`, 'good'); }
   // the ruler's own end
   // a ruler's life: no fixed span. Death often comes after an illness that gives warning
@@ -8105,7 +8140,7 @@ function battleRulerRisk(bt, w, l) {
 
 // 1340: the world sits in judgement
 function finalJudgement() {
-  if (S.over) return; computeRanking();
+  if (S.over) return; computeRanking(); rankHistOnce();
   const pos = S.rank.findIndex(r => r.id === S.player) + 1;
   const last = (S.rankHist || []).slice(-10); const avg = last.length ? sum(last, x => x.pos) / last.length : pos;
   const heir = heirReady();
@@ -8145,16 +8180,35 @@ function crownOdds(id) {
   const v = sum(f, x => x[1]); return { f, v, p: clamp(0.35 + v / 100, 0.04, 0.9) };
 }
 // called when an AI ruler dies: does the line fail, and is your house next in blood?
+// (v128) foreign crowns are rare and earned (the second play's whole game won eight of them through marriage offers, the
+// Holy Roman Empire among them, which took a realm of 8 provinces to 50 and first place for good): a great house's line seldom
+// fails outright, no crown passes between faiths, and a kinsman is crowned only if the foreign lords would have him (the same
+// reckoning as for the ruler: their opinion, your prestige, faith, people, and above all the size of your realm beside theirs).
+// Returns 'kin' (a kinsman crowned), 'claim' (the ruler's claim goes before their lords as a letter), 'refused' (they would
+// not have your kinsman: logged here) or false (their own heir follows, as for any other realm).
+function lineFailChance(r, near) { const n = provsOf(r.id).length; return (near ? 0.08 : 0.04) * (n >= 20 ? 0.3 : n >= 8 ? 0.6 : 1); }
 function lineFails(r, oldName) {
   if (!S.realms[S.player] || !S.realms[S.player].alive || S.over) return false;
   const tie = bloodTies()[r.id]; if (!tie) return false;
+  if (relFam(r.rel) !== relFam(ME().rel)) return false;   // a house of another faith looks to its own kin
   if ((S.queue || []).some(q => q.key === 'throneEmpty')) return false;
-  if (rnd() >= (tie.near ? 0.22 : 0.12)) return false;
-  // one of your kin carries their blood: the crown goes to them, and comes to you only if they inherit your own
+  if (rnd() >= lineFailChance(r, tie.near)) return false;
+  // one of your kin carries their blood: the crown goes to them if the lords will have them, and comes to you only if they inherit your own
   const who = typeof bloodCarrier === 'function' ? bloodCarrier(r.id) : null;
-  if (who && who !== 'ruler') { kinInherit(r.id, who, oldName); return true; }
+  if (who && who !== 'ruler') {
+    const odds = crownOdds(r.id); const c = S.chars[who];
+    if (rnd() >= odds.p) {
+      ME().claims = ME().claims || {}; ME().claims[r.id] = true;
+      const worst = odds.f.slice().sort((x, y) => x[1] - y[1])[0];
+      const WHY = { 'Their lords think of you': 'they think ill of your house', 'Your prestige': 'your house has too little renown', 'Their realm is the greater': 'their realm is the greater', 'Their realm dwarfs yours: their lords balk at a small king': 'your realm is too small for them', 'You are at war with them': 'you are at war with them', 'A sister church': 'you keep another rite' };
+      const why = worst && worst[1] < 0 && WHY[worst[0]] ? ` (${WHY[worst[0]]})` : '';
+      log(`${oldName} of ${r.n} dies with no child to follow. ${c ? `${c.name}, your ${famRel(c) || 'kin'},` : 'Your kinsman'} carries the blood, but the lords will not have ${c ? himHer(c) : 'them'}${why}: they crown one of their own, ${r.ruler.name}. Your house keeps a claim.`, 'info', r.cap ?? null, 'me');
+      return 'refused';
+    }
+    kinInherit(r.id, who, oldName); return 'kin';
+  }
   queueEvent('throneEmpty', { id: r.id, old: oldName, who: tie.who, via: tie.via });
-  return true;
+  return 'claim';
 }
 // the crown passes: their lands, treasury and armies become yours
 function inheritRealm(id) {
@@ -9905,7 +9959,7 @@ function successionWar(c, share = 0.25) {
   for (const p of take) { S.prov[p].ctrl = reb.id; const a = newArmy(reb.id, p); a.mil = milOf(me); a.units = { levy: Math.round(S.prov[p].pop * 10), maa: Math.round(S.prov[p].pop * 3), knight: 150 }; a.xp = 18; }
   c.claimantOf = reb.id; c.gov = null; if (me.heir === c.id) me.heir = null; S.lastCivil = S.day;
   const kr = kinRealmOf(c.id); let backer = '';
-  if (kr) { setTreaty(kr, S.player, 'ally', false); joinWar(kr, w, 'a'); backer = ` ${R(kr).n}, where ${c.name} is ${c.sex === 'F' ? 'queen' : 'king'}, goes to war beside ${hisHer(c)} claim.`; }
+  if (kr) { setTreaty(kr, S.player, 'ally', false); joinWar(kr, w, 'a'); backer = ` ${R(kr).n}, where ${c.name} is ${kinTitle(c, kr)}, goes to war beside ${hisHer(c)} claim.`; }
   else if (c.spouseObj && c.spouseObj.realm && R(c.spouseObj.realm) && R(c.spouseObj.realm).alive && rel(c.spouseObj.realm, S.player) < 40 && !atWar(c.spouseObj.realm, S.player)) { const e = sendAux(c.spouseObj.realm, w, 'a', 'attack'); if (e) backer = ` ${R(c.spouseObj.realm).n} sends ${fmtK(armyMen(e))} men to back ${hisHer(c)} claim.`; }
   log(`CIVIL WAR. ${c.name} claims the crown, and ${take.map(p => SITES[p].n).and()} declare${take.length === 1 ? 's' : ''} for ${himHer(c)}.${backer}`, 'bad');
   queueEvent('civilWar', { leader: c.name, provs: take });
@@ -9914,6 +9968,8 @@ function himHer(c) { return c.sex === 'F' ? 'her' : 'him'; }
 
 // ---------- crowns your kin may wear ----------
 function kinRealmOf(cid) { for (const id in S.realms) { const r = S.realms[id]; if (r.alive && r.kin === cid) return id; } return null; }
+// (v128) what a kinsman abroad is called there: 'emperor of the Holy Roman Empire', 'caliph', 'sultan', not always 'king'
+function kinTitle(c, id) { const r = R(id); const t = r ? rulerTitle({ kind: r.kind, n: r.n, rel: r.rel, ruler: { sex: c.sex } }) : ''; return (t || (c.sex === 'F' ? 'Queen' : 'King')).toLowerCase(); }
 function kinRealms() { return Object.values(S.realms).filter(r => r.alive && r.kin && S.chars[r.kin]); }
 // who in your family carries the blood of that royal house: the ruler, or one of the kin
 function bloodCarrier(realmId) {
@@ -9946,7 +10002,7 @@ function kinMonthly() {
     const seenK = new Set(); const next = famOrder(c ? c.kids : []).flatMap(function walk(k) { if (seenK.has(k.id)) return []; seenK.add(k.id); return [k, ...famOrder(k.kids).flatMap(walk)]; }).find(k => inLine(k) || (rulerChar() && k.id === rulerChar().id));
     if (next && rulerChar() && next.id === rulerChar().id) { r.kin = null; const n = r.n; const ps = inheritRealm(r.id); log(`${c ? c.name : 'Your kinsman'} of ${n} is dead, and the crown passes to your own ruler. ${n} and its ${ps.length} province${ps.length === 1 ? '' : 's'} join your realm.`, 'big'); queueEvent('throneResult', { won: true, n, lands: ps.map(p => SITES[p].n) }); continue; }
     if (next) { r.kin = next.id; next.gov = null; r.ruler = { name: next.name, sex: next.sex, born: next.born, traits: next.traits || [], sk: { ...next.sk }, kids: [] }; log(`${c ? c.name : 'Your kinsman'} of ${r.n} is dead. ${hisHer(c || next)[0].toUpperCase() + hisHer(c || next).slice(1)} ${next.sex === 'F' ? 'daughter' : 'son'} ${next.name} is crowned there.`, 'info', r.cap ?? null, 'me'); }
-    else { r.kin = null; aiSuccession(r); log(`With no child of your house to follow ${c ? c.name : 'them'}, the lords of ${r.n} crown one of their own.`, 'bad', r.cap ?? null, 'me'); }
+    else { r.kin = null; aiSuccession(r, { noClaim: true }); log(`With no child of your house to follow ${c ? c.name : 'them'}, the lords of ${r.n} crown one of their own, ${r.ruler.name}.`, 'bad', r.cap ?? null, 'me'); }   // (v128) not a second crowning of your kin on the same day
   }
   // a claimant whose war is over leaves the line: exiled if beaten, a lord of their own if they won
   for (const id in S.chars) { const c = S.chars[id]; if (!c.claimantOf) continue; const rb = R(c.claimantOf);
@@ -10053,9 +10109,9 @@ function famChurchCost() { return price(0.5, 50); }
 function famHeirText(id) {
   const c = S.chars[id]; const right = rightfulHeir(); let t = '';
   if (!right || right.id === id) t = `${c.name} is the heir by custom. No one will dispute it.`;
-  else { const rk = rivalRisk(right.id, id); t = `By custom the crown belongs to ${right.name} (${right._rel}, ${ageOf(right)}). Pass ${himHer(right)} over and the nobles will be displeased when the crown passes, and ${right.name} may rise in civil war.\n\nChance of civil war: about ${rk.p}%.\n${rk.f.filter(x => x[1]).map(x => `· ${x[0]} (${x[1] > 0 ? '+' : ''}${x[1]})`).join('\n')}\n\nYou can lower the risk before then: grant ${right.name} an estate, send ${himHer(right)} to the Church, or keep ${himHer(right)} from power.`; }
-  const kr = kinRealmOf(id); if (kr) t += `\n\n${c.name} is ${c.sex === 'F' ? 'queen' : 'king'} of ${R(kr).n}: when ${heShe(c)} takes your crown, the two kingdoms will be united.`;
-  if (right && right.id !== id && kinRealmOf(right.id)) t += `\n\n⚠ ${right.name} is ${right.sex === 'F' ? 'queen' : 'king'} of ${R(kinRealmOf(right.id)).n}, and would have that kingdom behind a claim.`;
+  else { const rk = rivalRisk(right.id, id); t = `By custom the crown belongs to ${right.name} (${right._rel}, ${ageOf(right)}). Pass ${himHer(right)} over and the nobles will be displeased when the crown passes, and ${right.name} may rise in civil war.\n\nChance of civil war: about ${rk.p}%.\n${rk.f.filter(x => x[1]).map(x => `· ${x[0]} (${x[1] > 0 ? '+' : ''}${x[1]})`).join('\n')}\n\n${right.appanage > S.day ? `${right.name} already holds an estate you granted (content until ${yearOf(right.appanage)}). You can still send ${himHer(right)} to the Church, or keep ${himHer(right)} from power.` : `You can lower the risk before then: grant ${right.name} an estate, send ${himHer(right)} to the Church, or keep ${himHer(right)} from power.`}`; }   // (v128) not 'grant an estate' to one who holds one
+  const kr = kinRealmOf(id); if (kr) t += `\n\n${c.name} is ${kinTitle(c, kr)} of ${R(kr).n}: when ${heShe(c)} takes your crown, the two realms will be united.`;
+  if (right && right.id !== id && kinRealmOf(right.id)) t += `\n\n⚠ ${right.name} is ${kinTitle(right, kinRealmOf(right.id))} of ${R(kinRealmOf(right.id)).n}, and would have that realm behind a claim.`;
   return t;
 }
 Object.assign(ACT, {
@@ -14057,7 +14113,7 @@ EVENTS.ransomOurs = {
 };
 EVENTS.ransomTheirs = {
   title: d => { const pr = prisoner(d.id); return pr ? `${R(pr.of) ? R(pr.of).n : 'An Enemy'} Offers a Ransom` : 'A Prisoner'; }, scene: 'dungeon',
-  text: d => { const pr = prisoner(d.id); if (!pr) return 'The matter has resolved itself.'; return `Envoys from ${R(pr.of).n} ask for ${pr.name}, their general, who sits in your dungeon. They offer ${Math.min(pr.price, ransomCap(pr.of))} gold for his release${ransomCap(pr.of) < genValue(pr.gen) ? ': all that so small a court can raise' : ''}.\n\nWhile you hold him, their army lacks his skill (war skill ${pr.gen.mar}).`; },
+  text: d => { const pr = prisoner(d.id); if (!pr) return 'The matter has resolved itself.'; return `Envoys from ${R(pr.of).n} ask for ${pr.name}, their general, who sits in your dungeon. They offer ${Math.min(pr.price, ransomCap(pr.of))} gold for his release${ransomCap(pr.of) < genValue(pr.gen) ? ': all that so small a court can raise' : ''}.\n\nWhile you hold him, their army lacks his skill (war skill ${genSkill(pr.gen)}).`; },
   choices: d => { const pr = prisoner(d.id); if (!pr) return [['Very well', '', () => { }]]; const me = ME(); const odds = clamp(0.3 + rel(pr.of, S.player) / 300 + (pr.gen.mar >= 7 ? 0.15 : 0), 0.1, 0.7);
     const cap = ransomCap(pr.of); pr.price = Math.min(pr.price, cap); const more = Math.min(pr.price * 2, Math.round(cap * 1.4));
     return [
@@ -14330,7 +14386,7 @@ const GUIDE = [
 <li><b>Governors:</b> send a grown child to govern a province from the Court tab. The province gets less unrest and is easier to administer, the child learns to rule, and a child far from the capital is safe if it falls. If the province is lost, the governor flees home.</li>
 <li><b>The family tree</b> (Court → Family tree) shows your whole house, living and dead, with marriages, reigns and the crowns your kin wear. Tap anyone to name them heir, arrange a marriage, make them a governor, grant them an estate, or send them to the Church (which takes them out of the line for good).</li><li><b>Choosing an heir:</b> you may name anyone in the line. Pass over the heir by custom and the nobles are displeased when the crown passes, and the passed-over heir may raise a <b>civil war</b>: a quarter of your provinces declare for them. Before you confirm, the game shows the chance and why. A grown, ambitious or charismatic rival is dangerous, and so is one who governs a province, whose in-laws are unfriendly to you, or who wears a crown of their own. A child heir or a woman set above a man adds to the risk, and loyal nobles lower it. An estate keeps a rival content for fifteen years, and the Church removes them altogether. A rival in arms against you is out of the line of succession while the war lasts, and one beaten in civil war goes into exile. An heir who has governed starts their reign with the realm's respect.</li>
 <li>Marry into powerful houses for dowries. Only your own marriage and your children's seal an <b>alliance</b>; a grandchild's or a nephew's foreign match warms relations with that realm (+20) but binds no one.</li>
-<li><b>Blood claims:</b> a royal marriage puts that house's blood in your family (the Court lists your claims). If their king or queen later dies with no heir of their own, the crown goes to whoever in your family carries that blood. If that is <b>your ruler</b> (you married into them), their lords may offer you the crown: every province, their treasury and their armies, without a battle. The chance they accept depends on their opinion of you, your prestige, faith, people and size, and if they refuse you keep a lawful claim for war. If it is <b>one of your kin</b> (a son or daughter who married into that house, or their children), that kinsman is crowned there and rules it as a separate kingdom, allied to you. When they die their children follow them, and if one of them ever inherits <b>your</b> crown, the two kingdoms are united. So an heir may bring a kingdom with them, and a passed-over heir may have a kingdom behind their claim.</li>
+<li><b>Blood claims:</b> a royal marriage puts that house's blood in your family (the Court lists your claims). If their king or queen later dies with no heir of their own (rare in a great house, which has cousins enough), the crown goes to whoever in your family carries that blood, and only between houses of one faith. If that is <b>your ruler</b> (you married into them), their lords may offer you the crown: every province, their treasury and their armies, without a battle. The chance they accept depends on their opinion of you, your prestige, faith, people and size, and if they refuse you keep a lawful claim for war. If it is <b>one of your kin</b> (a son or daughter who married into that house, or their children), that kinsman is crowned there, if their lords will have them (the same reckoning: above all a great realm balks at the kin of a small one), and rules it as a separate kingdom, allied to you; if the lords refuse, your house keeps a claim. When they die their children follow them, and if one of them ever inherits <b>your</b> crown, the two kingdoms are united. So an heir may bring a kingdom with them, and a passed-over heir may have a kingdom behind their claim.</li>
 <li>Your ruler's skills in war, administration, diplomacy and stewardship affect armies, capacity, treaties and income.</li>
 </ul>` },
   { id: 'council', t: 'The council', b: `
@@ -14890,7 +14946,7 @@ function sndLog(t, k, sc) {
   let s = null, wait = 0;
   if (k === 'big' && / dies\b| dies\.|falls at|is slain|is killed/.test(t) && /is crowned/.test(t)) { snd('toll'); snd('peal', 3.4); SND.lastLog = g.ctx.currentTime + 4; return; }
   if (k === 'big' && /crowned/.test(t)) s = 'peal';
-  else if (/^Battle of /.test(t) && mine) s = t.includes(me.n + ' defeats') ? 'victory' : t.includes('defeats ' + me.n) ? 'defeat' : null;
+  else if (/^Battle of /.test(t) && mine) s = t.includes(me.n + ' defeats') || /fought by your general: victory/.test(t) ? 'victory' : t.includes('defeats ' + me.n) || /fought by your general: defeat/.test(t) ? 'defeat' : null;   // (v128) a battle your general fought has one line now
   else if (/declares? war on/.test(t) && t.replace(/declares? war on (the )?/, 'declares war on ').includes('declares war on ' + me.n.replace(/^The /, ''))) s = 'war';
   else if (/falls to your army|Your army wins back|surrenders!/.test(t)) s = 'victory';
   else if (/^Peace between/.test(t) && mine) s = 'peace';
