@@ -951,7 +951,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v129, 2026-12-05';
+const BUILD_ID = 'v130, 2026-12-05';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1904,6 +1904,7 @@ const auxOf = (w, o) => (w && w.aux && w.aux[o]) || null;
 function anyAux() { for (const w of S.wars) if (w.aux) return true; return false; }
 // do these two armies fight each other? (an ally's other armies, at home, are not part of the war)
 function hostileArmies(a, b) {
+  if (a.pilgrim || b.pilgrim) return !!((a.pilgrim && b.ambush === a.id) || (b.pilgrim && a.ambush === b.id));   // (v130) pilgrims are fought only by their own outlaws
   if (!anyAux()) return atWar(a.o, b.o);
   for (const w of S.wars) { const opp = (w.a.includes(a.o) && w.d.includes(b.o)) || (w.d.includes(a.o) && w.a.includes(b.o)); if (!opp) continue;
     const ax = auxOf(w, a.o), bx = auxOf(w, b.o); if ((!ax || ax.army === a.id) && (!bx || bx.army === b.id)) return true; }
@@ -2181,11 +2182,12 @@ function canEnter(o, p) {
   return false;
 }
 // One fleet carries every army that sails: men already aboard take up the ships.
-function menAboard(o, except) { let n = 0; for (const k in S.armies) { const b = S.armies[k]; if (b.o !== o || b === except) continue; if (b.atSea || (b.edgeSea && b.path.length && b.prog > 0)) n += armyMen(b); } return n; }
+function menAboard(o, except) { let n = 0; for (const k in S.armies) { const b = S.armies[k]; if (b.o !== o || b === except || b.pilgrim) continue; if (b.atSea || (b.edgeSea && b.path.length && b.prog > 0)) n += armyMen(b); } return n; }
 function shipsFree(o, a) { return isPlayer(o) ? fleetCap(o) - menAboard(o, a) : fleetCap(o); } // the computer's fleets are counted loosely
 function isSeaEdge(u, v) { const e = SITES[u].adj.find(x => x[0] === v); return !!(e && e[2]); }
 // Two-layer search: node = province*2 + (aboard ship ? 1 : 0). Armies may sail past any coast but only land where they have the right to be.
 function findPath(a, from, goalFn, maxDays = 999, opt = {}) {
+  if (a && a.pilgrim) opt = { pass: true, anyFleet: true, noZoc: true, ...opt };   // (v130) pilgrims cross any land in peace and sail on merchant ships
   const N2 = NS * 2;
   const dist = new Float64Array(N2).fill(Infinity), prev = new Int32Array(N2).fill(-1);
   const spd = armySpeed(a); const free = !!opt.free; const o = a.o;
@@ -2693,7 +2695,7 @@ function dailyTick() {
     if (a.rout > 0) a.rout--;
     if (a.must > 0) { a.must--; a.mor = Math.min(1, a.mor + 0.01); continue; }
     if (a.path.length) {
-      if (isPlayer(a.o) && a.edgeSea && !a.atSea && a.prog === 0 && shipsFree(a.o, a) < armyMen(a)) { // the ships are away with another army: wait on the shore
+      if (isPlayer(a.o) && !a.pilgrim && a.edgeSea && !a.atSea && a.prog === 0 && shipsFree(a.o, a) < armyMen(a)) { // the ships are away with another army: wait on the shore
         a._waitShip = (a._waitShip || 0) + 1;
         if (a._waitShip === 1 && isPlayer(a.o)) log(`Your army at ${SITES[a.loc].n} waits on the shore: the fleet is carrying another army.`, 'info', a.loc);
         if (a._waitShip > 60) { a.path = []; a.edgeSea = false; a._waitShip = 0; if (isPlayer(a.o)) log(`Your army at ${SITES[a.loc].n} gave up waiting for ships. Build more squadrons, or send it once the fleet is free.`, 'bad', a.loc); }
@@ -2717,6 +2719,7 @@ function dailyTick() {
   supplyDaily();
   // collisions → battles
   checkBattles();
+  if (typeof pilgrimDaily === 'function') pilgrimDaily();   // (v130) the pilgrims' deadline and homecoming
   // sieges
   for (let p = 0; p < NS; p++) if (S.prov[p].siege) siegeDay(p);
   // monthly
@@ -2731,15 +2734,16 @@ function arrive(a) {
   if (a.o === S.player || st.o === S.player) S.seen[a.o] = 1;
   if (!a.path.length) checkSiegeStart(a);
   if (S.crusade && isPlayer(a.o)) crusadeArrive(a);
+  if (a.pilgrim && typeof pilgrimArrive === 'function') pilgrimArrive(a);
 }
 function hostileProv(a, p) {
-  const st = S.prov[p]; if (st.wild) return false;
+  const st = S.prov[p]; if (st.wild || a.pilgrim) return false;
   const holder = st.ctrl || st.o;
   if (holder === a.o) return false;
   if (!holder) return !!a.conquerTribal; // unclaimed land: only when ordered
   return atWar(a.o, holder) || (st.ctrl && atWar(a.o, st.o) === false && st.ctrl !== a.o && atWar(a.o, st.ctrl));
 }
-function liberates(a, p) { const st = S.prov[p]; return st.ctrl && st.ctrl !== a.o && (st.o === a.o || (st.o && !atWar(a.o, st.o) && sideAlly(a.o, st.o))) && atWar(a.o, st.ctrl); }
+function liberates(a, p) { const st = S.prov[p]; return !a.pilgrim && st.ctrl && st.ctrl !== a.o && (st.o === a.o || (st.o && !atWar(a.o, st.o) && sideAlly(a.o, st.o))) && atWar(a.o, st.ctrl); }
 function sideAlly(x, y) { for (const w of S.wars) { const sx = sideOf(w, x), sy = sideOf(w, y); if (sx && sx === sy) return true; } return false; }
 function checkSiegeStart(a) {
   const p = a.loc, st = S.prov[p];
@@ -2944,6 +2948,7 @@ function finishBattle(bt) {
     else if (armyMen(a) < 400) delete S.armies[a.id];
   }
   for (const a of W) for (const k in a.units) if (a.units[k] < 1) delete a.units[k];
+  if (typeof pilgrimAfterBattle === 'function') pilgrimAfterBattle(bt, w, l, W, L);   // (v130) the outlaws and the pilgrims: plunder, or the ruler carried off
   // rebels destroyed?
   for (const id of [lo]) { const r = R(id); if (r && r.rebel && !Object.values(S.armies).some(a => a.o === id) && provsOf(id).length === 0 && !hasOccupied(id)) { const wr = warsOf(id)[0]; if (wr) endWar(wr, { winner: wr.a.includes(id) ? 'd' : 'a' }); killRealm(id); if (r.of === S.player) { log('The rebellion is crushed.', 'good'); R(S.player).est.nob += 5; queueEvent('rebelLeader', { kind: r.claimant ? 'claimant' : 'peasant', name: r.claimant || pick(['Wat the Smith', 'Red Brian', 'John Ball', 'Ivo the Miller', 'Hugh Longbeard']) }); } } }
   veteransAfterBattle(bt, w, l);
@@ -2972,6 +2977,7 @@ function monthly() {
   // attrition for armies
   for (const k in S.armies) {
     const a = S.armies[k]; const st = S.prov[a.loc], s = SITES[a.loc];
+    if (a.pilgrim) continue;   // (v130) pilgrims may rest anywhere, and live on the hospitality of the road
     if (!a.path.length && !a.must && !canEnter(a.o, a.loc)) { sendHome(a); if (a.o === S.player) log(`With no right to stay in ${SITES[a.loc].n}, your army marches home.`, 'info', a.loc, 'me'); }
     if (a.atSea) continue;
     let att = 0;
@@ -3254,7 +3260,7 @@ function aiMonthly() {
 }
 function aiArmies() {
   for (const k in S.armies) {
-    const a = S.armies[k]; if (!a || isPlayer(a.o) || a.must > 0) continue;
+    const a = S.armies[k]; if (!a || isPlayer(a.o) || a.must > 0 || a.ambush) continue;   // (v130) outlaws who fell on the pilgrims wait for their fight
     if (a.path.length) {
       // on the march against you, it looks again: if your host now stands where it was going, and outmatches it and all who march with it, it halts and thinks afresh
       if (!a.atSea && !a.league && !a.aux && a.invade == null && !(a.holdUntil > S.day) && warsOf(a.o).some(w => sideOf(w, S.player) && sideOf(w, S.player) !== sideOf(w, a.o))) {
@@ -5068,7 +5074,7 @@ function tacCommanderFate(T, bt, w, l) {
   const destroyed = sum(T.blocks.filter(b => b.sd === l), b => Math.max(0, b.men)) < T.men0[l] * 0.2;
   if (!(c.front || destroyed)) return;
   const winner = sideArmies(bt, w)[0]; const by = winner ? winner.o : null; if (!by) return;
-  const killed = rnd() < 0.3; c.fate = killed ? 'killed' : 'captured';
+  const killed = rnd() < 0.3 && !(lead && lead.pilgrim); c.fate = killed ? 'killed' : 'captured';   // (v130) on the pilgrims' road the ruler is taken, never killed
   if (lead && isPlayer(lead.o)) { if (killed) { lead.leader = false; T.rulerKilled = true; setTimeout(() => rulerDies(`falls at the battle of ${SITES[bt.loc].n}, fighting in the front rank`), 0); } else bt.captured = l; }
   else if (lead) { /* an AI ruler: the realm feels it */ const r = R(lead.o); if (r) { r.stab = Math.max(0, r.stab - 15); r.prestige -= 10; } }
   else if (killed) generalFalls(a0, 'is cut down fighting in the front rank');
@@ -5455,7 +5461,7 @@ function supplyDaily() {
     if (a.food == null) a.food = foodMax(a);
     if (a.garrison) { a.food = foodMax(a); a.hungry = 0; continue; }
     // a host with no homeland (raiders, robber lords, rebels in the field) lives on plunder: it cannot be starved out, only beaten
-    if (!isPlayer(a.o) && !provsOf(a.o).length) { a.food = foodMax(a); a.hungry = 0; continue; }
+    if ((!isPlayer(a.o) && !provsOf(a.o).length) || a.pilgrim) { a.food = foodMax(a); a.hungry = 0; continue; }   // (v130) pilgrims live on the hospitality of the road
     if (check || !a.sup) { const was = a.sup ? a.sup.ok : true; const r = supplyRoute(a); a.sup = { ok: r.ok, path: r.path, sea: r.sea, home: r.home };
       if (isPlayer(a.o) && was && !r.ok) { const blk = supplyBlock(a); const t = `Your army at ${SITES[a.loc].n} is cut off from supply${blk ? ` by an enemy army at ${SITES[blk.p].n}` : ''}. It carries food for about ${Math.round(a.food)} days.`; log(t, 'bad', a.loc, 'me'); (S.alerts = S.alerts || []).push({ id: 'sup_' + a.id + '_' + S.day, k: 'bad', t, army: a.id }); } }
     const max = foodMax(a);
@@ -5595,7 +5601,8 @@ const EVENTS = {
   },
   captured: {
     title: 'The Sovereign Is Captured', scene: 'dungeon',
-    text: d => `In the chaos of the charge, your ${ruler().sex === 'F' ? 'queen' : 'king'} was surrounded and taken. ${R(d.by) ? R(d.by).n : 'The enemy'} demands a king's ransom.`,
+    text: d => S.captiveRuler && S.captiveRuler.bandits ? `On the road to ${S.captiveRuler.dest || 'the shrine'}, the outlaws overwhelmed your company and carried off the ${ruler().sex === 'F' ? 'queen' : 'king'}. ${R(d.by) ? R(d.by).n : 'Their chief'} sends word to your council: gold, and the ${ruler().sex === 'F' ? 'queen' : 'king'} rides home.`   // (v130) taken on the pilgrims' road
+      : `In the chaos of the charge, your ${ruler().sex === 'F' ? 'queen' : 'king'} was surrounded and taken. ${R(d.by) ? R(d.by).n : 'The enemy'} demands a king's ransom.`,
     choices: d => { const p = S.captiveRuler ? rulerPrice() : 0; return [[`Pay ${p} gold now`, ME().gold >= p ? 'The sovereign comes home at once' : 'Your treasury cannot cover it', () => { if (!S.captiveRuler || ME().gold < p) { if (S.captiveRuler) S.captiveRuler.next = S.day + 20; return; } ME().gold -= p; if (R(d.by)) R(d.by).gold += p; releaseRuler('ransomed'); }], ['Bargain for time', 'Their letters will follow. Each month in chains costs stability (−1.5 a month), the price rises, and captives sometimes die', () => { ME().prestige -= 10; if (S.captiveRuler) S.captiveRuler.next = S.day + 40; }]]; },
   },
   hattin: {
@@ -5616,8 +5623,16 @@ const EVENTS = {
   missionOffer: {
     title: d => msnDef(d.id).title, scene: d => msnDef(d.id).scene || 'envoy',
     html: d => msnPreviewHtml(d.id, d),
-    text: d => { const m = msnDef(d.id); if (d.seat != null) MSN_SEAT = d.seat; const gt = msnGoalTxt(m, d.seat); return m.text(d) + (m.event ? '' : `\n\n${m.journey ? 'If you go' : 'If you accept'}: ${gt.charAt(0).toLowerCase() + gt.slice(1)}${m.journey ? `, about ${m.journey} months` : m.until ? ` by ${m.until}` : ` within ${m.yrs} years`}. Reward: ${msnRewardTxt(m)}.${m.penaltyTxt ? ` If you accept and fail: ${m.penaltyTxt}.` : ''}`); },
-    choices: d => { const m = msnDef(d.id); if (d.seat != null) MSN_SEAT = d.seat; if (m.event) return m.choices(d); return [[m.journey ? 'Go' : 'Accept the mission', m.journey ? m.costTxt(d) + '; then ' + msnRewardTxt(m).charAt(0).toLowerCase() + msnRewardTxt(m).slice(1) : `${msnGoalTxt(m, d.seat)}. Reward: ${msnRewardTxt(m)}`, () => missionStart(d.id, d)], ['Decline', m.journey ? 'Stay at home' : m.repeat ? 'Nothing happens; the chance may come again in later years' : 'Nothing happens; this chance will not come again', () => { }]]; },
+    // (v130) a journey: lead it in person, by the old road with an escort (pilgrim.js), or go quietly as before
+    text: d => { const m = msnDef(d.id); if (d.seat != null) MSN_SEAT = d.seat; const gt = msnGoalTxt(m, d.seat);
+      if (m.journey && m.led) { const ru = ME().ruler; const she = ru.sex === 'F'; return m.text(d) + `\n\n${d.route ? `Lead it in person, and ${ru.name} rides with ${PILGRIM_MEN} men by the old road, town by town, and must reach ${d.dest} in time for ${d.feast}. Outlaws haunt the roads. ` : ''}Go quietly, and ${she ? 'she' : 'he'} travels with a small household and is home in about ${m.journey} months.`; }
+      return m.text(d) + (m.event ? '' : `\n\n${m.journey ? 'If you go' : 'If you accept'}: ${gt.charAt(0).toLowerCase() + gt.slice(1)}${m.journey ? `, about ${m.journey} months` : m.until ? ` by ${m.until}` : ` within ${m.yrs} years`}. Reward: ${msnRewardTxt(m)}.${m.penaltyTxt ? ` If you accept and fail: ${m.penaltyTxt}.` : ''}`); },
+    choices: d => { const m = msnDef(d.id); if (d.seat != null) MSN_SEAT = d.seat; if (m.event) return m.choices(d);
+      if (m.journey && m.led) { const quiet = msnRewardTxt(m); return [
+        ...(d.route && m.ledTxt ? [['Lead it in person', `−${fmt(d.cost)} gold. ${PILGRIM_MEN} men, ${pilgrimRoadTxt(d)}, to reach ${d.dest} by ${shortDate(S.day + d.route.arriveIn)}. Reward: ${rewardJoin(rewardGoldTxt(msnTier(m)), pilgrimLedRewardTxt(m, d))}, and the gifts of the road. If outlaws win on the road, they carry off the ruler for ransom`, () => missionStart(d.id, { ...d, led: true })]] : []),
+        ['Go quietly', `${m.costTxt(d)}; then ${quiet.charAt(0).toLowerCase() + quiet.slice(1)}`, () => missionStart(d.id, d)],
+        ['Decline', 'Stay at home', () => { }]]; }
+      return [[m.journey ? 'Go' : 'Accept the mission', m.journey ? m.costTxt(d) + '; then ' + msnRewardTxt(m).charAt(0).toLowerCase() + msnRewardTxt(m).slice(1) : `${msnGoalTxt(m, d.seat)}. Reward: ${msnRewardTxt(m)}`, () => missionStart(d.id, d)], ['Decline', m.journey ? 'Stay at home' : m.repeat ? 'Nothing happens; the chance may come again in later years' : 'Nothing happens; this chance will not come again', () => { }]]; },
   },
   missionBrief: {
     title: d => d.id === 'crusade' ? 'Your Crusade Vow' : msnDef(d.id).title, scene: d => d.id === 'crusade' ? 'banner' : msnDef(d.id).scene || 'envoy',
@@ -5633,7 +5648,7 @@ const EVENTS = {
   },
   missionResult: {
     title: d => (d.res === 'won' ? 'Mission Accomplished: ' : 'Mission Failed: ') + msnDef(d.id).title, scene: d => d.res === 'won' ? 'throne' : 'revolt',
-    text: d => { const m = msnDef(d.id); return d.res === 'won' ? `${d.how || 'You have done what you set out to do.'}\n\nReward: ${d.paid || msnRewardTxt(m)}.${d.bonusUntil ? `\n\nThe bonus is still open until ${shortDate(d.bonusUntil)}: ${m.bonusTxt} for prestige +25.` : ''}` : `The time is up. ${d.how || ''}\n\n${m.penaltyTxt}.`; },
+    text: d => { const m = msnDef(d.id); return d.res === 'won' ? `${d.how || 'You have done what you set out to do.'}\n\nReward: ${d.paid || msnRewardTxt(m)}.${d.bonusUntil ? `\n\nThe bonus is still open until ${shortDate(d.bonusUntil)}: ${m.bonusTxt} for prestige +25.` : ''}` : m.journey ? `${d.how || 'The pilgrimage is over.'}${/in time for/.test(d.how || '') ? '\n\nPrestige −5.' : ''}` : `The time is up. ${d.how || ''}\n\n${m.penaltyTxt}.`; },
     choices: () => [['Very well', '', () => { }]],
   },
   msnRoad: {
@@ -5849,7 +5864,7 @@ const RANDOM = [
   { k: 'aiAlliance', cd: 5, w: () => 0.25, title: null, special: 'allianceOfferGen' },
 ];
 function coreName() { return ME().n.replace(/^(Kingdom|Principality|Duchy|County|Despotate|Emirate|Sultanate|Shahdom|Khanate|Shogunate|Great Kingdom|Empire) of /, ''); }
-function recruitFree(p, uid, men) { let a = Object.values(S.armies).find(x => x.o === S.player && x.loc === p); if (!a) a = newArmy(S.player, p); a.units[uid] = (a.units[uid] || 0) + men; }
+function recruitFree(p, uid, men) { let a = Object.values(S.armies).find(x => x.o === S.player && x.loc === p && !x.pilgrim); if (!a) a = newArmy(S.player, p); a.units[uid] = (a.units[uid] || 0) + men; }
 function randomEvents() {
   if (!ME() || !ME().alive) return;
   // scheduled flags
@@ -5954,7 +5969,7 @@ function whispers() {
   if (typeof estatesReady === 'function' && estatesReady() && (estatesCase() !== 'peace' || me.gold < price(2, 100))) add('estates', 'info', `${estatesName(true)} can be summoned: they would vote about ${fmt(estatesGrant())} gold${estatesCase() === 'defence' ? ' for the defence of the realm' : ''}.`, { go: 'realm' });
   if (typeof bankOpen === 'function' && bankOpen() && me.gold > price(12, 600) && !(S.bank && S.bank.dep >= bankCap() * 0.9)) add('idleGold', 'info', `More than a year of income lies idle in the treasury. Placed with the bankers it would earn about ${fmt(Math.round((me.gold - price(6, 300)) * bankRate()))} gold a month (Realm, Treasury).`, { go: 'realm' });
   // armies
-  if (isWinter(S.day)) { const cold = Object.values(S.armies).find(a => a.o === S.player && !a.atSea && S.prov[a.loc].o !== S.player && (SITES[a.loc].lat > 46 || ['m', 's'].includes(SITES[a.loc].t))); if (cold) add('cold', 'warn', `Your army in ${SITES[cold.loc].n} is losing men to the winter cold.`, { army: cold.id }); }
+  if (isWinter(S.day)) { const cold = Object.values(S.armies).find(a => a.o === S.player && !a.atSea && !a.pilgrim && S.prov[a.loc].o !== S.player && (SITES[a.loc].lat > 46 || ['m', 's'].includes(SITES[a.loc].t))); if (cold) add('cold', 'warn', `Your army in ${SITES[cold.loc].n} is losing men to the winter cold.`, { army: cold.id }); }
   if (warsOf(S.player).length && me.mpMax && me.mp < me.mpMax * 0.15) add('manpower', 'warn', `Manpower is nearly spent (${fmt(me.mp)} men left). Hire mercenaries or seek peace.`, { go: 'army' });
   // dynasty
   if (!me.ruler.spouse && ageOf(me.ruler) >= 25 && ageOf(me.ruler) < 60) { const kids = heirCandidates().length; add('spouse', kids ? 'warn' : 'bad', kids ? `You have no spouse. Marry again for more children: ${kids === 1 ? 'one heir is a thin thread' : 'more heirs make the line safer'}.` : 'You have no spouse and no children. Without them your line will end.', { go: 'court' }); }
@@ -6192,11 +6207,14 @@ const MISSIONS = [
     text: () => 'A papal legate has been murdered on the Rhône, and Pope Innocent blames the Count of Toulouse, who shelters the Cathar heretics. He calls a crusade against the south and promises the lands of the heretics to whoever takes them. It is holy war against fellow Christians, and the southern lords will fight hard.',
     goal: () => ({ take: msnOwnedBy(['Toulouse', 'Carcassonne', 'Narbonne', 'Montpellier', 'Rodez'], () => true), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 10, bonus: { take: ['Toulouse'] }, bonusTxt: 'take Toulouse itself',
     goalTxt: 'Take a city of the Cathar south (you hold a claim on its lord)', reward: { prestige: 25, mod: { m: 60, cle: 20, label: 'Scourge of heresy' } }, rewardTxt: 'Prestige +25, clergy +20, a claim on the south', penalty: { prestige: -10, mod: { m: 36, cle: -10, label: 'Failed the Pope' } }, penaltyTxt: 'Prestige −10, clergy −10' },
+  // (v130) a journey can be led in person (pilgrim.js): the road, the towns, the outlaws, and richer rewards. Its price follows
+  // the realm's income, with no flat sum that falls hardest on a small realm.
   { id: 'pilgrimage', area: 'Christendom', years: [1182, 1335], repeat: 25, scene: 'church', title: 'A Royal Pilgrimage', journey: 6,
-    who: () => R(S.player).rel === 'catholic' && msnPeace() && ME().gold > 150 + msnInc() * 3,
-    cost: () => Math.round(150 + msnInc() * 2), dest: () => msnCapNear('Santiago', 1200) ? 'Santiago de Compostela' : 'Rome',
-    text: d => `Your confessor suggests a pilgrimage to ${d.dest}, to pray at the tomb of the apostle and win forgiveness for the sins of your reign. It would take you away for half a year and cost ${fmt(d.cost)} gold for the journey and the gifts to the shrine, and the realm would be ruled by your council while you are gone.`,
-    goalTxt: 'Travel to the shrine and return', reward: { prestige: 20, mod: { m: 120, cle: 15, label: 'Pilgrim king' } }, rewardTxt: 'Prestige +20, clergy +15 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (6 months)` },
+    who: () => R(S.player).rel === 'catholic' && msnPeace() && ME().gold > price(4.5, 135) && !!pilgrimShrine(),
+    cost: () => price(3, 90),
+    text: d => { const dest = d.dest || (pilgrimShrine() || {}).name || 'Rome'; return `Your confessor suggests a pilgrimage to ${dest === 'Santiago' ? 'Santiago de Compostela' : dest}, to pray at ${d.what || (pilgrimShrine() || {}).what || 'the tomb of the apostle'} and win forgiveness for the sins of your reign. It would cost ${fmt(d.cost)} gold for the journey and the gifts to the shrine, and the realm would be ruled by your council while you are gone.`; },
+    goalTxt: 'Travel to the shrine and return', reward: { prestige: 20, mod: { m: 120, cle: 15, label: 'Pilgrim king' } }, rewardTxt: 'Prestige +20, clergy +15 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (6 months)`,
+    led: { prestige: 30, mod: { m: 120, cle: 15, label: 'Pilgrim king' } }, ledTxt: 'Prestige +30, clergy +15 for ten years' },
   // ---------- Middle East & North Africa ----------
   { id: 'jihadcoast', area: 'Levant', years: [1187, 1291], scene: 'banner', title: 'Drive the Franks into the Sea',
     who: () => msnFam() === 'isl' && msnCapNear('Acre', 1200) && msnOwnedBy(['Acre', 'Tripoli (Levant)', 'Antioch', 'Beirut', 'Latakia'], r => r.rel === 'catholic').length > 0,
@@ -6209,10 +6227,11 @@ const MISSIONS = [
     goal: () => ({ beat: 'mongol', need: 1 }), onAccept: () => msnMongolHost(msnSeat(), 1), yrs: 8, bonus: { big: 8000 }, bonusTxt: 'beat the Mongol main host too (an army of 8,000 or more)',
     goalTxt: 'Defeat a Mongol army in battle (a Mongol host is riding for you)', reward: { prestige: 70, mod: { m: 120, nob: 10, arm: 10, cle: 10, label: 'Victor over the Mongols' } }, rewardTxt: 'Prestige +70; nobles, army and clergy +10 for ten years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
   { id: 'hajj', area: 'Islam', years: [1182, 1335], repeat: 25, scene: 'envoy', title: 'The Hajj', journey: 8,
-    who: () => msnFam() === 'isl' && msnPeace() && ME().gold > 200 + msnInc() * 4,
-    cost: () => Math.round(200 + msnInc() * 3), dest: () => 'Mecca',
-    text: d => `The month of pilgrimage approaches. Your qadi reminds you that you have never made the Hajj. A ruler's caravan to Mecca, with its alms and gifts, would cost ${fmt(d.cost)} gold and keep you away for eight months, but every mosque in the realm would pray for you.`,
-    goalTxt: 'Travel to Mecca and return', reward: { prestige: 25, mod: { m: 120, cle: 20, bur: 5, label: 'Hajji' } }, rewardTxt: 'Prestige +25, clergy +20, commons +5 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (8 months)` },
+    who: () => msnFam() === 'isl' && msnPeace() && ME().gold > price(6, 240) && !!pilgrimShrine(),
+    cost: () => price(4, 160),
+    text: d => `The month of pilgrimage approaches. Your qadi reminds you that you have never made the Hajj. A ruler's caravan to Mecca, with its alms and gifts, would cost ${fmt(d.cost)} gold, but every mosque in the realm would pray for you.`,
+    goalTxt: 'Travel to Mecca and return', reward: { prestige: 25, mod: { m: 120, cle: 20, bur: 5, label: 'Hajji' } }, rewardTxt: 'Prestige +25, clergy +20, commons +5 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (8 months)`,
+    led: { prestige: 35, mod: { m: 120, cle: 20, bur: 5, label: 'Hajji' } }, ledTxt: 'Prestige +35, clergy +20, commons +5 for ten years' },
   { id: 'lasnavas', area: 'al-Andalus', years: [1209, 1216], scene: 'battle', title: 'Las Navas de Tolosa',
     who: () => msnFam() === 'isl' && msnCapIn(-10, 12, 27, 44) && !!msnNearRealm(r => ['CAS', 'ARA', 'POR', 'NAV', 'LEO'].includes(r.id) && r.rel === 'catholic', 1300),
     text: () => 'The Pope has preached a crusade in Spain, and the kings of Castile, Aragon and Navarre are gathering at Toledo with knights from beyond the Pyrenees. They mean to break the power of Islam in al-Andalus for ever. The army of the faithful must meet them in the passes of the Sierra Morena, or the cities of the south will fall one by one.',
@@ -6235,10 +6254,11 @@ const MISSIONS = [
     goal: () => ({ take: msnOwnedBy(['Koumbi Saleh', 'Timbuktu', 'Djenné', 'Gao', 'Walata'], () => true), need: 1 }), onAccept: g => msnClaimsOn(g.take), yrs: 15, bonus: { take: ['Koumbi Saleh'] }, bonusTxt: 'take Koumbi Saleh, the old capital of Ghana',
     goalTxt: 'Take a great city of the gold road', reward: { prestige: 40, mod: { m: 240, trade: 0.1, label: 'Master of the gold road' } }, rewardTxt: 'Prestige +40, trade +10% for twenty years', penalty: { prestige: -10 }, penaltyTxt: 'Prestige −10' },
   { id: 'mansamusa', area: 'Sahel', years: [1300, 1338], scene: 'envoy', title: 'A Pilgrimage of Gold', journey: 12,
-    who: () => msnFam() === 'isl' && msnCapIn(-18, 20, 5, 22) && ME().gold > 600,
-    cost: () => Math.round(Math.max(600, msnInc() * 8)), dest: () => 'Mecca',
-    text: d => `Your treasurers say the realm has never been so rich in gold. Your counsellors propose a Hajj such as the world has never seen: thousands of servants, camels laden with gold, alms in every city from here to Mecca. It would cost ${fmt(d.cost)} gold and a year away, and Cairo would talk of nothing else for a generation.`,
-    goalTxt: 'Lead the great caravan to Mecca and back', reward: { prestige: 120, mod: { m: 240, trade: 0.1, cle: 15, label: 'The Golden Hajj' } }, rewardTxt: 'Prestige +120, trade +10% and clergy +15 for twenty years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (12 months)` },
+    who: () => msnFam() === 'isl' && msnCapIn(-18, 20, 5, 22) && ME().gold > 600 && !!pilgrimShrine(),
+    cost: () => Math.round(Math.max(600, msnInc() * 8)),
+    text: d => `Your treasurers say the realm has never been so rich in gold. Your counsellors propose a Hajj such as the world has never seen: thousands of servants, camels laden with gold, alms in every city from here to Mecca. It would cost ${fmt(d.cost)} gold, and Cairo would talk of nothing else for a generation.`,
+    goalTxt: 'Lead the great caravan to Mecca and back', reward: { prestige: 120, mod: { m: 240, trade: 0.1, cle: 15, label: 'The Golden Hajj' } }, rewardTxt: 'Prestige +120, trade +10% and clergy +15 for twenty years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (12 months)`,
+    led: { prestige: 150, mod: { m: 240, trade: 0.1, cle: 15, label: 'The Golden Hajj' } }, ledTxt: 'Prestige +150, trade +10% and clergy +15 for twenty years' },
   { id: 'lalibela', area: 'Ethiopia', years: [1182, 1300], scene: 'church', title: 'A New Jerusalem in Stone',
     who: () => msnFam() === 'chr' && msnCapIn(30, 46, 5, 20) && !(S.worksDone || {}).cathedral,
     text: () => 'Saladin holds Jerusalem, and pilgrims from the highlands can no longer reach the Holy City. Your priests propose a new Jerusalem at home: churches hewn whole from the living rock, so the faithful may walk in the steps of Christ without leaving the kingdom.',
@@ -6398,10 +6418,11 @@ const MISSIONS = [
     onAccept: g => { const p = msnInlandSeat() ?? ME().cap; MSN_SEAT = p; const st = S.prov[p]; const nm = `The robber lord of ${SITES[p].n}`; const reb = makeRebelRealm(null, nm, st.cul || ME().cul, st.rel || ME().rel); reb.raider = true; g.beat = [reb.id]; let men = 0; for (const x in S.armies) if (S.armies[x].o === S.player) men += armyMen(S.armies[x]); return msnInvade(reb.id, p, clamp(men * 0.1, Math.min(2500, Math.max(300, men * 0.6)), 12000) / msnScale(), nm, 'raid', true); },
     goalTxt: 'Defeat the robber lord in battle', reward: { prestige: 18, mod: { m: 60, nob: 5, bur: 6, label: 'The roads made safe' } }, rewardTxt: 'Prestige +18; commons +6 and nobles +5 for five years, and his plunder', penalty: { prestige: -8, mod: { m: 36, bur: -6, label: 'The roads left to outlaws' } }, penaltyTxt: 'Prestige −8, commons −6' },
   { id: 'shrine', area: 'The faith', years: [1182, 1335], repeat: 25, scene: 'church', title: 'A Journey to the Holy Places', journey: 6,
-    who: () => R(S.player).rel !== 'catholic' && msnFam() !== 'isl' && msnPeace() && ME().gold > 150 + msnInc() * 3,
-    cost: () => Math.round(150 + msnInc() * 2), dest: () => msnFam() === 'chr' ? 'the monasteries of the Holy Mountain' : msnFam() === 'dha' ? (SITES[ME().cap].lon > 100 ? 'the sacred mountains' : 'the holy cities of the Ganges') : 'the sacred mountain of your ancestors',
-    text: d => `Your priests urge the ruler to make the journey to ${d.dest}, to make offerings there and return with their blessing. It would take half a year and cost ${fmt(d.cost)} gold for the journey and the gifts, and the realm would be ruled by your council while you are gone.`,
-    goalTxt: 'Travel to the holy places and return', reward: { prestige: 20, mod: { m: 120, cle: 15, label: 'A pilgrim ruler' } }, rewardTxt: 'Prestige +20, clergy +15 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (6 months)` },
+    who: () => R(S.player).rel !== 'catholic' && msnFam() !== 'isl' && msnPeace() && ME().gold > price(4.5, 135) && !!pilgrimShrine(),
+    cost: () => price(3, 90),
+    text: d => `Your priests urge the ruler to make the journey to ${d.what || 'the holy places'}${d.dest ? ` (${d.dest})` : ''}, to make offerings there and return with their blessing. It would cost ${fmt(d.cost)} gold for the journey and the gifts, and the realm would be ruled by your council while you are gone.`,
+    goalTxt: 'Travel to the holy places and return', reward: { prestige: 20, mod: { m: 120, cle: 15, label: 'A pilgrim ruler' } }, rewardTxt: 'Prestige +20, clergy +15 for ten years', costTxt: d => `−${fmt(d.cost)} gold; stability −5 while you are away (6 months)`,
+    led: { prestige: 30, mod: { m: 120, cle: 15, label: 'A pilgrim ruler' } }, ledTxt: 'Prestige +30, clergy +15 for ten years' },
   { id: 'rivalmarch', area: 'Your border', years: [1190, 1338], repeat: 12, generic: 'take', scene: 'banner', title: 'The Rival\'s March',
     who: () => msnRivalBorder().length > 0,
     text: () => !S.rival || !R(S.rival.id) ? 'Your marshal had a plan for your rival\'s border, but events have overtaken it.' : `Your marshal lays a map before you. ${R(S.rival.id).n}, your rival, holds ${msnRivalBorder().slice(0, 2).join(' and ')} hard against your border: rich land, and a standing insult. Take it, he says, and every court will know which of you is the greater.`,
@@ -6479,7 +6500,7 @@ function missionsMonthly() {
   const open = d => { if (d.offer === false || y < d.years[0] || y > d.years[1]) return false;
     if (M.offered[d.id] && !(d.repeat && S.day - M.offered[d.id] > d.repeat * 360 && !M.active.some(a => a.id === d.id))) return false;
     MSN_SEAT = null; let ok = false; try { ok = d.who(); } catch (e) { ok = false; } return ok && msnFits(d); }; // a conquest only when the realm is strong enough to try
-  const send = d => { open(d); M.offered[d.id] = S.day; M.lastOffer = S.day; const data = { id: d.id, seat: msnSeat() }; if (d.cost) data.cost = d.cost(); if (d.dest) data.dest = d.dest(); queueEvent('missionOffer', data); };
+  const send = d => { open(d); M.offered[d.id] = S.day; M.lastOffer = S.day; const data = { id: d.id, seat: msnSeat() }; if (d.cost) data.cost = d.cost(); if (d.dest) data.dest = d.dest(); if (d.journey && d.led && typeof pilgrimOffer === 'function') Object.assign(data, pilgrimOffer(d)); queueEvent('missionOffer', data); };
   // history's own missions come first, in order; the any-time ones fill the quiet years, a different one each time
   for (const d of MISSIONS) if (!d.generic && open(d)) { send(d); return; } // one letter a month
   if (!quiet) return;
@@ -6504,7 +6525,8 @@ function missionStart(id, data = {}) {
   const due = d.journey ? S.day + d.journey * 30 : d.until ? (d.until - YEAR0) * 360 : S.day + (d.yrs || 10) * 360;
   const m = { id, start: S.day, due, g, n: 0, data, seat };
   M.active.push(m); M.offered[id] = M.offered[id] || S.day;
-  if (d.journey) { ME().gold -= data.cost || 0; mod({ m: d.journey, stab: -5, label: d.away || 'The ruler is away on pilgrimage' }); }
+  if (d.journey) { ME().gold -= data.cost || 0; if (!(data.led && typeof pilgrimStart === 'function' && pilgrimStart(m, d, data))) mod({ m: d.journey, stab: -5, label: d.away || 'The ruler is away on pilgrimage' }); }   // (v130) led in person: the company sets out (pilgrim.js)
+  if (m.led) return;
   S._msnNow = id; if (d.onAccept) { const r = d.onAccept(g); if (r && r.host) m.host = r.host; if (r && r.foe) m.foe = r.foe; if (r && r.big && d.bonus && d.bonus.big) m.bigNeed = Math.max(2000, Math.min(d.bonus.big, r.big)); } S._msnNow = null;
   msnLockNewWars(id);
   log(`New mission: ${d.title}. ${msnGoalTxt(d, seat)}${d.journey ? '' : ` by ${shortDate(due)}`}.`, 'big');
@@ -6527,6 +6549,7 @@ function checkMissions() {
     // a Mongol raid that has ridden away for good ends the mission without shame: there is no one left to beat (play 3 waited five years)
     if (g.beat === 'mongol' && m.host && !m.n) { const h = S.armies[m.host]; const near = (h && h.invade != null) || Object.values(S.armies).some(a => MONGOLS.includes(a.o) && !a.atSea && kmBetween(a.loc, m.seat ?? ME().cap) < 1200);
       if (near) m.goneSince = null; else if (!m.goneSince) m.goneSince = S.day; else if (S.day - m.goneSince >= 120) { M.active = M.active.filter(x => x !== m); closeLockedWar(m.id, 'even', d.title); M.log.unshift({ id: m.id, res: 'gone', day: S.day }); log(`The Mongol riders have gone back into the east as suddenly as they came. "${d.title}" is over: no victory, and no shame.`, 'info'); continue; } }
+    if (d.journey && m.led) continue;   // a pilgrimage led in person ends by its own road (pilgrimDaily)
     if (d.journey) res = S.day >= m.due ? 'won' : null;
     else if (g.hold) res = !g.hold.every(n => { const p = PID(n); return p != null && S.prov[p].o === S.player && !S.prov[p].ctrl; }) ? 'failed' : S.day >= m.due ? 'won' : null;
     else { const p = msnProgress(m); res = p.v >= p.of ? 'won' : S.day >= m.due ? 'failed' : null;
@@ -6544,9 +6567,11 @@ function msnRewardTxt(d) { return rewardJoin(rewardGoldTxt(msnTier(d)), d.reward
 function missionEnd(m, res, keep) {
   const M = msnState(); const d = msnDef(m.id);
   if (keep) { m.mainDone = S.day; m.bonusUntil = S.day + 360; m.due = m.bonusUntil; } else { M.active = M.active.filter(x => x !== m); closeLockedWar(m.id, res === 'won' ? 'won' : 'lost', d.title); } M.log.unshift({ id: m.id, res, day: S.day });
-  const r = res === 'won' ? d.reward : d.penalty;
-  if (r) { if (r.prestige) ME().prestige += r.prestige; if (r.gold) ME().gold += r.gold; if (r.mod) mod({ ...r.mod }); }
-  const paid = res === 'won' ? payReward(msnTier(d), d.rewardTxt) : '';
+  // (v130) a journey led in person pays more; a journey's clergy favour turns to calm where the clergy are already content
+  const r = res === 'won' ? (m.led && d.led ? d.led : d.reward) : m.late ? { prestige: -5 } : d.penalty; let spare = 0;
+  if (r) { if (r.prestige) ME().prestige += r.prestige; if (r.gold) ME().gold += r.gold; if (r.mod) { if (d.journey && typeof pilgrimClergyMod === 'function') spare = pilgrimClergyMod({ ...r.mod }); else mod({ ...r.mod }); } }
+  if (res === 'won' && m.led && typeof pilgrimLedExtras === 'function') pilgrimLedExtras(m);
+  const paid = res === 'won' ? payReward(msnTier(d), (m.led && d.ledTxt ? pilgrimLedRewardTxt(d, m.data) : d.rewardTxt) + (spare > 0 ? ` (the clergy were already content, so stability +${Math.round(spare * 0.2 * 10) / 10} in their place)` : '')) : '';
   if (d.id === 'lalibela' || d.id === 'bayon') { if (S.msnDisc) delete S.msnDisc.cathedral; }
   log(res === 'won' ? `Mission accomplished: ${d.title}. ${paid}.` : `Mission failed: ${d.title}. ${d.penaltyTxt || ''}`, res === 'won' ? 'big' : 'bad');
   queueEvent('missionResult', { id: m.id, res, how: m.how || '', bonusUntil: keep ? m.bonusUntil : null, paid });
@@ -6603,8 +6628,10 @@ function windDaily() {
 }
 function ownerNear(a) { return S.prov[a.loc].o === S.player || (ME().cap != null && kmBetween(a.loc, ME().cap) < 800); }
 // ---------- briefings: objectives, timing, warnings, markers ----------
-const msnBy = (m, d) => (d.journey ? 'home by ' : m.g.hold ? 'until ' : 'by ') + shortDate(m.due);
-function msnBigArmy(min = 0) { let best = null; for (const k in S.armies) { const a = S.armies[k]; if (a.o !== S.player || a.garrison) continue; const n = armyMen(a); if (n >= min && (!best || n > armyMen(best))) best = a; } return best; }
+// where a journey goes: the shrine chosen for it, or the place it names (an older save's "Santiago de Compostela")
+function msnJourneyDest(m) { const d = m.data || {}; return d.destP ?? PID(String(d.dest || msnDef(m.id).dest && msnDef(m.id).dest() || '').replace(' de Compostela', '')); }
+const msnBy = (m, d) => (d.journey ? (m.led && !m.reached ? 'at the shrine by ' : 'home by ') : m.g.hold ? 'until ' : 'by ') + shortDate(m.due);
+function msnBigArmy(min = 0) { let best = null; for (const k in S.armies) { const a = S.armies[k]; if (a.o !== S.player || a.garrison || a.pilgrim) continue; const n = armyMen(a); if (n >= min && (!best || n > armyMen(best))) best = a; } return best; }
 // how long the player's biggest army needs to reach a province, and what stands in the way
 function msnTravel(p, min = 0) {
   const a = msnBigArmy(min) || msnBigArmy(); if (!a || p == null) return null;
@@ -6621,6 +6648,8 @@ function msnTargetsOf(m) {
   if (g.take) return g.take.map(PID).filter(p => p != null && !msnHeld(p));
   if (g.hold) return g.hold.map(PID).filter(p => p != null);
   if (g.work) return ME().cap != null ? [ME().cap] : [];
+  if (m.led) { const h = S.armies[m.ph]; return m.reached ? (ME().cap != null ? [ME().cap] : []) : [h ? h.loc : pilgrimNext(m)]; }   // (v130) the pilgrims, wherever they are on the road
+  if (msnDef(m.id) && msnDef(m.id).journey) { const dp = msnJourneyDest(m); return dp != null ? [dp] : []; }   // a journey gone quietly: where it goes (v130: "View on map" led nowhere)
   if (g.beat) { const h = m.host && S.armies[m.host]; if (h) return [h.loc]; const foes = Object.values(S.armies).filter(a => g.beat === 'mongol' ? MONGOLS.includes(a.o) : Array.isArray(g.beat) ? g.beat.includes(a.o) : false).sort((x, y) => kmBetween(x.loc, ME().cap) - kmBetween(y.loc, ME().cap)); return foes.length ? [foes[0].loc] : g.beat === 'baltcath' ? [PID('Novgorod')] : []; }
   return [];
 }
@@ -6628,6 +6657,11 @@ function msnNearest(ps) { const a = msnBigArmy(); const from = a ? a.loc : ME().
 // the checklist
 function msnObjectives(m) {
   const d = msnDef(m.id); const g = m.g || {}; const L = []; const by = msnBy(m, d);
+  if (d.journey && m.led) {   // (v130) led in person: town by town, the shrine by its feast, then home
+    L.push({ ok: true, t: `Set out with ${PILGRIM_MEN} men` });
+    m.stops.forEach((p, i) => L.push({ ok: i < m.si, t: `Reach ${SITES[p].n}` }));
+    L.push({ ok: !!m.reached, t: `Pray at ${m.data.what || m.data.dest} in ${m.data.dest}, by ${shortDate(m.arriveBy)}` });
+    L.push({ ok: false, t: `Come home${m.reached ? ` (${shortDate(m.due)})` : ': the way home is not marched; the company comes home by itself'}` }); return L; }
   if (d.journey) { L.push({ ok: true, t: `Set out for ${m.data.dest || 'the shrine'}` }); L.push({ ok: S.day >= m.due, t: `Return home (${shortDate(m.due)})` }); return L; }
   if (g.take) {
     const open = g.take.filter(n => !msnHeld(PID(n))); const owners = [...new Set(open.map(n => S.prov[PID(n)].ctrl || S.prov[PID(n)].o).filter(o => o && o !== S.player && R(o)))];
@@ -6647,6 +6681,9 @@ function msnObjectives(m) {
 // when to go, and what stands in the way
 function msnTiming(m) {
   const d = msnDef(m.id); const g = m.g || {}; const left = m.due - S.day;
+  if (d.journey && m.led) { if (m.reached) return `The pilgrims have prayed at ${m.data.dest} and are on the way home: they will be home by ${shortDate(m.due)}.`;
+    const a = S.armies[m.ph]; const nx = pilgrimNext(m); if (!a) return '';
+    return `${ME().ruler.name} and ${fmt(armyMen(a))} men are ${a.path.length ? `on the road to ${SITES[a.path[a.path.length - 1]].n}` : `at ${SITES[a.loc].n}`}${a.must > 0 ? `, resting for ${a.must} days` : ''}.${a.path.length && a.path[a.path.length - 1] === nx ? '' : ` Next: ${SITES[nx].n}.`} ${m.data.dest} must be reached by ${shortDate(m.arriveBy)}, in time for ${m.data.feast}.${m.amb ? '' : ' Outlaws watch one stretch of the road.'} The company marches on by itself after each town; tap it on the map to halt it or send it on.`; }
   if (d.journey) return `You are on the road; you will be home in ${Math.max(1, Math.round(left / 30))} month${Math.round(left / 30) === 1 ? '' : 's'}.`;
   if (g.take) {
     const p = msnNearest(msnTargetsOf(m)); if (p == null) return ''; const t = msnTravel(p); if (!t) return 'You have no army in the field. Raise one in Armies.';
@@ -6665,11 +6702,13 @@ function msnBriefHtml(id) {
   if (id === 'crusade') return crusadeBriefHtml();
   const m = (S.msn && S.msn.active.find(x => x.id === id)); const d = msnDef(id); if (!m || !d) return '';
   const left = m.due - S.day; const tm = msnTiming(m);
-  return `<div class="msnBrief"><h4>Objectives</h4>${msnChecklistHtml(msnObjectives(m))}${tm ? `<h4>When and where</h4><p>${esc(tm)}</p>` : ''}${msnFieldHtml(id)}${m.g && m.g.take ? msnTargetTable(m.g.take.map(PID)) : ''}<p class="msnDue">${d.journey ? 'Home' : 'Time left'}: <b>${left >= 60 ? Math.round(left / 30) + ' months' : Math.max(0, left) + ' days'}</b> (${msnBy(m, d)})</p><p>Reward: ${esc(msnRewardTxt(d))}.${d.penaltyTxt ? ` If you fail: ${esc(d.penaltyTxt)}.` : ''}</p></div>`;
+  return `<div class="msnBrief"><h4>Objectives</h4>${msnChecklistHtml(msnObjectives(m))}${tm ? `<h4>When and where</h4><p>${esc(tm)}</p>` : ''}${msnFieldHtml(id)}${m.g && m.g.take ? msnTargetTable(m.g.take.map(PID)) : ''}<p class="msnDue">${d.journey ? (m.led && !m.reached ? 'Time left' : 'Home') : 'Time left'}: <b>${left >= 60 ? Math.round(left / 30) + ' months' : Math.max(0, left) + ' days'}</b> (${msnBy(m, d)})</p><p>Reward: ${esc(m.led && d.ledTxt ? rewardJoin(rewardGoldTxt(msnTier(d)), pilgrimLedRewardTxt(d, m.data)) + ', and the gifts of the road' : msnRewardTxt(d))}.${d.penaltyTxt ? ` If you fail: ${esc(d.penaltyTxt)}.` : ''}</p></div>`;
 }
 // the same, for a mission still being offered (so the letter says what accepting means)
 function msnPreviewHtml(id, data) {
   const d = msnDef(id); if (!d || d.event) return '';
+  if (d.journey) { const r = data && data.route; if (!r) return '';   // (v130) the road, for leading it in person
+    return `<div class="msnBrief"><h4>If you lead it in person</h4>${msnChecklistHtml([...r.stops.map(p => ({ ok: false, t: SITES[p].n })), { ok: false, t: `${data.dest}, by ${shortDate(S.day + r.arriveIn)} (about ${r.days} days on the road)` }])}<p>One stretch of the road is watched by outlaws.</p></div>`; }
   let g = {}; try { g = d.goal ? d.goal() : {}; } catch (e) { g = {}; } if (g.hold === 'cap') g.hold = [SITES[ME().cap].n]; if (g.take) g.need = Math.min(g.need || 1, g.take.length);
   const due = d.journey ? S.day + d.journey * 30 : d.until ? (d.until - YEAR0) * 360 : S.day + (d.yrs || 10) * 360;
   const m = { id, start: S.day, due, g, n: 0, data: data || {} };
@@ -6729,7 +6768,7 @@ function openMission(id) { showEvent({ key: 'missionBrief', data: { id } }, true
 function msnShowMap(id) {
   let p = null;
   if (id === 'crusade') { const c = S.crusade; p = c && c.done ? PID('Jerusalem') : PID('Acre'); }
-  else { const m = S.msn && S.msn.active.find(x => x.id === id); if (m) p = msnNearest(msnTargetsOf(m)); }
+  else { const m = S.msn && S.msn.active.find(x => x.id === id); if (m && m.led && S.armies[m.ph]) { if (typeof closeSheet === 'function') closeSheet(); centerOn(S.armies[m.ph].loc, Math.max(view.k, 1.4)); selectArmy(m.ph); staticDirty = true; return; } if (m) p = msnNearest(msnTargetsOf(m)); }   // (v130) the pilgrims, selected
   if (p == null) return; if (typeof closeSheet === 'function') closeSheet(); sel.prov = p; centerOn(p, Math.max(view.k, 1.1)); staticDirty = true;
 }
 // markers on the map
@@ -6738,7 +6777,9 @@ function msnMarkers() {
   if (msnMarkCache && performance.now() - msnMarkCache.at < 1000) return msnMarkCache.list;
   const list = [];
   { const c = S.crusade; if (c && ((!c.over && !c.done) || (c.camp && c.camp.glory == null))) { if (!c.done) list.push([PID('Acre'), 'Crusade: land here']); const J = PID('Jerusalem'); if (J != null && !msnHeld(J)) list.push([J, c.done ? 'Crusade: Jerusalem' : 'Bonus: Jerusalem']); } }
-  for (const m of (S.msn ? S.msn.active : [])) { const d = msnDef(m.id); if (!d || d.journey) continue; for (const p of msnTargetsOf(m).slice(0, 6)) list.push([p, d.title]); }
+  for (const m of (S.msn ? S.msn.active : [])) { const d = msnDef(m.id); if (!d) continue;
+    if (d.journey) { if (m.led && !m.reached) { m.stops.forEach((p, i) => { if (i >= m.si) list.push([p, `${i + 1}. ${SITES[p].n}`]); }); list.push([m.destP, `${m.data.dest}: the shrine`]); } else if (!m.led) { const dp = msnJourneyDest(m); if (dp != null) list.push([dp, `${d.title}: ${SITES[dp].n}`]); } continue; }   // (v130) the pilgrims' road
+    for (const p of msnTargetsOf(m).slice(0, 6)) list.push([p, d.title]); }
   for (const k in S.armies) { const a = S.armies[k]; if (!a.keep || isPlayer(a.o) || !a.msn) continue; const live = a.msn === 'crusade' ? !!(S.crusade && S.crusade.camp && S.crusade.camp.glory == null) : !!(S.msn && S.msn.active.some(m => m.id === a.msn)); if (live) list.push([a.loc, `${a.tag || 'Enemy'} ${fmtK(armyMen(a))}`]); }
   msnMarkCache = { at: performance.now(), list: list.filter(x => x[0] != null) };
   return msnMarkCache.list;
@@ -6879,7 +6920,7 @@ function msnFieldHtml(id) {
 }
 // ---------- the road: small events on pilgrimages ----------
 function msnRoadMonthly() {
-  for (const m of (S.msn ? S.msn.active : [])) { const d = msnDef(m.id); if (!d.journey || (m.road || 0) >= 2 || S.day >= m.due - 15 || S.queue.some(q => q.key === 'msnRoad')) continue;
+  for (const m of (S.msn ? S.msn.active : [])) { const d = msnDef(m.id); if (!d.journey || m.led || (m.road || 0) >= 2 || S.day >= m.due - 15 || S.queue.some(q => q.key === 'msnRoad')) continue;
     if (rnd() < 0.35) { m.road = (m.road || 0) + 1; const pool = ['bandits', 'audience', 'relic', 'fever', 'court'].filter(k => !(m.roadSeen || []).includes(k)); const k = pick(pool); (m.roadSeen ||= []).push(k); queueEvent('msnRoad', { id: m.id, k }); } }
 }
 
@@ -8053,6 +8094,7 @@ function successionParts(c) {
   if (S.rival && S.rival.great && R(S.rival.id) && R(S.rival.id).alive) add(`${R(S.rival.id).n} waits for its chance`, -5);
   if (warsOf(S.player).some(w => !w.locked && playerScore(w) < -15)) add('A war going badly', -8);
   if (S.estates && S.estates.sworn === c.id) add(`Sworn to by ${typeof estatesName === 'function' ? estatesName() : 'the Estates'}`, 8);
+  if (me.pilgrimBless && typeof rulerKey === 'function' && me.pilgrimBless.rk === rulerKey(me.ruler)) add(`Blessed at ${me.pilgrimBless.at}, when the ruler made the pilgrimage`, 8);   // (v130) the pilgrimage led in person
   return P;
 }
 function successionStanding(c) { return clamp(sum(successionParts(c), x => x[1]), 0, 100); }
@@ -8953,7 +8995,7 @@ const quiet = () => !pressing && performance.now() - lastPress > 700;
 function tapArmyRow(a) {
   const r = R(a.o), mine = a.o === S.player, foe = atWar(a.o, S.player), friend = !mine && !foe && treaty(S.player, a.o).ally;
   const doing = a.must > 0 ? 'mustering' : a.garrison ? 'in the walls' : a.siege ? 'besieging' : a.path && a.path.length ? (a.atSea || a.edgeSea ? 'sailing' : 'on the march') : 'camped';
-  return { col: r ? r.col : '#777', tag: mine ? 'Your army' : foe ? 'Enemy army' : friend ? 'Allied army' : 'Army', cls: mine ? 'mine' : foe ? 'foe' : '', label: mine ? (a.leader ? ME().ruler.name : a.gen ? a.gen.name : 'Your army') : (r ? r.n : 'Unknown'), sub: `${fmtK(armyMen(a))} men · ${doing}` };
+  return { col: r ? r.col : '#777', tag: mine ? (a.pilgrim ? 'The pilgrims' : 'Your army') : foe ? 'Enemy army' : friend ? 'Allied army' : 'Army', cls: mine ? 'mine' : foe ? 'foe' : '', label: mine ? (a.leader ? ME().ruler.name : a.gen ? a.gen.name : 'Your army') : (r ? r.n : 'Unknown'), sub: `${fmtK(armyMen(a))} men · ${doing}` };
 }
 function tapProvRow(p) {
   const st = S.prov[p], o = st.o, mine = o === S.player;
@@ -9067,10 +9109,12 @@ function showOrder(force) {
       html += `<div class="btnrow"><button class="btn primary" data-act="march">${hostile ? 'Attack' : 'March to'} ${esc(SITES[sel.dest].n)} · ${sel.destDays} days</button><button class="btn" data-act="cancelDest">Cancel</button></div>`;
     } else if (sel.blocked) {
       html += `<div class="note warnNote">${esc(sel.blocked)}</div><div class="btnrow">${sel.blockedFort != null && S.prov[sel.blockedFort] ? `<button class="btn primary" data-act="planTo" data-arg="${sel.blockedFort}">March to ${esc(SITES[sel.blockedFort].n)}</button>` : ''}${sel.blockedBy && S.realms[sel.blockedBy] ? `<button class="btn" data-act="realmView" data-arg="${sel.blockedBy}">Open ${esc(R(sel.blockedBy).n)}</button>` : ''}${sel.stayHere ? `<button class="btn primary" data-act="stayHere">${hostileProv(a, a.loc) || liberates(a, a.loc) ? `Stay and besiege ${esc(SITES[a.loc].n)}` : `Stay in ${esc(SITES[a.loc].n)}`}</button>` : ''}<button class="btn" data-act="cancelDest">OK</button></div>`;
+    } else if (a.pilgrim && typeof pilgrimOrderHtml === 'function') {   // (v130) the ruler's pilgrimage: on to the next town, or halt
+      html += pilgrimOrderHtml(a);
     } else {
       html += `<div class="note">Tap a province to march there, or tap an enemy army to hunt it down.</div><div class="btnrow">`;
       if (a.siege) html += `<button class="btn primary" data-act="siegeMenu">Command the siege</button>`;
-      const others = Object.values(S.armies).filter(b => b.o === S.player && b.loc === a.loc && b.id !== a.id && !b.path.length);
+      const others = Object.values(S.armies).filter(b => b.o === S.player && b.loc === a.loc && b.id !== a.id && !b.path.length && !b.pilgrim);
       if (others.length) html += `<button class="btn" data-act="merge">Merge (${others.length})</button>`;
       if (armyMen(a) >= 200 && !a.merc) html += `<button class="btn" data-act="split">Split…</button>`;
       if (!a.merc && mercMen(a) >= 1) html += `<button class="btn" data-act="dismissMercs">Dismiss the hired men</button>`;
@@ -9090,6 +9134,7 @@ function showOrder(force) {
 }
 function planHunt(id) {
   const a = S.armies[sel.army], t = S.armies[id]; if (!a || !t) return;
+  if (a.pilgrim) { sel.hunt = null; sel.dest = null; sel.blocked = 'The pilgrims travel in peace: they do not hunt armies.'; showOrder(true); return; }
   sel.hunt = id; sel.dest = null; sel.blocked = null; sel.huntPlan = interceptPlan(a, t); showOrder(true);
 }
 function planMove(p) {
@@ -9762,10 +9807,10 @@ const ACT = {
   hireMerc: i => { const m = S.mercs[+i]; if (!m) return; askConfirm({ title: `Hire the ${m.n}?`, text: `${m.men} men, ready at once. ${m.cost} gold now, then ${mercUpkeep(m).toFixed(1)} gold a month while they serve. Mercenaries do not draw on your manpower.`, ok: `Hire for ${m.cost} gold`, fn: () => { const a = hireMerc(+i); if (a) { closeSheet(); centerOn(a.loc); selectArmy(a.id); } else toast('You cannot pay them.', 'bad'); } }); },
   selArmy: id => { const a = S.armies[id]; if (!a) return; closeSheet(); centerOn(a.loc); selectArmy(id); },
   sendArmy: arg => { const [id, p] = arg.split(':'); const a = S.armies[id]; if (!a) return; closeSheet(); if (svP != null) closeSiege(); sel.army = id; centerOn(a.loc); planMove(+p); },
-  attackArmy: id => { const t = S.armies[id]; const mine = Object.values(S.armies).filter(a => a.o === S.player && a.must <= 0 && !a.atSea); if (!t || !mine.length) return; const best = mine.map(a => [a, interceptPlan(a, t)]).filter(x => x[1]).sort((x, y) => x[1].days - y[1].days)[0]; if (!best) { toast('None of your armies can reach it.', 'bad'); return; } sel.army = best[0].id; planHunt(id); },
+  attackArmy: id => { const t = S.armies[id]; const mine = Object.values(S.armies).filter(a => a.o === S.player && a.must <= 0 && !a.atSea && !a.pilgrim); if (!t || !mine.length) return; const best = mine.map(a => [a, interceptPlan(a, t)]).filter(x => x[1]).sort((x, y) => x[1].days - y[1].days)[0]; if (!best) { toast('None of your armies can reach it.', 'bad'); return; } sel.army = best[0].id; planHunt(id); },
   hunt: () => { const a = S.armies[sel.army], t = S.armies[sel.hunt]; if (!a || !t) return; const plan = interceptPlan(a, t); if (!plan) { toast('Your army cannot reach them.', 'bad'); return; } if (a.siege) leaveSiege(a); a.chase = t.id; if (plan.node === a.loc) { a.path = []; a.prog = 0; } else orderMove(a, plan.node); sel.hunt = null; sel.dest = null; toast(plan.wait ? `Your army will lie in wait at ${SITES[plan.node].n}${plan.days ? ` (${plan.days} days away)` : ''} and fall on the enemy as they arrive.` : `Your army sets off in pursuit towards ${SITES[plan.node].n}.`, 'good'); showOrder(true); },
   cancelHunt: () => { sel.hunt = null; showOrder(true); },
-  garrison: () => { const a = S.armies[sel.army]; if (!a || !canGarrison(a)) return; a.garrison = true; a.chase = null; tip('garrison'); toast(`Your army takes up quarters in the ${FORT_NAMES[S.prov[a.loc].fort].toLowerCase()} of ${SITES[a.loc].n}. Upkeep falls by 40%.`, 'good'); showOrder(true); staticDirty = true; },
+  garrison: () => { const a = S.armies[sel.army]; if (!a || a.pilgrim || !canGarrison(a)) return; a.garrison = true; a.chase = null; tip('garrison'); toast(`Your army takes up quarters in the ${FORT_NAMES[S.prov[a.loc].fort].toLowerCase()} of ${SITES[a.loc].n}. Upkeep falls by 40%.`, 'good'); showOrder(true); staticDirty = true; },
   ungarrison: () => { const a = S.armies[sel.army]; if (!a) return; a.garrison = false; toast(S.prov[a.loc].siege ? 'The gates open and your army sallies out!' : 'Your army marches out of the castle.', 'good'); showOrder(true); },
   stopHunt: () => { const a = S.armies[sel.army]; if (a) a.chase = null; showOrder(true); },
   realmView: id => openSheet('realmView', id),
@@ -9799,16 +9844,16 @@ const ACT = {
   stayHere: () => { const a = S.armies[sel.army]; if (!a) return; a.chase = null; if (!a.atSea) { a.path = []; a.prog = 0; } sel.stayHere = false; sel.blocked = null; checkSiegeStart(a); if (a.siege) toast(`Your army lays siege to ${SITES[a.loc].n}.`, 'good'); showOrder(true); },
   cancelDest: () => { sel.dest = null; sel.destPath = null; sel.blocked = null; showOrder(true); },
   deselect: () => clearSel(),
-  halt: () => { const a = S.armies[sel.army]; if (a) a.chase = null; if (a && !a.atSea) { a.path = []; a.prog = 0; } else if (a) toast('The army is at sea and must land first.'); showOrder(true); },
-  lead: () => { const a = S.armies[sel.army]; if (!a) return; if (S.captiveRuler && !a.leader) { toast(`${ME().ruler.name} is a prisoner of ${R(S.captiveRuler.by) ? R(S.captiveRuler.by).n : 'the enemy'}.`, 'bad'); return; } const was = a.leader; for (const k in S.armies) if (S.armies[k].o === S.player) S.armies[k].leader = false; a.leader = !was; showOrder(true); },
-  merge: () => { const a = S.armies[sel.army]; if (!a) return; const group = [a, ...Object.values(S.armies).filter(b => b.o === S.player && b.loc === a.loc && b.id !== a.id && !b.path.length)];
+  halt: () => { const a = S.armies[sel.army]; if (a) a.chase = null; if (a && a.pilgrim && typeof pilgrimMission === 'function') { const m = pilgrimMission(a.pilgrim); if (m) m.held = true; }   /* (v130) halted pilgrims wait until sent on */ if (a && !a.atSea) { a.path = []; a.prog = 0; } else if (a) toast('The army is at sea and must land first.'); showOrder(true); },
+  lead: () => { const a = S.armies[sel.army]; if (!a) return; if (typeof pilgrimAway === 'function' && pilgrimAway()) { toast(`${ME().ruler.name} is on pilgrimage to ${pilgrimAway()}.`, 'bad'); return; } if (S.captiveRuler && !a.leader) { toast(`${ME().ruler.name} is a prisoner of ${R(S.captiveRuler.by) ? R(S.captiveRuler.by).n : 'the enemy'}.`, 'bad'); return; } const was = a.leader; for (const k in S.armies) if (S.armies[k].o === S.player) S.armies[k].leader = false; a.leader = !was; showOrder(true); },
+  merge: () => { const a = S.armies[sel.army]; if (!a || a.pilgrim) return; const group = [a, ...Object.values(S.armies).filter(b => b.o === S.player && b.loc === a.loc && b.id !== a.id && !b.path.length && !b.pilgrim)];
     // your own army leads; hired companies march within it
     const host = group.find(x => !x.merc) || a; const n = group.filter(x => x !== host && x.merc).length;
     for (const b of group) if (b !== host) absorbArmy(host, b);
     if (host !== a) selectArmy(host.id); else showOrder(true);
     if (n) toast(`The mercenaries march with ${host.leader ? ME().ruler.name : host.gen.name}'s army now. They keep their hired pay.`, 'good'); },
   dismissMercs: () => { const a = S.armies[sel.army]; if (!a || !a.mercF) return; const n = Math.round(mercMen(a)); askConfirm({ title: 'Dismiss the mercenaries?', text: `${fmt(n)} hired men leave this army and ride off in search of other employers.`, ok: 'Dismiss them', danger: true, fn: () => { for (const k in a.units) { a.units[k] -= a.units[k] * mercFrac(a, k); if (a.units[k] < 1) delete a.units[k]; } a.mercF = null; if (armyMen(a) < 1) { delete S.armies[a.id]; clearSel(); } else showOrder(true); } }); },
-  split: () => { const a = S.armies[sel.army]; if (!a) return; hideOrder(); openSheet('split', { id: a.id, take: {} }); },
+  split: () => { const a = S.armies[sel.army]; if (!a || a.pilgrim) return; hideOrder(); openSheet('split', { id: a.id, take: {} }); },
   splitPick: arg => { const [u, f] = arg.split(':'); const a = S.armies[sheetArg.id]; if (!a) return; sheetArg.take[u] = Math.floor(a.units[u] * +f); renderSheet(); },
   splitPreset: k => { const a = S.armies[sheetArg.id]; if (!a) return; const t = {}; for (const u in a.units) { const cls = unitDef(a.mil || R(a.o), u).cls; t[u] = k === 'half' ? Math.floor(a.units[u] / 2) : k === 'third' ? Math.floor(a.units[u] / 3) : (k === cls) ? Math.floor(a.units[u]) : 0; } sheetArg.take = t; renderSheet(); },
   doSplit: () => { const a = S.armies[sheetArg.id]; if (!a) return; const t = sheetArg.take; const n = sum(Object.values(t), x => x); if (n < 50 || armyMen(a) - n < 50) return; const b = newArmy(S.player, a.loc); b.mil = a.mil; if (a.mercF) b.mercF = { ...a.mercF }; for (const u in t) { if (!t[u]) continue; b.units[u] = t[u]; a.units[u] -= t[u]; if (a.units[u] < 1) delete a.units[u]; } b.mor = a.mor; b.xp = xpOf(a); b.food = a.food; b.garrison = false; b.siege = false; if (a.keepAt) { const share = n / (armyMen(a) + n); b.keepAt = Math.round(a.keepAt * share); a.keepAt = Math.round(a.keepAt * (1 - share)); } const back = (a.spareGens || []).shift(); if (back) b.gen = back; closeSheet(); selectArmy(b.id); toast(back ? `${b.gen.name} takes back a command: a new army of ${fmt(n)} men.` : `A new army of ${fmt(n)} men forms under ${b.gen.name}, a newly appointed general.`, 'good'); },
@@ -9816,7 +9861,7 @@ const ACT = {
   pickGen: () => { const a = S.armies[sel.army]; if (!a) return; const list = generalCandidates(); const me = ME();
     showModal(`<div class="inner"><h2>Choose a general</h2><div class="txt">${esc(a.gen.name)} commands this army now (war skill ${genSkill(a.gen)}${a.gen.traits && a.gen.traits.length ? ', ' + esc(traitList(a.gen)) : ''}). A new commander costs ${genCost()} gold.${(a.gen.wins || 0) >= 3 ? ' The men love their old general: replacing him will anger the army.' : ''}</div><div class="choices">${list.map((g, i) => `<button class="choice" data-act="appointGen" data-arg="${a.id}:${i}" ${me.gold < genCost() ? 'disabled' : ''}><b>${esc(g.name)} · war skill ${genSkill(g)}</b><small>${g.traits.length ? g.traits.map(t => `${GEN_TRAITS[t].n}: ${GEN_TRAITS[t].d}`).map(esc).join(' · ') : 'No particular talents'}</small></button>`).join('')}<button class="choice" data-act="closeModal"><b>Keep ${esc(a.gen.name)}</b></button></div></div>`); },
   appointGen: arg => { const [id, i] = arg.split(':'); const a = S.armies[id]; const g = (S._genPick && S._genPick.list || [])[+i]; if (!a || !g || ME().gold < genCost()) return; ME().gold -= genCost(); if ((a.gen.wins || 0) >= 3) mod({ m: 12, arm: -5, label: 'A victorious general dismissed' }); a.gen = g; S._genPick = null; closeModal(); showOrder(true); toast(`${g.name} takes command.`, 'good'); },
-  disband: () => { const a = S.armies[sel.army]; if (!a) return; askConfirm({ title: a.merc ? 'Dismiss the mercenaries?' : 'Disband this army?', text: a.merc ? 'They will ride off in search of other employers.' : `${fmt(armyMen(a))} men go home. Most of them return to your manpower pool, but the gold spent raising them is lost.`, ok: a.merc ? 'Dismiss' : 'Disband', danger: true, fn: () => { const me = ME(); if (!a.merc) me.mp += (armyMen(a) - mercMen(a)) * 0.7; delete S.armies[a.id]; clearSel(); } }); },
+  disband: () => { const a = S.armies[sel.army]; if (!a) return; if (a.pilgrim) { toast('The pilgrims cannot be sent home from the road.', 'bad'); return; } askConfirm({ title: a.merc ? 'Dismiss the mercenaries?' : 'Disband this army?', text: a.merc ? 'They will ride off in search of other employers.' : `${fmt(armyMen(a))} men go home. Most of them return to your manpower pool, but the gold spent raising them is lost.`, ok: a.merc ? 'Dismiss' : 'Disband', danger: true, fn: () => { const me = ME(); if (!a.merc) me.mp += (armyMen(a) - mercMen(a)) * 0.7; delete S.armies[a.id]; clearSel(); } }); },
   planTo: p => { sel.blockedFort = null; planMove(+p); },
   siegeMenu: () => { const a = S.armies[sel.army]; if (a) openSiege(a.loc); },
   whisper: i => goWarning(S.whispers[+i]),
@@ -12623,7 +12668,8 @@ function tvApplyPlan(k) {
   TV.plan = k; tvSetSel([]);
 }
 ACT.tvPlan = k => { if (!TV || TV.T.phase !== 'deploy') return; tvApplyPlan(k); };
-ACT.tvWithdraw = () => { if (!TV) return; askConfirm({ title: 'Withdraw before the battle?', text: 'Your army falls back without a fight. You lose the field, but very few men.', ok: 'Withdraw', fn: () => { const T = TV.T; T.phase = 'battle'; T.over = T.os; T.why = 'withdraw'; } }); };
+const tvPilgrims = () => !!(TV && [...TV.bt.A, ...TV.bt.B].some(id => S.armies[id] && S.armies[id].pilgrim));   // (v130) the outlaws on the pilgrims' road: there is nowhere to run
+ACT.tvWithdraw = () => { if (!TV) return; askConfirm({ title: 'Withdraw before the battle?', text: tvPilgrims() ? `There is nowhere to run: if your men give way, the outlaws carry off ${ME().ruler.name}.` : 'Your army falls back without a fight. You lose the field, but very few men.', ok: 'Withdraw', fn: () => { const T = TV.T; T.phase = 'battle'; T.over = T.os; T.why = 'withdraw'; } }); };
 // ---- actions ----
 ACT.tvSpeed = v => { if (!TV) return; TV.T.speed = +v; tvPanel(true); };
 ACT.tvGroup = k => { if (!TV) return; const g = tvGroups().find(x => x[0] === k); if (!g) return; const same = TV.group === k && (TV.selSet || []).length === g[2].length; tvSetSel(same ? [] : g[2].map(b => b.id), same ? null : k); };
@@ -12652,7 +12698,7 @@ ACT.tvCmd = k => { if (!TV) return; const T = TV.T; const c = T.cmd[TV.ps]; tvSn
 ACT.tvBegin = () => { if (!TV) return; const T = TV.T; if (T.phase === 'deploy') for (const b of T.blocks) b.luck = 0.85 + rnd() * 0.3;   // fortune is decided on the day, not when the general gave his estimate
   T.phase = 'battle'; T.speed = 1; T.rounds = !(S.opt && S.opt.tacRT); TV.planning = false; TV.round = 0; TV.roundEnd = null; TV.more = false; TV.undo = []; tvSetSel([]); for (const b of T.blocks) if (b.order.k === 'hold' && b.order.x == null) { b.order.x = b.x; b.order.y = b.y; } tacLog(T, 'The trumpets sound. The battle begins.', 'info'); tvPanel(true); };
 ACT.tvAuto = () => { if (!TV) return; const T = TV.T; tacQuick(T); TV.res = tacFinish(T, TV.bt); T.phase = 'done'; tvPanel(true); };
-ACT.tvRetreat = () => { if (!TV) return; askConfirm({ title: 'Sound the retreat?', text: 'Your army leaves the field and the battle is lost, but men who withdraw in order are spared the worst of the pursuit.', ok: 'Sound the retreat', danger: true, fn: () => { const T = TV.T; T.over = T.os; T.why = 'withdraw'; } }); };
+ACT.tvRetreat = () => { if (!TV) return; askConfirm({ title: 'Sound the retreat?', text: tvPilgrims() ? `There is nowhere to run: if your men give way, the outlaws carry off ${ME().ruler.name}.` : 'Your army leaves the field and the battle is lost, but men who withdraw in order are spared the worst of the pursuit.', ok: 'Sound the retreat', danger: true, fn: () => { const T = TV.T; T.over = T.os; T.why = 'withdraw'; } }); };
 ACT.tvClose = () => closeTactic();
 ACT.tvMore = () => { if (!TV) return; TV.more = true; tvPanel(true); };
 // a new round: fresh command points, and the undo book is closed
@@ -14095,19 +14141,19 @@ function prisonersMonthly() {
   }
   // a captive sovereign
   const cr = S.captiveRuler; if (cr) {
-    if (!S.realms[cr.by] || !S.realms[cr.by].alive || !atWar(cr.by, S.player) && S.day - cr.day > 30 && rnd() < 0.15) { releaseRuler('as part of the peace'); return; }
+    if (!S.realms[cr.by] || !S.realms[cr.by].alive || (!cr.bandits && !atWar(cr.by, S.player) && S.day - cr.day > 30 && rnd() < 0.15)) { releaseRuler('as part of the peace'); return; }   // (v130) outlaws make no peace: they want gold
     me.stab = Math.max(0, me.stab - 1.5);
-    if (S.day - cr.day > 180 && rnd() < 0.025) { S.captiveRuler = null; rulerDies(`dies in captivity in ${R(cr.by).n}`); return; }
+    if (S.day - cr.day > 180 && rnd() < 0.025) { S.captiveRuler = null; rulerDies(cr.bandits ? 'dies in the hands of the outlaws' : `dies in captivity in ${R(cr.by).n}`); if (typeof pilgrimCaptorGone === 'function') pilgrimCaptorGone(cr.by); return; }
     if (cr.next && S.day >= cr.next && !pendingKey('kingRansom')) { cr.next = null; queueEvent('kingRansom', {}); }
   }
 }
-function rulerPrice() { const cr = S.captiveRuler; const me = ME(); const base = Math.round(150 + Math.max(10, me.last.income || 10) * 6); return Math.round(base * (1 + Math.min(1.5, (S.day - cr.day) / 360 * 0.4))); }
+function rulerPrice() { const cr = S.captiveRuler; const me = ME(); const base = cr.base ?? Math.round(150 + Math.max(10, me.last.income || 10) * 6); return Math.round(base * (1 + Math.min(1.5, (S.day - cr.day) / 360 * 0.4))); }
 function captureRuler(by) {
   const me = ME(); S.captiveRuler = { by, day: S.day };
   for (const a of Object.values(S.armies)) if (a.o === S.player && a.leader) { a.leader = false; if (!a.gen) a.gen = makeGeneral(me); }
   queueEvent('captured', { by });
 }
-function releaseRuler(how) { const cr = S.captiveRuler; if (!cr) return; S.captiveRuler = null; log(`${ME().ruler.name} comes home ${how}. The realm rejoices.`, 'good', ME().cap ?? null, 'me'); }
+function releaseRuler(how) { const cr = S.captiveRuler; if (!cr) return; S.captiveRuler = null; log(`${ME().ruler.name} comes home ${how}. The realm rejoices.`, 'good', ME().cap ?? null, 'me'); if (typeof pilgrimCaptorGone === 'function') pilgrimCaptorGone(cr.by); }
 EVENTS.ransomOurs = {
   title: d => { const pr = prisoner(d.id); return pr ? `${R(pr.by) ? R(pr.by).n : 'The enemy'} Holds ${pr.name}` : 'A Prisoner'; }, scene: 'dungeon',
   text: d => { const pr = prisoner(d.id); if (!pr) return 'The matter has resolved itself.'; return `"We hold your general ${pr.name}, taken on the field. He is well, for now. Send ${pr.price} gold and he rides home."\n\nHe has war skill ${genSkill(pr.gen)}${pr.gen.traits && pr.gen.traits.length ? ` and is known as ${traitList(pr.gen).toLowerCase()}` : ''}. Unransomed prisoners sometimes escape, and sometimes die.`; },
@@ -14158,6 +14204,372 @@ function prisonersCourtHtml() {
   for (const pr of prs) { const ours = isPlayer(pr.of); h += `<div class="unitrow"><div><div class="nm">${esc(pr.name)} ${ours ? '<span class="chip r">your general</span>' : `<span class="chip">of ${esc(R(pr.of).n)}</span>`}</div><div class="st">${ours ? `Held by ${esc(R(pr.by).n)} · ransom ${pr.price} gold` : `In your dungeon · they last offered ${pr.price} gold`} · war skill ${genSkill(pr.gen)}</div></div>${ours ? `<button class="btn sm" data-act="payPrisoner" data-arg="${pr.id}" ${me.gold < pr.price ? 'disabled' : ''}>Pay</button>` : ''}</div>`; }
   return h + `<div class="note">Offers and demands for prisoners arrive as letters.</div></div>`;
 }
+
+// ---------- the pilgrimage led in person (Version 130) ----------
+// A journey mission (the Royal Pilgrimage, the Hajj, the Pilgrimage of Gold, a Journey to the Holy Places) can be led in person.
+// The ruler and an escort of about 300 set out from the capital as their own company on the map and march by the old road,
+// town by town, to the shrine, which they must reach in time for the feast. Each town brings a letter and a choice; on one
+// stretch of road outlaws fall upon the company. The ruler may take command on the field, or leave the fight to the captain,
+// who wins about three times in five. If the outlaws win they carry the ruler off for ransom and the pilgrimage fails. The way
+// home is not played: the company comes home by itself, and the rewards are paid then. Leading it pays its way (the towns'
+// gifts and the outlaws' plunder), and brings more prestige than going quietly, a relic for the capital and a blessing on the heir.
+// The company travels as pilgrims: it crosses any land not barred by war, sails on merchant ships, lives on the hospitality of
+// the road, and neither besieges nor is attacked by anyone but its outlaws.
+
+const PILGRIM_MEN = 300, PILGRIM_HIRE = 40;
+const PILGRIM_ODDS = 0.6;        // the captain's chance against the outlaws, before the ruler's war skill, the escort's numbers and scouts
+const PILGRIM_BANDITS = 0.85;    // the outlaws' fighting strength against the escort's, for the battle the ruler commands
+// where each faith goes: [province, what the pilgrims seek there, what they bring home, the feast they must reach in time for]
+const PILGRIM_SHRINES = {
+  catholic: [['Santiago', 'the tomb of the apostle James', 'a relic of Saint James', 'the feast of the apostle'], ['Rome', 'the tombs of the apostles Peter and Paul', 'a relic of Saint Peter', 'the feast of the apostles']],
+  orthodox: [['Thessalonica', 'the monasteries of the Holy Mountain', 'an icon from the Holy Mountain', 'the feast of the Dormition'], ['Jerusalem', 'the Holy Sepulchre', 'a fragment of the True Cross', 'the feast of Easter']],
+  miaphysite: [['Jerusalem', 'the Holy Sepulchre', 'a fragment of the True Cross', 'the feast of Easter'], ['Alexandria', 'the shrine of Saint Mark', 'a relic of Saint Mark', 'the feast of the evangelist']],
+  nestorian: [['Jerusalem', 'the Holy Sepulchre', 'a fragment of the True Cross', 'the feast of Easter']],
+  isl: [['Mecca', 'the Kaaba', 'a piece of the Kiswah, the cloth of the Kaaba', 'the days of the Hajj']],
+  hindu: [['Varanasi', 'the holy city of Kashi on the Ganges', 'water of the Ganges and an image of Shiva', 'the great festival'], ['Puri', 'the temple of Jagannath', 'a painted image of Jagannath', 'the festival of the chariots'], ['Kanchipuram', 'the thousand temples of Kanchi', 'an image of Vishnu', 'the great festival'], ['Somnath', 'the temple of Somnath', 'an image of Shiva', 'the great festival']],
+  buddhist: [['Varanasi', 'the deer park at Sarnath, where the Buddha first taught', 'a relic of the Buddha', 'the festival of Vesak'], ['Luoyang', 'the White Horse Temple, the first in China', 'a sutra written in gold', 'the festival of the Buddha'], ['Taiyuan', 'the monasteries of Mount Wutai', 'a sutra written in gold', 'the festival of the Buddha']],
+  confucian: [['Jinan', 'Mount Tai, where emperors sacrifice to Heaven', 'a jade tablet from the altar of Mount Tai', 'the spring sacrifice'], ['Luoyang', 'Mount Song, the central peak', 'a jade tablet from Mount Song', 'the spring sacrifice']],
+  shinto: [['Kumano', 'the three shrines of Kumano', 'a talisman of the Kumano shrines', 'the spring festival'], ['Ise', 'the Grand Shrine of Ise', 'a sacred mirror from Ise', 'the spring festival']],
+  tengri: [['Onon', 'Burkhan Khaldun, the mountain of your ancestors', 'a stone from the sacred mountain', 'the summer sacrifice']],
+  pagan: [['Sambia', 'the sacred grove of Romuva', 'an oak branch from the sacred grove', 'the midsummer feast']],
+};
+const PILGRIM_MIN_KM = { catholic: 400, confucian: 300, shinto: 120, isl: 300, hindu: 300, pagan: 200, tengri: 300 };
+// the old roads to each shrine, each in the order the pilgrims walk it; a company joins the road where that gains it the most
+// towns for the least going out of its way (from Ireland: the Camino from Paris; from Hungary: the road by Verona to Rome)
+const PILGRIM_ROADS = {
+  Santiago: [['Paris', 'Orléans', 'Tours', 'Poitiers', 'Bordeaux', 'Pamplona', 'Burgos', 'León'], ['Lyon', 'Le Puy', 'Toulouse', 'Pamplona', 'Burgos', 'León'], ['Marseille', 'Montpellier', 'Toulouse', 'Pamplona', 'Burgos', 'León'],
+    ['Barcelona', 'Zaragoza', 'Pamplona', 'Burgos', 'León'], ['Bayonne', 'Vitoria', 'Burgos', 'León'], ['Lisbon', 'Coimbra', 'Porto'], ['Toledo', 'León']],
+  Rome: [['Reims', 'Besançon', 'Pavia', 'Lucca', 'Siena'], ['Augsburg', 'Innsbruck', 'Trento', 'Verona', 'Bologna', 'Florence', 'Siena'], ['Vienna', 'Venice', 'Ravenna', 'Florence', 'Siena'], ['Verona', 'Bologna', 'Florence', 'Siena'],
+    ['Genoa', 'Pisa', 'Lucca', 'Siena'], ['Messina', 'Cosenza', 'Salerno', 'Naples', 'Capua'], ['Taranto', 'Bari', 'Naples', 'Capua'], ['Ancona', 'Spoleto']],
+  Thessalonica: [['Kiev', 'Cherson', 'Constantinople'], ['Trebizond', 'Constantinople'], ['Varna', 'Constantinople']],
+  Jerusalem: [['Constantinople', 'Nicaea', 'Antioch', 'Damascus'], ['Dongola', 'Aswan', 'Cairo'], ['Mosul', 'Edessa', 'Aleppo', 'Damascus'], ['Baghdad', 'Damascus']],
+  Alexandria: [['Dongola', 'Aswan', 'Cairo']],
+  Mecca: [['Alexandria', 'Cairo', 'Ayla', 'Medina'], ['Fez', 'Tunis', 'Alexandria', 'Cairo', 'Ayla', 'Medina'], ['Walata', 'Timbuktu', 'Cairo', 'Ayla', 'Medina'], ['Aleppo', 'Damascus', 'Medina'], ['Mosul', 'Baghdad', 'Kufa', 'Medina'], ['Bukhara', 'Merv', 'Nishapur', 'Rayy', 'Baghdad', 'Kufa', 'Medina'], ['Aden', "Sana'a"]],
+  Varanasi: [['Lahore', 'Delhi', 'Mathura', 'Kannauj', 'Prayag'], ['Kanchipuram', 'Puri'], ['Pagan', 'Puri']],
+  Puri: [['Varanasi', 'Prayag'], ['Kanchipuram']], Kanchipuram: [['Puri']], Somnath: [['Multan'], ['Ujjain']],
+  Luoyang: [['Zhongdu', 'Kaifeng'], ['Jiankang', 'Yangzhou', 'Kaifeng'], ['Chengdu', "Chang'an"], ['Lanzhou', "Chang'an"]],
+  Taiyuan: [['Kaesong', 'Zhongdu', 'Datong'], ['Kaifeng', 'Luoyang']],
+  Jinan: [['Jiankang', 'Yangzhou'], ['Zhongdu'], ['Kaesong']],
+  Kumano: [['Kamakura', 'Kyoto', 'Nara'], ['Dazaifu', 'Kyoto', 'Nara']], Ise: [['Kamakura'], ['Kyoto', 'Nara']],
+  Sambia: [['Kernavė']],
+};
+// a ruler is known by who they are and when they were born (the founder has no character of their own)
+const rulerKey = r => r ? `${r.id || r.name}|${r.born}` : '';
+const pilgrimHe = (cap) => { const f = ME().ruler.sex === 'F'; return cap ? (f ? 'She' : 'He') : (f ? 'she' : 'he'); };
+const pilgrimHis = () => ME().ruler.sex === 'F' ? 'her' : 'his';
+const pilgrimKing = () => ME().ruler.sex === 'F' ? 'queen' : 'king';
+function pilgrimMission(id) { return (S.msn && S.msn.active.find(m => m.led && (id == null || m.id === id))) || null; }
+function pilgrimAway() { const m = pilgrimMission(); return m ? m.data.dest || 'the shrine' : null; }
+function pilgrimNext(m) { return m.si < m.stops.length ? m.stops[m.si] : m.destP; }
+
+// ---- the company: household knights, men-at-arms, bowmen and outriders of the realm's own kind ----
+function pilgrimEscort(r) {
+  const ro = ROSTERS[milOf(r)] || ROSTERS.west; const id = (...bs) => { for (const b of bs) { const x = ro.find(u => u[1] === b && !u[4]); if (x) return x[0]; } return null; };
+  const u = {}; const add = (k, n) => { if (k) u[k] = (u[k] || 0) + n; };
+  add(id('hcav', 'maa'), 60); add(id('maa', 'spear'), 120); add(id('xbow', 'longbow', 'archer', 'harch'), 90); add(id('lcav', 'harch', 'camel'), 30);
+  return u;
+}
+// outlaws: spears and bows, a few riders, and the local kind of each
+function pilgrimBanditUnits(mil, n) {
+  const ro = ROSTERS[mil] || ROSTERS.west; const id = (...bs) => { for (const b of bs) { const x = ro.find(u => u[1] === b && !u[4]); if (x) return x[0]; } return null; };
+  const u = {}; for (const [k, f] of [[id('spear', 'levy'), 0.35], [id('archer', 'xbow', 'longbow', 'harch'), 0.25], [id('lcav', 'harch', 'camel'), 0.2], [id('levy', 'spear'), 0.15], [id('maa', 'hcav', 'spear'), 0.05]]) if (k) u[k] = (u[k] || 0) + Math.round(n * f);
+  return u;
+}
+
+// ---- where to go: the nearest shrine of the faith that is far enough to be a journey; else a sacred place of the faith ----
+function pilgrimShrine(cap = ME().cap) {
+  const me = ME(); if (cap == null) return null; const rel = me.rel; const fam = famOf(rel);
+  const key = fam === 'isl' ? 'isl' : rel; const min = PILGRIM_MIN_KM[key] ?? 450;
+  const list = (PILGRIM_SHRINES[key] || []).map(x => ({ p: PID(x[0]), name: x[0], what: x[1], relic: x[2], feast: x[3] })).filter(x => x.p != null && x.p !== cap);
+  const far = list.filter(x => kmBetween(cap, x.p) >= min); if (key !== 'shinto') far.sort((a, b) => kmBetween(cap, a.p) - kmBetween(cap, b.p));   // the nearest far enough; in Japan, Kumano first (emperors walked there from Kyoto)
+  if (far.length) return far[0];
+  if (fam === 'isl') return null;   // a Muslim ruler within reach of Mecca has no Hajj to lead
+  // a sacred place of the faith a journey away: a mountain if there is one, else its greatest town
+  let best = null, bs = -1e9;
+  for (let q = 0; q < NS; q++) { const st = S.prov[q]; if (st.wild || st.rel !== rel || q === cap) continue; const km = kmBetween(cap, q); if (km < 350 || km > 1800) continue;
+    const t = SITES[q].t; const sc = (t === 'm' ? 6 : t === 'h' ? 3 : 0) + st.dev - km / 400; if (sc > bs) { bs = sc; best = q; } }
+  if (best == null) return null; const mtn = SITES[best].t === 'm';
+  return { p: best, name: SITES[best].n, what: mtn ? 'the sacred mountain of your ancestors' : 'the holy places of your faith', relic: mtn ? 'a stone from the sacred mountain' : 'a sacred image', feast: 'the great festival' };
+}
+// the towns of a crossing by sea are passed at sea; a stop is a town the company sets foot in
+function pilgrimLandNodes(from, path) {
+  const out = []; let prev = from, sea = false;
+  for (let i = 0; i < path.length; i++) { const q = path[i], next = path[i + 1]; const via = isSeaEdge(prev, q) || (sea && coastHop(prev, q)); const leaves = next != null && (isSeaEdge(q, next) || coastHop(q, next)); const atSea = via && leaves; if (!atSea) out.push(q); sea = atSea; prev = q; }
+  return out;
+}
+// a town that lies beyond the shrine, seen from the capital (the road would pass the shrine to reach it)
+function pilgrimBeyond(cap, dest, p) { const S0 = SITES[cap], S1 = SITES[dest], S2 = SITES[p]; const k = Math.cos((S1.lat || 0) * Math.PI / 180);
+  return ((S1.lon - S0.lon) * k) * ((S2.lon - S1.lon) * k) + (S1.lat - S0.lat) * (S2.lat - S1.lat) > 0; }
+// three or four towns on the way (fewer on a short road), in the order the road meets them
+function pilgrimStops(tmp, cap, dest, name) {
+  const D = kmBetween(cap, dest); if (D < 180) return [];
+  const along = ps => { let k = 0; for (let j = 0; j < ps.length; j++) k += kmBetween(ps[j], ps[j + 1] ?? dest); return k; };
+  // the old road: where to join it, scored by the towns it gives against the distance out of the way
+  let best = null;
+  for (const road of PILGRIM_ROADS[name] || []) { const ps = road.map(n => PID(n)).filter(p => p != null && p !== dest);
+    for (let i = 0; i < ps.length; i++) { const tail = ps.slice(i).filter(p => p !== cap && kmBetween(p, cap) > 60 && kmBetween(p, dest) < D * 1.15 + 50 && !pilgrimBeyond(cap, dest, p)); if (!tail.length) continue;   // a town on the way, not past the shrine
+      const len = kmBetween(cap, tail[0]) + along(tail); const sc = Math.min(tail.length, 6) * 150 - (len - D) * 0.5; if (!best || sc > best.sc) best = { sc, tail, len }; } }
+  let L, len;
+  if (best && best.sc > 0) { L = best.tail; len = best.len; }
+  else { // no old road fits: the towns of the way itself, evenly spread
+    tmp.loc = cap; const res = findPath(tmp, cap, u => u === dest); if (!res) return [];
+    const ahead = p => { const a = kmBetween(cap, p), b = kmBetween(p, dest); return a > 100 && b > 100 && b < D - 80; };
+    L = pilgrimLandNodes(cap, res.path).filter(p => p !== dest && ahead(p)); len = D * 1.15; }
+  const max = len > 1400 ? 4 : len > 700 ? 3 : len > 350 ? 2 : 1;
+  // spread evenly along it, never two towns within a day or two of each other
+  const out = []; const n = L.length; const k = Math.min(max, n);
+  for (let i = 0; i < k; i++) { const p = L[k === 1 ? (n > 2 ? Math.floor(n / 2) : n - 1) : Math.round(i * (n - 1) / (k - 1))]; if (!out.includes(p) && !out.some(q => kmBetween(p, q) < 130)) out.push(p); }
+  return out;
+}
+// how long a company takes over a road, edge by edge as it will march it: each stretch at the season it is begun (as setEdge does)
+function pilgrimPathDays(tmp, from, path, t0, sea0 = false) {
+  const day0 = S.day; let t = t0, u = from, atSea = sea0;
+  try { for (let i = 0; i < path.length; i++) { const v = path[i]; S.day = Math.round(t); const e = SITES[u].adj.find(x => x[0] === v); const sea = !!(e && (e[2] || (atSea && coastHop(u, v))));
+      t += e ? Math.max(1, edgeDays(tmp, u, v, e[1], sea) - (sea && atSea ? 5 : 0)) : 3; const nx = path[i + 1]; atSea = sea && nx != null && (isSeaEdge(v, nx) || coastHop(v, nx)); u = v; } }
+  finally { S.day = day0; }
+  return t - t0;
+}
+// the road and how long it takes, season by season; null when there is no road, or it would take most of a year
+function pilgrimPlan(sh) {
+  const me = ME(); const cap = me.cap; if (cap == null || !sh) return null;
+  const tmp = { id: 'plan', o: S.player, loc: cap, units: pilgrimEscort(me), mil: milOf(me), path: [], atSea: false, pilgrim: 'plan', mor: 1 };
+  const stops = pilgrimStops(tmp, cap, sh.p, sh.name); const day0 = S.day; const keep = [], legs = []; let t = day0, from = cap;
+  try {
+    for (const q of [...stops, sh.p]) { S.day = Math.round(t); tmp.loc = from; const res = findPath(tmp, from, u => u === q); S.day = day0; if (!res) { if (q === sh.p) return null; continue; }
+      const dd = pilgrimPathDays(tmp, from, res.path, t); keep.push(q); legs.push(Math.round(dd)); t += dd; from = q; }
+  } finally { S.day = day0; }
+  const days = Math.round(t - day0); if (days > 270) return null;
+  return { stops: keep.slice(0, -1), legs, days, arriveIn: Math.ceil(days * 1.08) + 10 };   // a little to spare: a feast, a rest or a fight on the road can be afforded, not all of them
+}
+// days to spare before the feast: the time left, less the march still to go (as the company will march it, rests included)
+function pilgrimSpare(m) {
+  const a = S.armies[m.ph]; if (!a || m.reached) return null; const nx = pilgrimNext(m); const land = { ...a, atSea: false };
+  let t = S.day + (a.must || 0), from = a.loc, rest = [...m.stops.slice(m.si), m.destP];
+  if (a.path.length) { // on the road: the stretch under way, then the rest of the march order when it leads to the next town
+    t += Math.max(0, a.edge - a.prog); from = a.path[0]; const more = a.path.slice(1); const sea0 = !!a.edgeSea && more.length > 0 && (isSeaEdge(from, more[0]) || coastHop(from, more[0]));
+    if (a.path[a.path.length - 1] === nx) { t += pilgrimPathDays(a, from, more, t, sea0); from = nx; rest = rest.slice(1); } }
+  for (const q of rest) { if (q === from) continue; const res = findPath(land, from, u => u === q); if (!res) return null; t += pilgrimPathDays(land, from, res.path, t); from = q; }
+  return Math.floor(m.arriveBy - t);
+}
+// what the offer letter needs to know
+function pilgrimOffer(d) {
+  const sh = pilgrimShrine(); if (!sh) return {};
+  const route = pilgrimPlan(sh);
+  return { dest: sh.name, destP: sh.p, what: sh.what, relic: sh.relic, feast: sh.feast, route };
+}
+const pilgrimRoadTxt = data => data.route && data.route.stops.length ? 'by way of ' + data.route.stops.map(p => SITES[p].n).and() : 'by the shortest road';
+function pilgrimLedRewardTxt(d, data) { return `${d.ledTxt}, ${(data && data.relic) || 'a relic'} for your capital (clergy +5 and trade +3% for good) and a blessing on your heir`; }
+
+// ---- setting out ----
+function pilgrimStart(m, d, data) {
+  const me = ME(); const r = data.route; if (!r || me.cap == null || data.destP == null) return false;
+  Object.assign(m, { led: true, stops: r.stops.slice(), destP: data.destP, si: 0, arriveBy: S.day + r.arriveIn, rk: rulerKey(me.ruler), rn: me.ruler.name, amb: null });
+  m.due = m.arriveBy;
+  // outlaws watch one stretch of the road, about halfway; a letter waits in every town
+  const n = m.stops.length; m.ambLeg = n ? clamp(Math.ceil(n / 2), 1, n) : 0;
+  const pool = ['fever', 'relic', 'home', 'alms']; for (let i = pool.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const kinds = ['welcome', ...pool].slice(0, n); if (m.ambLeg >= 2 && n >= 2) kinds[m.ambLeg - 1] = 'hermit'; m.kinds = kinds;
+  const a = newArmy(S.player, me.cap); a.units = pilgrimEscort(me); a.mil = milOf(me); a.pilgrim = m.id; a.xp = 20; a.mor = 1; a.food = 60; a.tag = 'Pilgrims';
+  for (const k in S.armies) if (S.armies[k].o === S.player) S.armies[k].leader = false; a.leader = true;   // the ruler rides with the pilgrims
+  m.ph = a.id;
+  me.mods.push({ m: 9999, stab: -5, label: d.away || 'The ruler is away on pilgrimage', pilgrim: m.id });
+  log(`${me.ruler.name} sets out from ${SITES[me.cap].n} with ${PILGRIM_MEN} men for ${data.dest}, ${pilgrimRoadTxt(data)}. They must arrive by ${shortDate(m.arriveBy)}.`, 'big', me.cap, 'me');
+  pilgrimMarchOn(m);
+  return true;
+}
+// on to the next town (or the shrine); at the town already, it is reached
+function pilgrimMarchOn(m) {
+  if (!m || !S.msn.active.includes(m) || m.reached) return; const a = S.armies[m.ph]; if (!a) return; const nx = pilgrimNext(m); m.held = false;
+  if (a.loc === nx && !a.atSea) { pilgrimReach(m, a); return; }
+  if (a.path.length && a.path[a.path.length - 1] === nx) return;
+  if (orderMove(a, nx) < 0) log(`The pilgrims find no road from ${SITES[a.loc].n} to ${SITES[nx].n}.`, 'bad', a.loc, 'me');
+}
+// each town the company comes to (called from arrive): the outlaws, or the town's letter, or the shrine
+function pilgrimArrive(a) {
+  const m = pilgrimMission(a.pilgrim); if (!m || m.reached || a.atSea) return; const nx = pilgrimNext(m);
+  if (m.si === m.ambLeg && !m.amb) { const st = S.prov[a.loc];
+    if (a.loc === nx || (st.o !== S.player && a.loc !== ME().cap)) { a.path = []; a.prog = 0; m.amb = 'waiting'; queueEvent('pilgrimAmbush', { id: m.id, p: a.loc }); return; } }
+  if (a.loc === nx) pilgrimReach(m, a);
+}
+function pilgrimReach(m, a) {
+  a.path = []; a.prog = 0;
+  if (m.si < m.stops.length) { const p = m.stops[m.si]; m.si++; log(`The pilgrims reach ${SITES[p].n} (${m.si} of ${m.stops.length} towns on the road to ${m.data.dest}).`, 'info', p, 'me');
+    let k = m.kinds[m.si - 1] || 'alms'; if (k === 'hermit' && m.amb) k = 'alms'; queueEvent('pilgrimStop', { id: m.id, p, k, n: m.si, issue: k === 'home' ? (rnd() < 0.5 ? 'lords' : 'tax') : null }); return; }
+  // the shrine: the company turns for home, and the way home is not played
+  const me = ME(); m.reached = S.day; const back = findPath(a, a.loc, u => u === me.cap); m.due = S.day + Math.max(20, Math.round(back ? back.days : 60));
+  delete S.armies[a.id]; m.ph = null; if (sel.army === a.id && typeof clearSel === 'function') clearSel();
+  log(`${me.ruler.name} prays at ${m.data.what} in ${m.data.dest}, and the pilgrims turn for home. They will be home by ${shortDate(m.due)}.`, 'big', m.destP, 'me');
+  queueEvent('pilgrimShrine', { id: m.id });
+}
+// every day: the deadline, the ruler's life, and the homecoming
+function pilgrimDaily() {
+  if (!S.msn) return;
+  for (const m of [...S.msn.active]) { if (!m.led) continue;
+    if (rulerKey(ME().ruler) !== m.rk) { pilgrimEnd(m, 'failed', `${m.rn} died on the road to ${m.data.dest}. The pilgrims bring ${m.rn} home.`); continue; }
+    if (!m.reached) { const a = S.armies[m.ph];
+      if (!a) { pilgrimEnd(m, 'failed', 'The pilgrims were scattered on the road.'); continue; }
+      // a company standing idle with nothing to wait for goes on by itself, unless you halted it
+      if (!a.path.length && !(a.must > 0) && !a.atSea && !m.held && m.amb !== 'waiting' && m.amb !== 'fighting' && !S.battle && !(S.pendingBattles || []).length && !S.queue.some(q => /^pilgrim/.test(q.key) && q.data && q.data.id === m.id)) pilgrimMarchOn(m);
+      if (S.day > m.arriveBy && m.amb !== 'waiting' && !S.battle) { m.late = true; pilgrimEnd(m, 'failed', `The pilgrims did not reach ${m.data.dest} in time for ${m.data.feast}. They turn for home with their vows unfulfilled.`); }
+    } else if (S.day >= m.due) pilgrimEnd(m, 'won');
+  }
+}
+function pilgrimEnd(m, res, how) {
+  const me = ME(); if (m.ph && S.armies[m.ph]) { if (sel.army === m.ph && typeof clearSel === 'function') clearSel(); delete S.armies[m.ph]; } m.ph = null;
+  me.mods = me.mods.filter(x => x.pilgrim !== m.id);
+  S.queue = S.queue.filter(q => !(/^pilgrim/.test(q.key) && q.data && q.data.id === m.id && q.key !== 'pilgrimShrine'));
+  if (res === 'won') { const cap = me.cap != null ? SITES[me.cap].n : 'your capital'; m.how = `${me.ruler.name} is home from ${m.data.dest}, ${pilgrimHis()} vows fulfilled, and brings ${m.data.relic} for ${cap}.`; }
+  else m.how = how || '';
+  missionEnd(m, res);
+}
+// the rewards of a pilgrimage led in person, beyond its prestige and the clergy's favour: the relic and the blessing
+function pilgrimLedExtras(m) {
+  const me = ME(); const cap = me.cap != null ? SITES[me.cap].n : 'your capital';
+  me.mods.push({ m: 999999, cle: 5, trade: 0.03, label: `${m.data.relic.charAt(0).toUpperCase() + m.data.relic.slice(1)} at ${cap}` });
+  me.pilgrimBless = { rk: rulerKey(me.ruler), at: m.data.dest };
+}
+// the clergy's favour, but where the clergy are already as content as they can be, the realm's calm instead (nothing is wasted)
+function pilgrimClergyMod(md) {
+  const me = ME(); const out = { ...md }; if (!md.cle) { mod(out); return 0; }
+  let tg = 100; try { tg = factionTargets(me).cle; } catch (e) { }
+  const room = clamp(Math.round(100 - tg), 0, md.cle); const spare = md.cle - room;
+  if (room > 0) out.cle = room; else delete out.cle;
+  if (spare > 0) out.stab = (out.stab || 0) + Math.round(spare * 0.2 * 10) / 10;
+  mod(out); return spare;
+}
+
+// ---- the outlaws ----
+function pilgrimOdds(m, a) {
+  let p = PILGRIM_ODDS + clamp(((ME().ruler.sk.mar || 5) - 5) * 0.015, -0.06, 0.06) + clamp((armyMen(a) / PILGRIM_MEN - 1) * 0.5, -0.2, 0.1) + (m.scouts ? 0.08 : 0);
+  return clamp(p, 0.3, 0.8);
+}
+// how many outlaws: as many as make a hard fight for the escort as it stands
+function pilgrimBanditMen(m, a) {
+  const st = S.prov[a.loc]; const mil = (CULTURES[st.cul] && CULTURES[st.cul].mil) || milOf(ME());
+  const probe = { o: S.player, mil, units: pilgrimBanditUnits(mil, 100), mor: 1, xp: 15 };
+  const per = Math.max(0.05, armyPower(probe) / 100);
+  return { mil, n: Math.max(120, Math.round(armyPower(a) * PILGRIM_BANDITS * (m.scouts ? 0.85 : 1) / per / 10) * 10) };
+}
+function pilgrimBandits(m) {
+  const a = S.armies[m.ph]; if (!a) return null; const p = a.loc; const st = S.prov[p]; const { mil, n } = pilgrimBanditMen(m, a);
+  const cul = CULTURES[st.cul] ? st.cul : ME().cul;
+  const reb = makeRebelRealm(null, `The outlaw chief of ${SITES[p].n}`, cul, st.rel || ME().rel); reb.raider = true; reb.outlaws = m.id;
+  startWar(reb.id, S.player, 'raid', { silent: true, noAllies: true });
+  const b = newArmy(reb.id, p); b.mil = mil; b.units = pilgrimBanditUnits(mil, n); b.keep = true; b.ambush = a.id; b.tag = 'Outlaws'; b.xp = 15; b.mor = 1; b.food = 60;
+  b.gen = { name: `${pick((CULTURES[cul] || CULTURES.anglo).m)} ${pick(['the Red', 'One-Eye', 'the Wolf', 'the Black', 'Longknife', 'Crowfoot'])}`, mar: 4, traits: [], wins: 1 };
+  m.bandit = reb.id; return b;
+}
+// the choice: the ruler takes command on the field, or the captain fights it his way
+function pilgrimFight(m, cmd) {
+  const a = S.armies[m.ph]; if (!a || m.amb !== 'waiting') return; const b = pilgrimBandits(m); if (!b) return; m.amb = 'fighting';
+  if (cmd) { (S.pendingBattles ||= []).push({ loc: a.loc, A: [b.id], B: [a.id] }); return; }
+  const win = rnd() < pilgrimOdds(m, a); const loc = a.loc;
+  const bt = setupBattle(loc, [b], [a]); bt.tactical = true; bt.quiet = true;
+  const lose = (x, f) => { let k0 = 0; for (const k in x.units) { const d0 = x.units[k] * f; x.units[k] -= d0; k0 += d0; } return Math.round(k0); };
+  bt.losses = { A: lose(b, win ? 0.45 + rnd() * 0.25 : 0.12 + rnd() * 0.15), B: lose(a, win ? 0.08 + rnd() * 0.12 : 0.3 + rnd() * 0.2) };
+  bt.over = win ? 'B' : 'A'; bt.mor = { A: win ? 0.15 : 0.75, B: win ? 0.8 : 0.15 };
+  log(`Outlaws fall upon the pilgrims near ${SITES[loc].n}: ${a.gen ? a.gen.name : 'the captain'} ${win ? 'drives them off' : 'is overwhelmed'} (your losses ${fmtK(bt.losses.B)}, theirs ${fmtK(bt.losses.A)}).`, win ? 'good' : 'bad', loc, 'me');
+  finishBattle(bt);
+}
+// after any battle with the outlaws (called from finishBattle, whoever fought it): the plunder, or the ruler carried off
+function pilgrimAfterBattle(bt, w, l, W, L) {
+  const host = [...W, ...L].find(a => a.pilgrim && a.o === S.player); if (!host) return;
+  const m = pilgrimMission(host.pilgrim); if (!m) return;
+  const won = W.includes(host); const me = ME(); const rid = m.bandit;
+  bt.captured = null;   // the ruler's fate is settled here: never killed on the pilgrims' road, taken only if the outlaws win
+  for (const k in S.armies) if (S.armies[k].ambush === host.id) delete S.armies[k];   // what is left of the outlaws melts away
+  if (won) {
+    const g = price(1, 30); me.gold += g; me.prestige += 5; m.amb = 'won'; m.loot = g;
+    if (R(rid)) killRealm(rid);
+    if (!S.armies[host.id]) { pilgrimEnd(m, 'failed', 'The outlaws were beaten, but too few pilgrims were left to go on.'); return; }
+    host.path = []; host.prog = 0; host.rout = 0; host.mor = Math.max(host.mor, 0.7);
+    queueEvent('pilgrimWon', { id: m.id, g, p: bt.loc });
+  } else {
+    m.amb = 'lost'; S.wars = S.wars.filter(x => !(x.a.includes(rid) || x.d.includes(rid)));   // they have what they came for; their band lives on to hold the ruler
+    if (R(rid)) R(rid).captor = true;
+    captureRuler(rid); if (S.captiveRuler) { S.captiveRuler.bandits = m.id; S.captiveRuler.base = price(4, 100); S.captiveRuler.dest = m.data.dest; }
+    pilgrimEnd(m, 'failed', `Outlaws fell upon the pilgrims near ${SITES[bt.loc].n} and carried off ${me.ruler.name}.`);
+  }
+}
+// a band of outlaws that held the ruler is gone once the ruler is free (or dead)
+function pilgrimCaptorGone(by) { const r = R(by); if (r && r.captor && r.alive) killRealm(by); }
+
+// ---- letters on the road ----
+// who welcomes the pilgrims to a town: its ruler, your own people, or a local lord
+function pilgrimLord(p) { const o = S.prov[p].o; if (o === S.player) return { who: `the people of ${SITES[p].n}`, many: true }; const r = o && R(o);
+  if (r && r.ruler && /^(the )?(consuls|council|signoria|elders)/i.test(r.ruler.name)) return { who: r.ruler.name.replace(/^the /i, ''), many: true };   // a republic's consuls
+  return r && r.ruler ? { who: `${r.ruler.name} of ${theN(r.n)}`, she: r.ruler.sex === 'F' } : { who: `the lord of ${SITES[p].n}` }; }
+function pilgrimRoadHtml(id) {
+  const m = pilgrimMission(id); if (!m) return '';
+  const L = [...m.stops.map((p, i) => ({ ok: i < m.si, t: SITES[p].n })), { ok: !!m.reached, t: `${m.data.dest} by ${shortDate(m.arriveBy)}` }];
+  const a = S.armies[m.ph]; const sp = a ? pilgrimSpare(m) : null;
+  return `<div class="msnBrief"><h4>The road</h4>${msnChecklistHtml(L)}${a ? `<p>${fmt(armyMen(a))} men with the ${pilgrimKing()}${m.amb ? '' : '. Outlaws haunt the roads'}.${sp != null ? ` ${sp >= 0 ? `<b>${sp} day${sp === 1 ? '' : 's'} to spare</b> on the march to ${esc(m.data.dest)}` : `<b>${-sp} day${sp === -1 ? '' : 's'} behind</b>: ${esc(m.data.dest)} cannot be reached in time`}.` : ''}</p>` : ''}</div>`;
+}
+EVENTS.pilgrimStop = {
+  title: d => ({ welcome: `A Welcome at ${SITES[d.p].n}`, relic: 'A Treasure for Sale', fever: 'Fever in the Camp', hermit: 'A Warning on the Road', home: 'News from Home', alms: 'Pilgrims on the Road' })[d.k] || SITES[d.p].n,
+  scene: d => ({ welcome: 'court', relic: 'market', fever: 'plague', hermit: 'forest', home: 'throne', alms: 'church' })[d.k] || 'envoy',
+  html: d => pilgrimRoadHtml(d.id),
+  text: d => { const m = pilgrimMission(d.id); if (!m) return 'The matter has passed.'; const fam = famOf(ME().rel); const town = SITES[d.p].n; const cap = ME().cap != null ? SITES[ME().cap].n : 'home';
+    const thing = fam === 'isl' ? 'a Quran copied in gold by a famous calligrapher' : fam === 'chr' ? 'a relic in a silver reliquary' : fam === 'dha' ? 'an image of gilded bronze' : 'an amulet of amber and gold';
+    const L = pilgrimLord(d.p); const Who = L.who.charAt(0).toUpperCase() + L.who.slice(1);
+    return ({
+      welcome: L.many ? `${Who} turn out to cheer the pilgrims and feast your company. They offer gifts for the shrine, and men to ride with you.` : `${Who} rides out to meet the pilgrims at ${town} and feasts your company. ${L.she ? 'She' : 'He'} offers gifts for the shrine, and men of ${L.she ? 'her' : 'his'} household to ride with you.`,
+      relic: `In the market of ${town} a merchant offers ${thing}, fit for the greatest ${fam === 'isl' ? 'mosque' : fam === 'chr' ? 'church' : 'temple'} of ${cap}.`,
+      fever: `A fever runs through the camp at ${town}. Your physicians beg you to rest until it passes; the road ahead is long, and ${m.data.dest} must be reached by ${shortDate(m.arriveBy)}.`,
+      hermit: `At ${town} a hermit comes to your tent. Outlaws watch the road ahead, he says, and they know a ${pilgrimKing()} travels with gold.`,
+      home: d.issue === 'lords' ? `A rider brings letters from ${cap}: two of your great lords quarrel over a manor, and your council cannot settle it without you.` : `A rider brings letters from ${cap}: your treasurer asks leave to raise a tax while you are away.`,
+      alms: `Poor pilgrims on the road to ${m.data.dest} gather at ${town} and beg your protection and alms.`,
+    })[d.k] || ''; },
+  choices: d => { const m = pilgrimMission(d.id); if (!m) return [['Very well', '', () => { }]]; const me = ME(); const a = S.armies[m.ph]; const go = () => pilgrimMarchOn(m); const wait = n => { if (a) a.must = Math.max(a.must || 0, n); };
+    const o = S.prov[d.p].o; const foreign = o && o !== S.player && R(o);
+    if (d.k === 'welcome') { const g = price(0.6, 20), c = price(0.3, 10); const L = pilgrimLord(d.p); return [
+      [`Feast with ${L.many ? 'them' : L.she ? 'her' : 'him'} and accept the gifts`, `+${fmt(g)} gold${foreign ? `; relations with ${R(o).n} +20` : ''}; the company rests 5 days`, () => { me.gold += g; if (foreign) addRel(S.player, o, 20); wait(5); go(); }],
+      ...(m.amb ? [] : [[`Take ${PILGRIM_HIRE} men of the household into your escort`, `−${fmt(c)} gold for their keep; better odds if outlaws strike; the company rests 2 days`, () => { me.gold -= c; if (a) { const u = pilgrimEscort(me); const k = Object.keys(u)[1] || Object.keys(u)[0]; a.units[k] = (a.units[k] || 0) + PILGRIM_HIRE; } wait(2); go(); }]]),
+      ['Thank them and ride on', 'No delay', () => go()]]; }
+    if (d.k === 'relic') { const c = price(1.5, 40); return [[`Buy it`, `−${fmt(c)} gold; clergy +10 for five years, prestige +5`, () => { me.gold -= c; me.prestige += 5; mod({ m: 60, cle: 10, label: 'A treasure from the pilgrims\' road' }); go(); }], ['Ride on', 'Keep your gold', () => go()]]; }
+    if (d.k === 'fever') { const n = clamp(Math.round(((m.data.route && m.data.route.days) || 100) * 0.12), 6, 15); return [['Rest until it passes', `The company waits ${n} days`, () => { wait(n); go(); }], ['Press on', 'About one man in eight dies on the road', () => { if (a) for (const k in a.units) a.units[k] *= 0.88; log('The pilgrims press on, and bury their dead by the road.', 'bad', d.p, 'me'); go(); }]]; }
+    if (d.k === 'hermit') return [['Send scouts ahead and keep the company close', 'The company waits 3 days; the outlaws lose the advantage of surprise', () => { m.scouts = true; wait(3); go(); }], ['Give him alms and trust in God', 'Prestige +3', () => { me.prestige += 3; go(); }]];
+    if (d.k === 'home') return d.issue === 'lords' ? [['Command them to keep the peace', 'Nobles −5, stability +3 for a year', () => { mod({ m: 12, nob: -5, stab: 3, label: 'Peace commanded from the road' }); go(); }], ['Leave it to the council', 'Nobles +5, stability −3 for a year', () => { mod({ m: 12, nob: 5, stab: -3, label: 'The council judged' }); go(); }]]
+      : [['Allow it', `+${fmt(price(1, 30))} gold; commons −5 for a year`, () => { me.gold += price(1, 30); mod({ m: 12, bur: -5, label: 'A tax while the ruler was away' }); go(); }], ['Forbid it', 'Commons +5 for a year', () => { mod({ m: 12, bur: 5, label: 'No tax while the ruler was away' }); go(); }]];
+    const g = price(0.4, 15); return [['Give alms and let them walk with you', `−${fmt(g)} gold; clergy +5 for five years, prestige +3`, () => { me.gold -= g; me.prestige += 3; mod({ m: 60, cle: 5, label: 'Alms on the pilgrims\' road' }); go(); }], ['Ride on', 'Nothing happens', () => go()]]; },
+};
+const PILGRIM_COVER = { m: 'rocks of a mountain pass', h: 'hills above the road', f: 'forest', j: 'jungle', d: 'dunes', s: 'long grass', w: 'reeds of the marsh', t: 'hills above the road', p: 'orchards beside the road' };
+EVENTS.pilgrimAmbush = {
+  title: 'Outlaws on the Road', scene: 'forest',
+  html: d => pilgrimRoadHtml(d.id),
+  text: d => { const m = pilgrimMission(d.id); const a = m && S.armies[m.ph]; if (!m || !a) return 'The danger has passed.'; const { n } = pilgrimBanditMen(m, a); const pc = Math.round(pilgrimOdds(m, a) * 100); const cap = a.gen ? a.gen.name : 'Your captain';
+    return `Near ${SITES[a.loc].n}, about ${fmt(n)} outlaws burst from the ${PILGRIM_COVER[SITES[a.loc].t] || 'hills above the road'} and fall upon your company of ${fmt(armyMen(a))}.${m.scouts ? ' Your scouts saw them coming, and the company is ready.' : ''} If they win, they will carry off the ${pilgrimKing()}.\n\n${cap}, who leads the escort, reckons his chances at about ${pc} in 100. ${ME().ruler.name} could take command on the field instead.`; },
+  choices: d => { const m = pilgrimMission(d.id); const a = m && S.armies[m.ph]; if (!m || !a || m.amb !== 'waiting') return [['Very well', '', () => { }]]; const cap = a.gen ? a.gen.name : 'the captain';
+    return [['Take command yourself', 'Fight it on the battlefield: your orders can turn the day', () => pilgrimFight(m, true)], [`Leave it to ${cap}`, `About ${Math.round(pilgrimOdds(m, a) * 100)} chances in 100 that he wins`, () => pilgrimFight(m, false)]]; },
+};
+EVENTS.pilgrimWon = {
+  title: 'The Outlaws Are Beaten', scene: 'battle',
+  html: d => pilgrimRoadHtml(d.id),
+  text: d => { const m = pilgrimMission(d.id); return `The outlaws scatter into the ${PILGRIM_COVER[SITES[d.p].t] || 'hills'} near ${SITES[d.p].n}, leaving their dead and their plunder. Your men share out ${fmt(d.g)} gold, and the story of the fight goes ahead of you on the road.${m ? `\n\n${m.data.dest} must be reached by ${shortDate(m.arriveBy)}.` : ''}`; },
+  choices: d => [['Ride on', 'Prestige +5 and the plunder are yours', () => pilgrimMarchOn(pilgrimMission(d.id))]],
+};
+EVENTS.pilgrimShrine = {
+  title: d => { const m = S.msn && S.msn.active.find(x => x.id === d.id); return m ? `At ${m.data.dest}` : 'The Shrine'; }, scene: 'church',
+  text: d => { const m = S.msn && S.msn.active.find(x => x.id === d.id); if (!m) return 'The pilgrims are home.'; const me = ME(); const fam = famOf(me.rel);
+    return `${me.ruler.name} kneels at ${m.data.what}. ${fam === 'isl' ? 'The Sharif of Mecca' : fam === 'chr' ? 'The clergy of the shrine' : 'The keepers of the shrine'} receive the pilgrims with honour, and give ${m.data.relic} to carry home.\n\nThe company turns for home and will be there by ${shortDate(m.due)}. The rewards are paid on the day ${pilgrimHe()} comes home.`; },
+  choices: d => { const g = price(1, 30); return [['Leave rich gifts at the shrine', `−${fmt(g)} gold; prestige +10`, () => { ME().gold -= g; ME().prestige += 10; }], ['Make your offering and turn for home', '', () => { }]]; },
+};
+
+// ---- the company on the map: its own bar of orders ----
+function pilgrimOrderHtml(a) {
+  const m = pilgrimMission(a.pilgrim); if (!m) return '';
+  const nx = pilgrimNext(m); const left = Math.max(0, m.arriveBy - S.day); const heading = a.path.length && a.path[a.path.length - 1] === nx;
+  let days = null; if (!heading && nx != null && a.loc !== nx) { const res = findPath(a, a.loc, u => u === nx); days = res ? Math.round(res.days) : null; }
+  const which = m.si < m.stops.length ? `town ${m.si + 1} of ${m.stops.length}` : 'the shrine';
+  const sp = pilgrimSpare(m);
+  let h = `<div class="note">Pilgrimage to ${esc(m.data.dest)}. Next: <b>${esc(SITES[nx].n)}</b> (${which}). Arrive by <b>${shortDate(m.arriveBy)}</b>, in ${left} days${sp != null ? sp >= 0 ? ` (${sp} to spare)` : ` (${-sp} behind)` : ''}.${m.amb ? '' : ' Outlaws haunt the roads.'}${a.must > 0 ? ` Resting ${a.must} more days.` : ''}</div><div class="btnrow">`;
+  if (!heading && days != null) h += `<button class="btn primary" data-act="pilgrimGo" data-arg="${m.id}">March on to ${esc(SITES[nx].n)} · ${days} days</button>`;
+  if (a.path.length && !a.atSea) h += `<button class="btn" data-act="halt">Halt</button>`;
+  h += `<button class="btn" data-act="readMission" data-arg="${m.id}">The pilgrimage</button>`;
+  const myAll = Object.values(S.armies).filter(b => b.o === S.player); if (myAll.length > 1) h += `<button class="btn" data-act="nextArmy">Next army ▸ <small>${myAll.indexOf(a) + 1}/${myAll.length}</small></button>`;
+  return h + `<button class="btn" data-act="deselect">Done</button></div>`;
+}
+ACT.pilgrimGo = id => { const m = pilgrimMission(id); if (!m) return; const a = S.armies[m.ph]; if (a) a.chase = null; pilgrimMarchOn(m); if (typeof showOrder === 'function') showOrder(true); };
 
 // ---------- player's guide and one-off tips ----------
 const GUIDE = [
@@ -14586,6 +14998,7 @@ const GUIDE = [
 <li>A different faith gives you a cause for <b>holy war</b>, and gives your neighbours the same against you.</li>
 <li>Crusades, jihads, Saladin, the Fourth Crusade and the Mongol storm all unfold on their real dates, unless your realm changes history.</li>
 <li><b>Taking the cross</b> is a vow. When the Pope calls a crusade, a Catholic ruler who takes the cross goes to war with the Sultan, beside the crusader states, and must land an army of at least 3,000 men in the Holy Land within two years: Acre, Beirut, Tripoli, Antioch, or any of the Sultan's lands. Your fleet must carry it; from the west the voyage takes two or three months. Landing keeps the vow (a little prestige, and no shame). Then you have a year to win glory: beat the Sultan in a decisive battle, take one of his cities, and keep 3,000 men in the Holy Land for six months, for great prestige and the clergy's and the Pope's favour. When you land, the local emirs raise smaller forces of 2,000 to 4,000 near the coast: a chance for a first victory. Every army of the Sultan's you beat and every city you take yields plunder, more for a bigger army or a greater city (Jerusalem most of all). The crusade is fought only in the Holy Land, Egypt and the coasts around them: the Sultan will not send armies against your homeland, and there is no peace table. The war ends by itself when the crusade does, with glory or without, and you keep the cities you hold then while the Sultan gives back anything of yours. Abandon the crusade before you land, or run out of time, and you break the vow: prestige and the clergy suffer. Diplomacy shows how long you have left.</li>
+<li><b>A pilgrimage</b> (the Royal Pilgrimage, the Hajj, Mansa Musa's golden Hajj, or a journey to the holy places of your faith) can be made quietly, with a small household, or <b>led in person</b>. Led in person, the ruler and an escort of 300 set out from the capital as their own company on the map and march by the old pilgrim road, town by town, to the shrine, which they must reach in time for its feast. They cross any land in peace, sail on merchant ships, live on the hospitality of the road, and no army attacks them, but each town brings a letter (a lord's welcome, a relic for sale, fever in the camp, news from home), and the time each choice costs is shown against the days you have to spare. On one stretch of the road outlaws fall upon the company: take command on the field, or leave it to the captain, who wins about three times in five (more with a soldier on the throne, a stronger escort, or scouts sent ahead). If the outlaws win they carry the ruler off for ransom and the pilgrimage fails. After the shrine the company comes home by itself. The towns' gifts and the outlaws' plunder pay back what the journey costs; the reward is more prestige than going quietly, the clergy's favour (or calm, if the clergy are already content), a relic for your capital that draws pilgrims for good, and a blessing that helps your heir be accepted at the next succession.</li>
 <li><b>Side missions</b> arrive by letter when history offers your realm a chance, wherever you are: the Genpei War in Japan (from the very start), the Reconquista, the Northern and Albigensian crusades, pilgrimages and the Hajj, driving the crusaders from Syria, standing against the Mongols (Ain Jalut, the Rus, Goryeo's island court, Xiangyang, the divine wind off Kyushu, the Indus), Genghis Khan's envoys, Tarain and the road to Delhi, the recovery of northern China, the gold road of old Ghana, Mansa Musa's golden Hajj, and the great rock churches and temple-mountains. There are also missions for the lands the crusades never touch: Las Navas de Tolosa and Saint Louis at Tunis in North Africa, the River Kalka and the uniting of the Mongol tribes on the steppe, the Assassins of Alamut in Persia, Samarkand and the Gurkhan in Central Asia, the conquest of Bengal and its defence, Lanka and Malik Kafur's raids in the south of India, and the Northern Fujiwara and the Jōkyū War in Japan. Missions look at your whole realm, not only your capital: lands within reach of the place, or two provinces in the region, are enough, and a mission to defend is then about your best province there. If five years pass with no letter, a mission that can come in any age arrives, a different one each time: raiders from the sea against your richest coast, a robber lord in your hills, or a border province of your rival to take. A pilgrimage (to Rome or Santiago, to Mecca, or to the holy places of your own faith) can be made again by a later ruler, about once in 25 years. Conquest missions only come once your armies are at least about 40% as strong as the enemy's, and the armies sent against you are scaled to the size of your own. Each has a goal, a deadline and a reward. A city must be taken and then held for six months (or won outright in a peace), and a battle counts only if it is decisive: the enemy army at least 2,000 strong, and losing more men than you; you may decline, and only a mission you accept and fail costs you anything. War missions put beatable forces in the field: Mongol vanguards ahead of the main host, Ghurid raiders, a Swedish or German crusade against Novgorod, and local defenders who turn out when your army nears the cities you mean to take. A war that a mission starts (an invasion, a Mongol host, a crusade against Novgorod) is fought only near the mission's city, has no peace table, and ends by itself with the mission: on success you keep what you took and the enemy returns what it took, on failure each side keeps what it holds. You can abandon it from Diplomacy, which counts as failing. Most missions also have a bonus objective, such as a famous city or a second victory, for prestige +25. On pilgrimages, things happen on the road. Beating a mission enemy's army brings spoils that grow with its size (about 7 gold a man), and a city taken from them can be sacked for its full worth (famous cities are worth double or more), at the cost of its development and goodwill, or spared for a quarter of it. Missions under way stay at the top of your Letters (and in Realm → Overview): open one to see its checklist of objectives, how long your army needs to get there and the latest date to set out. Reminders arrive halfway through, when it is time to set out, and two months before the deadline, and gold flags mark the places on the map.</li>
 </ul>` },
   { id: 'crisis', t: 'Crises', b: `
