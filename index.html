@@ -222,6 +222,7 @@ button, .choice, .card[data-act], tr[data-act] { touch-action: manipulation; -we
 .seg button.off { opacity: .42; }   /* (v129) a choice not open yet: greyed, and a tap says why */
 .meterRow { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 8px; font-size: 13.5px; }
 .meterRow .m { height: 8px; background: var(--ink); border-radius: 4px; overflow: hidden; }
+.fxNote { margin: -2px 0 8px; font-size: 12.5px; }   /* (v132) what a faction gives or takes, under its bar */
 .meterRow .m i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
 .meterRow b { text-align: right; font-variant-numeric: tabular-nums; }
 table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -951,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v131, 2026-12-06';
+const BUILD_ID = 'v132, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2299,7 +2300,7 @@ function provIncome(p, r) {
   const st = S.prov[p], s = SITES[p];
   if (st.ctrl && st.ctrl !== st.o) return { tax: 0, trade: 0, mine: 0 };
   const content = 1 - st.unrest / 160;
-  const tax = st.pop * 0.035 * TAX_RATES[r.tax] * content * (1 + st.dev * 0.05) * (r.tech.spinning ? 1.1 : 1) * (r.tech.mint ? 1.08 : 1) * (r.tech.banking ? 1.08 : 1) * (r.tech.ledgers ? 1.08 : 1) * (1 + (r.ruler ? r.ruler.sk.ste - 5 : 0) * 0.02) * (r.council ? 1 + r.council.steward.sk * 0.015 : 1);
+  const tax = st.pop * 0.035 * TAX_RATES[r.tax] * content * (1 + st.dev * 0.05) * (r.tech.spinning ? 1.1 : 1) * (r.tech.mint ? 1.08 : 1) * (r.tech.banking ? 1.08 : 1) * (r.tech.ledgers ? 1.08 : 1) * (1 + (r.ruler ? r.ruler.sk.ste - 5 : 0) * 0.02) * (r.council ? 1 + r.council.steward.sk * 0.015 : 1) * factionMult(r, 'bur');   // (v132) content people pay in full
   const res = st.resO || s.res; const rv = RES_VALUE[res] || 1;
   let trade = (rv * 0.35 + st.dev * 0.22 + ROUTE_W[p] * 0.9) * [1, 1.3, 1.45, 1.6][blv(st, 'market')] * [1, 1.2, 1.3, 1.4][blv(st, 'port')] * (st.tradeHit > S.day ? 0.8 : 1) + [0, 2, 3, 4.2][blv(st, 'market')] + [0, 1.4, 2.2, 3][blv(st, 'port')];
   trade *= (r.tech.guilds ? 1.15 : 1) * (r.tech.exchange ? 1.15 : 1) * (r.tech.fairs ? 1.1 : 1) * (r.tech.carracks ? 1.15 : 1) * (1 + (r.tradeMod || 0));
@@ -2383,12 +2384,12 @@ function monthlyRealm(id) {
   // AI never stays bankrupt
   if (!isPlayer(id) && r.gold < -50) { aiDemob(id, armyMenTot * 0.12); r.gold = Math.max(r.gold, -50); }
   if (isPlayer(id) && r.gold < -Math.max(250, income * 8)) { const lost = Math.round(-r.gold); r.gold = 0; r.loans = []; r.mods.push({ m: 60, stab: -15, bur: -25, label: 'Royal bankruptcy' }); r.prestige -= 25; log(`The crown defaults on ${lost} gold of debts. The bankers are ruined and the towns are furious.`, 'bad'); }
-  if (isPlayer(id) && r.gold < 0) { r.debtMonths = (r.debtMonths || 0) + 1; if (r.debtMonths > 2) { for (const k in S.armies) { const a = S.armies[k]; if (a.o === id) { a.mor = Math.max(0.2, a.mor - 0.15); for (const u in a.units) a.units[u] *= 0.96; } } if (r.debtMonths === 3) log('Your soldiers have not been paid. Desertions begin and morale sinks.', 'bad'); } } else if (isPlayer(id)) r.debtMonths = 0;
+  if (isPlayer(id) && r.gold < 0) { r.debtMonths = (r.debtMonths || 0) + 1; if (typeof factionJolt === 'function') factionJolt(r, { arm: -2, wat: -1 }, 1);   /* (v132) every month without pay is felt at once */ if (r.debtMonths > 2) { for (const k in S.armies) { const a = S.armies[k]; if (a.o === id) { a.mor = Math.max(0.2, a.mor - 0.15); for (const u in a.units) a.units[u] *= 0.96; } } if (r.debtMonths === 3) log('Your soldiers have not been paid. Desertions begin and morale sinks.', 'bad'); } } else if (isPlayer(id)) r.debtMonths = 0;
   // manpower
   // the reserve is the men of fighting age who are not already under arms, and it refills slowly: a long war empties the land
   // a province gives fewer soldiers when its people are not the ruler's own, when it was lately conquered, or when it lies far from the court
   // and the wider the realm, the smaller the share of its men the crown can call out (all of them up to 15 provinces, little more than half beyond 60)
-  const popMil = sum(ps, p => S.prov[p].pop * milShare(p, r)) * clamp(1.15 - ps.length / 100, 0.55, 1);
+  const popMil = sum(ps, p => S.prov[p].pop * milShare(p, r)) * clamp(1.15 - ps.length / 100, 0.55, 1) * (isPlayer(id) ? factionMult(r, 'nob') * Math.max(0.5, 1 + sum(r.mods, m => m.levy || 0)) : 1);   // (v132) content lords bring their men
   const mpAll = popMil * 30 * r.policy.consc * (r.tech.muster ? 1.2 : 1); const mpMax = Math.max(0, mpAll - armyMenTot);   // with more men under arms than the land can give, there is no one left to call
   const regen = popMil * 0.5 * r.policy.consc * (1 + sum(ps, p => [0, 0.4, 0.6, 0.8][blv(S.prov[p], 'barracks')]) / Math.max(1, ps.length)) * (r.tech.standing ? 1.1 : 1) * (isPlayer(id) ? 1.6 - 0.6 * levelK() : 1.3);
   r.mp = clamp(r.mp + regen, 0, mpMax); r.mpMax = mpMax; r.mpAll = mpAll; r.mpRegen = regen;
@@ -2427,7 +2428,7 @@ function monthlyRealm(id) {
     }
   }
 }
-function researchRate(r) { const ps = provsOf(r.id); const univ = sum(ps, p => { const l = blv(S.prov[p], 'university'); return l ? 1.5 + l * 1.5 : 0; }); const schools = isPlayer(r.id) ? sum(ps, p => S.prov[p].found && S.prov[p].found.school ? 1.5 : 0) : 0; return (2.5 + (r.researchBonus || 0) + realmDev(r.id) / 22 + univ + schools + (r.council ? r.council.chaplain.sk * 0.3 : 0)) * (r.tech.univ ? 1.25 : 1) * (r.tech.schools ? 1.15 : 1); }
+function researchRate(r) { const ps = provsOf(r.id); const univ = sum(ps, p => { const l = blv(S.prov[p], 'university'); return l ? 1.5 + l * 1.5 : 0; }); const schools = isPlayer(r.id) ? sum(ps, p => S.prov[p].found && S.prov[p].found.school ? 1.5 : 0) : 0; return (2.5 + (r.researchBonus || 0) + realmDev(r.id) / 22 + univ + schools + (r.council ? r.council.chaplain.sk * 0.3 : 0)) * (r.tech.univ ? 1.25 : 1) * (r.tech.schools ? 1.15 : 1) * factionMult(r, 'cle'); }   // (v132) the clergy are the realm's scholars
 // a field can be studied up to 15 years before its time, at 4% extra cost per year early
 function techEarly(t) { return Math.max(0, t[3] - yearOf(S.day)); }
 // how far ahead of its time a field may be studied: fifteen years, or, when every field within fifteen years is known, as far as the nearest one still unknown
@@ -2451,6 +2452,7 @@ function unrestParts(p, r, overload, capP) {
   if (st.b.temple) add(bName(p, 'temple'), -(5 + 3 * blv(st, 'temple')));
   if (st.found && st.found.hospice && isPlayer(r.id)) add(`The ${foundName(p, 'hospice')}`, -4);
   if (isPlayer(r.id)) { const gu = guardUnrest(p); add(gu > 0 ? 'City guard too small for the town' : guardRatio(p) < 0.95 ? 'The city guard keeps some order (under strength)' : 'The city guard keeps order', gu); }
+  if (isPlayer(r.id) && p === r.cap && typeof watchOrder === 'function') add(watchOrder(r) <= 0 ? 'A content city watch' : 'A sullen city watch', watchOrder(r));   // (v132)
   if (isPlayer(r.id) && govOf(p)) { const g = govOf(p); add(`Governed by ${govName(g)}${g.kind !== 'kid' && g.loy < 30 ? ' (disloyal)' : ''}`, govUnrest(g)); }
   if (r.tech.lawcode) add('Written law code', -5);
   if (r.tech.posts) add('Royal posts', -4);
@@ -2629,6 +2631,7 @@ function endWar(w, terms) {
   if (w.cb === 'coalition') { for (const k in S.armies) if (S.armies[k].league === w.id) delete S.armies[k]; if (terms.winner && !winners.includes(S.player) && [...w.a, ...w.d].includes(S.player)) S.threat = Math.max(0, (S.threat || 0) - 25); }   // the league host goes home; a humbled realm is feared less
   for (const x of w.a) for (const y of w.d) { setTreaty(x, y, 'truce', S.day + 360 * 5); addRel(x, y, 20); }
   if (terms.winner && winners.includes(S.player) && R(S.player)) R(S.player).warEx = Math.max(0, (R(S.player).warEx || 0) - 8);   // a war won lifts the realm
+  if (typeof factionsAfterWar === 'function') try { factionsAfterWar(w, terms, winners); } catch (e) { errCaught('factionsAfterWar', e); }   // (v132)
   for (const k in S.armies) { const a = S.armies[k]; if (a.siege && !atWar(a.o, S.prov[a.loc].ctrl || S.prov[a.loc].o)) leaveSiege(a); if (!a.path.length && !canEnter(a.o, a.loc) && ([...w.a, ...w.d].includes(a.o))) sendHome(a); }
   for (const p of terms.gold ? [0] : []) { const payer = terms.winner === 'a' ? w.d[0] : w.a[0]; const rec = winners[0]; const g = Math.max(0, Math.min(R(payer).gold, terms.gold)); R(payer).gold -= g; R(rec).gold += g; terms.paid = g; }
   const loser = terms.winner === 'a' ? w.d[0] : terms.winner === 'd' ? w.a[0] : null;
@@ -2728,7 +2731,7 @@ function dailyTick() {
       }
     } else {
       const base = nearOwnCastle(a.o, a.loc) === 'in' ? 0.03 : S.prov[a.loc].o === a.o ? 0.012 : 0.005; // a castle is a place to rest and refit
-      a.mor = Math.min(1, a.mor + base * (R(a.o) && R(a.o).veteran ? 1.6 : 1));
+      const ro = R(a.o); a.mor = Math.min(isPlayer(a.o) ? Math.max(a.mor, armyMoraleCap(ro)) : 1, a.mor + base * (ro && ro.veteran ? 1.6 : 1) * (isPlayer(a.o) ? armyMoraleRate(ro) : 1));   // (v132) the army's mood
       if (!a.siege) checkSiegeStart(a);
     }
   }
@@ -2972,6 +2975,7 @@ function finishBattle(bt) {
   if (typeof heirBattle === 'function') heirBattle(W, L);
   const pl = W.some(a => a.o === S.player) ? 'won' : L.some(a => a.o === S.player) ? 'lost' : null;
   if (pl === 'won') { S.stats.battlesWon++; missionBattle(lo, bt, w, l); } if (pl === 'lost') { S.stats.battlesLost++; S.stats.lastLost = { day: S.day, at: bt.loc }; }
+  if (pl && !bt.quiet && typeof factionMark === 'function') { if (pl === 'lost') factionMark(ME(), 'Battles lost', { arm: -4, nob: -2 }, 18, 3); else factionMark(ME(), 'Battles won', { arm: 3 }, 12, 3); }   // (v132) felt at once, deepened by a run of them
   if (bt.captured && ((bt.captured === 'A' ? bt.A : bt.B).some(id => S.armies[id] && S.armies[id].o === S.player) || (bt.captured === l && lo === S.player))) { captureRuler(bt.captured === w ? lo : wo); }
   const where = SITES[bt.loc].n;
   if (!bt.quiet && (pl || (bt.start.A + bt.start.B >= 6000 && ((wo && notable(wo)) || (lo && notable(lo)))))) log(`Battle of ${where}: ${R(wo) ? R(wo).n : '?'} defeats ${R(lo) ? R(lo).n : '?'} (losses ${fmtK(bt.losses[w])} vs ${fmtK(bt.losses[l])}).`, pl === 'won' ? 'good' : pl === 'lost' ? 'bad' : 'war', bt.loc);
@@ -5526,7 +5530,7 @@ function supplyLabel(a) {
 // Each event: { title, scene, text(d) , choices(d) -> [[label, hint, fn]] }
 const ME = () => R(S.player);
 const myProvs = () => provsOf(S.player);
-const mod = (o) => ME().mods.push(o);
+const mod = (o) => { const me = ME(); me.mods.push(o); if (typeof factionJolt === 'function') factionJolt(me, o); };   // (v132) half of a faction's change is felt at once
 function randMyProv(f) { const ps = myProvs().filter(f || (() => true)); return ps.length ? pick(ps) : null; }
 function ruler() { return ME().ruler; }
 function ordinal(n) { return n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : Math.min(n % 10, 4) % 4] || 'th'); }
@@ -5972,7 +5976,8 @@ function whispers() {
   if (me.last.net < 0 && me.gold < me.last.expense * 4) add('money', 'bad', `We spend ${Math.round(-me.last.net)} gold a month more than we take in. The treasury lasts ${Math.max(0, Math.floor(me.gold / -me.last.net))} months.`, { go: 'realm', arg: 'treasury' });
   // the estates and stability
   const EST = { nob: ['The nobles', 'Win battles, raise prestige or give nobles council seats.'], cle: ['The clergy', 'Build temples, appoint a pious chaplain, or end tolerance.'], bur: ['The common people', 'Lower taxes, build markets, sign trade deals or make peace.'], arm: ['The army', 'Pay it on time (or generously), win battles, and keep out of debt.'], wat: ['The city watch', 'Raise its pay and keep the capital calm.'] };
-  for (const k in EST) { const v = me.est[k] ?? 55; if (v < 35) add('est_' + k, v < 25 ? 'bad' : 'warn', `${EST[k][0]} are ${v < 25 ? 'angry' : 'discontented'} with you (${Math.round(v)}). ${EST[k][1]}`, { go: 'realm', arg: 'estates' }); }
+  // (v132) from 40, where it was 35, and naming what weighs on them most, from the faction's own reasons
+  for (const k in EST) { const v = me.est[k] ?? 55; if (v < 40) { const why = typeof worstReasons === 'function' ? worstReasons(me, k, 2) : []; add('est_' + k, v < 25 ? 'bad' : 'warn', `${EST[k][0]} are ${v < 25 ? 'angry' : 'restless'} (${Math.round(v)})${why.length ? ': ' + why.join(', ') : ''}. ${EST[k][1]}`, { go: 'realm', arg: 'estates' }); } }
   if (me.stab < 35) add('stab', me.stab < 25 ? 'bad' : 'warn', me.stab < 25 ? `Stability is ${Math.round(me.stab)}. The great lords are talking of rebellion: civil war is near.` : `Stability is falling (${Math.round(me.stab)}). Below 25 the nobles may rise.`, { go: 'realm', arg: 'estates' });
   // provinces
   const angry = myProvs().filter(p => S.prov[p].unrest > 55).sort((a, b) => S.prov[b].unrest - S.prov[a].unrest);
@@ -8185,7 +8190,7 @@ function capitalFalls(p, by, how) {
     rulerDies(`is slain when ${SITES[p].n} falls to ${R(by) ? R(by).n : 'the enemy'}`);
     return;
   }
-  if (others.length) { me.cap = others[0]; staticDirty = true; me.prestige -= 15; me.mods.push({ m: 24, stab: -12, nob: -6, label: 'The capital has fallen' }); log(`${SITES[p].n} falls! ${leading ? `${me.ruler.name} is with the army and safe.` : `${me.ruler.name} escapes through a postern gate.`} The court moves to ${SITES[others[0]].n}.`, 'bad', p); }
+  if (others.length) { me.cap = others[0]; staticDirty = true; me.prestige -= 15; { const md = { m: 24, stab: -12, nob: -12, bur: -6, arm: -6, label: 'The capital has fallen' }; me.mods.push(md); if (typeof factionJolt === 'function') factionJolt(me, md); }   /* (v132) a fallen capital shakes every faction, and at once */ log(`${SITES[p].n} falls! ${leading ? `${me.ruler.name} is with the army and safe.` : `${me.ruler.name} escapes through a postern gate.`} The court moves to ${SITES[others[0]].n}.`, 'bad', p); }
 }
 
 // a ruler leading an army may die on the field
@@ -8325,11 +8330,44 @@ const STAB_W = { nob: 0.3, bur: 0.2, cle: 0.2, arm: 0.2, wat: 0.1 };
 const PAY = { low: { n: 'Low', arm: -15, wat: -18, upk: 0.85, watch: 0.005 }, normal: { n: 'Fair', arm: 0, wat: 0, upk: 1, watch: 0.01 }, generous: { n: 'Generous', arm: 15, wat: 15, upk: 1.2, watch: 0.02 } };
 function watchCost(r) { return sum(provsOf(r.id), p => S.prov[p].ctrl ? 0 : guardCost(p)); }
 
+// (v132) What each faction gives or takes every month, at every level and not only in a crisis. f runs from −1 (at 0) through
+// 0 (at 50) to +1 (at 100). The nobles bring the levy, the common people pay the taxes, the clergy are the realm's scholars,
+// the army's mood is its morale, and the watch keeps order in the capital. Only the player's realm has factions.
+const FX = { nob: 0.2, bur: 0.12, cle: 0.2, arm: 0.35, wat: 10 };
+function factionF(r, k) { return r && r.est && isPlayer(r.id) ? clamp(((r.est[k] ?? 55) - 50) / 50, -1, 1) : 0; }
+function factionMult(r, k) { return 1 + FX[k] * factionF(r, k); }   // nob: men for the levy; bur: taxes collected; cle: learning
+function armyMoraleRate(r) { return 1 + FX.arm * factionF(r, 'arm'); }   // how fast resting men recover their spirit
+function armyMoraleCap(r) { const f = factionF(r, 'arm'); return f < 0 ? 1 + 0.2 * f : 1; }   // a sullen army never quite recovers (at worst 80%)
+function watchOrder(r) { return -FX.wat * factionF(r, 'wat'); }   // unrest in the capital
+function factionFxTxt(r, k) {
+  const f = factionF(r, k); const pc = x => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x * 100))}%`;
+  if (k === 'nob') return `Levy ${pc(FX.nob * f)}`;
+  if (k === 'bur') return `Taxes ${pc(FX.bur * f)}`;
+  if (k === 'cle') return `Learning ${pc(FX.cle * f)}`;
+  if (k === 'arm') { const x = Math.abs(Math.round(FX.arm * f * 100)); return f >= 0 ? `Morale recovers ${x}% faster` : `Morale recovers ${x}% slower, at most to ${Math.round(armyMoraleCap(r) * 100)}%`; }
+  const o = Math.round(watchOrder(r)); return `Unrest in ${r.cap != null ? SITES[r.cap].n : 'the capital'} ${o > 0 ? '+' : o < 0 ? '−' : '±'}${Math.abs(o)}`;
+}
+const FX_WHAT = { nob: 'how many men the levy brings', bur: 'how much of the taxes is paid', cle: 'how fast your scholars learn', arm: 'how fast your armies recover their spirit', wat: 'order in the capital' };
+const FX_LOW = { nob: 'Restless lords send fewer men to the levy.', bur: 'Restless people pay less of their taxes.', cle: 'A restless clergy slows our scholars.', arm: 'Restless soldiers are slow to recover their spirit.', wat: 'A restless watch lets the capital grow lawless.' };
+// (v132) half of a faction's change is felt at once, so a choice shows on the page the day it is made; the rest comes with the months
+function factionJolt(r, o, share = 0.5) { if (!r || !r.est) return; for (const k of FKEYS) if (o[k]) r.est[k] = clamp((r.est[k] ?? 55) + o[k] * share, 0, 100); }
+// a lasting mark from repeated news of one kind (battles lost, a war lost): one influence that deepens and is renewed, not a heap of them
+function factionMark(r, label, d, months, cap = 3) {
+  if (!r || !isPlayer(r.id)) return; let m = r.mods.find(x => x.label === label && x.m > 0);
+  if (!m) { m = { m: months, label }; r.mods.push(m); }
+  m.m = Math.max(m.m, months);
+  for (const k in d) { const lim = Math.abs(d[k]) * cap; m[k] = clamp((m[k] || 0) + d[k], -lim, lim); }
+  factionJolt(r, d);
+}
+// the faction's worst reasons, as words for a letter or a warning
+function worstReasons(r, k, n = 2) { return factionParts(r)[k].filter(x => x[1] < -0.5).sort((a, b) => a[1] - b[1]).slice(0, n).map(x => `${x[0].charAt(0).toLowerCase() + x[0].slice(1)} −${Math.abs(Math.round(x[1]))}`); }
+
 // the weight of the crown: what the size of the realm does to each faction (only a realm of some size feels it)
 function crownWeight(r) {
   const ps = provsOf(r.id); const n = ps.length; const k = typeof levelK === 'function' ? levelK() : 1; const W = { n, lords: 0, duchies: 0, lordGov: 0, clerkGov: 0, faith: 0, far: 0, unrest: 0 };
-  if (!isPlayer(r.id) || n < 21) return W;
-  W.lords = -clamp((n - 20) * 0.3 * k, 0, 45);
+  // (v132) from six provinces, gently, where it began at 21: a growing realm feels its lords, its other faiths and its distances
+  if (!isPlayer(r.id) || n < 6) return W;
+  W.lords = -clamp((Math.min(n - 5, 15) * 0.5 + Math.max(0, n - 20) * 0.3) * k, 0, 45);
   W.duchies = typeof vassalsOf === 'function' ? Math.min(16, vassalsOf().length * 4) : 0;
   let lord = 0, clerk = 0, other = 0, far = 0, hot = 0;
   for (const p of ps) { const st = S.prov[p]; const g = typeof govOf === 'function' ? govOf(p) : null; if (g && g.kind === 'noble') lord++; else if (g && g.kind === 'clerk') clerk++;
@@ -8346,7 +8384,7 @@ function factionParts(r) {
   const mar = r.ruler ? r.ruler.sk.mar : 5;
   add('nob', 'Your prestige', clamp(r.prestige, -100, 400) * 0.12); add('nob', mar >= 5 ? 'A soldier on the throne' : 'No soldier on the throne', (mar - 5) * 2);
   add('nob', 'Their seats on your council', sum(Object.values(r.council), c => c.noble ? 1.5 : -3));
-  add('nob', `The great lords of a wide realm (${W.n} provinces)`, W.lords); add('nob', 'Duchies held by your family', W.duchies); add('nob', 'Provinces governed by local lords', W.lordGov); add('nob', 'Provinces governed by royal clerks', W.clerkGov);
+  add('nob', W.n > 20 ? `The great lords of a wide realm (${W.n} provinces)` : `The lords of a growing realm (${W.n} provinces)`, W.lords); add('nob', 'Duchies held by your family', W.duchies); add('nob', 'Provinces governed by local lords', W.lordGov); add('nob', 'Provinces governed by royal clerks', W.clerkGov);
   add('cle', 'Temples in your provinces', sum(ps, p => Math.min(2, blv(S.prov[p], 'temple'))) / n * 9); add('cle', r.policy.relg === 'tolerate' ? 'You tolerate other faiths' : 'You uphold the faith', r.policy.relg === 'tolerate' ? -4 : 3);
   add('cle', 'Your chaplain', (r.council.chaplain.sk - 4) * 1.5); add('cle', 'Provinces of another faith', W.faith);
   add('bur', 'Markets in your provinces', sum(ps, p => Math.min(2, blv(S.prov[p], 'market'))) / n * 9); add('bur', 'Trade agreements', Math.min(15, Object.values(r.tr).filter(t => t.trade).length * 3));
@@ -8358,6 +8396,8 @@ function factionParts(r) {
   add('wat', 'Strength of the city guard', r.cap != null ? clamp((guardRatio(r.cap) - 0.85) * 25, -15, 5) : 0); add('wat', 'Your spymaster', ((r.council ? r.council.spymaster.sk : 5) - 5) * 1.5);
   if (r.tech.parliament) { add('nob', 'The estates of the realm', 5); add('bur', 'The estates of the realm', 5); }
   for (const md of r.mods) for (const k of FKEYS) if (md[k]) add(k, md.label || 'A passing matter', md[k]);
+  // (v132) content men ask for more: a faction long well treated comes to expect it, so favour must be kept up to keep its effect
+  if (r.used) for (const k of FKEYS) add(k, 'Grown used to favour', -Math.max(0, (r.used[k] ?? 55) - 60) * 0.6);
   return P;
 }
 function factionTargets(r) { const P = factionParts(r); const tg = {}; for (const k of FKEYS) tg[k] = 50 + sum(P[k], x => x[1]); return tg; }
@@ -8366,7 +8406,9 @@ function estatesMonthly(r) {
   for (const k of FKEYS) if (r.est[k] == null) r.est[k] = 55;
   r.policy.armyPay = r.policy.armyPay || 'normal'; r.policy.watchPay = r.policy.watchPay || 'normal';
   const tg = factionTargets(r);
-  for (const k of FKEYS) r.est[k] = clamp(r.est[k] + (clamp(tg[k], 0, 100) - r.est[k]) * 0.08, 0, 100);
+  // (v132) trust is lost faster than it is won back: a faction falls 12% of the way to its mark in a month and rises 6% (it was 8% both ways)
+  for (const k of FKEYS) { const t = clamp(tg[k], 0, 100); r.est[k] = clamp(r.est[k] + (t - r.est[k]) * (t < r.est[k] ? 0.12 : 0.06), 0, 100); }
+  r.used = r.used || {}; for (const k of FKEYS) r.used[k] = (r.used[k] ?? 55) + (r.est[k] - (r.used[k] ?? 55)) * 0.03;   // what it has grown used to: about three years' memory (a game saved before this begins from an ordinary 55)
   let stabT = sum(FKEYS, k => r.est[k] * STAB_W[k]);
   for (const md of r.mods) if (md.stab) stabT += md.stab;
   if (r.tech.justice) stabT += 5; if (r.tech.parliament) stabT += 5;
@@ -8375,6 +8417,7 @@ function estatesMonthly(r) {
   r.grievance = Math.max(0, r.grievance - 0.35);
   r.prestige = clamp(r.prestige * 0.995, -100, 1000);   // what it buys is capped at 400 where it is used; the store above that is a reserve, so a great reward is not cut away at the next month
   factionCrises(r);
+  factionDemands(r);
 }
 
 // ---------- when a faction stays angry, it acts ----------
@@ -8473,6 +8516,114 @@ EVENTS.rebelTerms = {
     ['Refuse', 'Fight on', () => { }]]; },
 };
 
+// ---------- (v132) the factions ask: a price for contentment at the top, a petition at the bottom ----------
+// Steps: below 40 a faction is restless (its monthly effect turns against you, the warning and the council speak, and after two
+// months it petitions you); below 25 it is defiant (the crisis letters above); below 15 come plots. At the top, contentment has a
+// price: after a conquest the barons want the new lands, after a won war the captains want their share, and a Church, towns or
+// barons long content ask for privileges. Each is a choice with a cost either way. At most one such letter a month.
+const DEMAND_HIGH = 75;
+function factionDemands(r) {
+  if (!r || !isPlayer(r.id)) return;
+  r.fhigh = r.fhigh || {}; r.flow = r.flow || {}; S.fdemCd = S.fdemCd || {};
+  for (const k of FKEYS) { const v = r.est[k] ?? 55; r.fhigh[k] = v >= DEMAND_HIGH ? (r.fhigh[k] || 0) + 1 : 0; r.flow[k] = v < 40 ? (r.flow[k] || 0) + 1 : 0; }
+  if (rebelsActive(r) || r.regency || S.queue.some(q => /^faction(Demand|Petition|Crisis)$/.test(q.key)) || (S.inbox || []).some(L => /^faction(Demand|Petition)$/.test(L.key))) return;
+  const ready = key => !(S.fdemCd[key] > S.day);
+  const ask = (key, data, years) => { S.fdemCd[key] = S.day + 360 * years; queueEvent(data.petition ? 'factionPetition' : 'factionDemand', { key, ...data }); return true; };
+  // the low end: a restless faction petitions before it acts (the crisis comes only below 25)
+  const low = FKEYS.filter(k => r.flow[k] >= 2 && (r.est[k] ?? 55) >= 25 && ready('pet_' + k)).sort((a, b) => r.est[a] - r.est[b])[0];
+  if (low) return ask('pet_' + low, { petition: true, f: low, why: worstReasons(r, low, 2) }, 2);
+  // the spoils of victory
+  if (S.fiefDue && S.fiefDue.until > S.day && ready('fief')) {
+    const p = S.fiefDue.ps.filter(q => S.prov[q] && S.prov[q].o === S.player && !S.prov[q].ctrl && !govOf(q) && q !== r.cap).sort((a, b) => S.prov[b].dev - S.prov[a].dev)[0];
+    if (p != null && crownLands() > CROWN_MIN && (r.est.nob ?? 55) >= 40) { S.fiefDue = null; const lord = govCandidates(p).find(g => g.kind === 'noble'); if (lord) return ask('fief', { f: 'nob', p, lord: { ...lord } }, 3); }
+  }
+  if (S.shareDue && S.shareDue.until > S.day && ready('share') && (r.est.arm ?? 55) >= 40) { const d = S.shareDue; S.shareDue = null; return ask('share', { f: 'arm', foe: d.foe }, 3); }
+  // the price of contentment: a faction long content grows bold (about one month in four once it has been high half a year)
+  const held = label => r.mods.some(m => m.label === label && m.m > 0);   // a privilege granted is not asked for again while it stands
+  if (r.fhigh.cle >= 6 && ready('immunity') && !held('Church lands untaxed') && rnd() < 0.25) return ask('immunity', { f: 'cle' }, 6);
+  if (r.fhigh.bur >= 6 && ready('charter') && !held('Town charters') && rnd() < 0.25 && myProvs().some(p => blv(S.prov[p], 'market'))) return ask('charter', { f: 'bur' }, 6);
+  if (r.fhigh.nob >= 6 && (r.est.nob ?? 55) >= 80 && ready('privilege') && ready('fief') && !held('Baronial privileges') && rnd() < 0.25) return ask('privilege', { f: 'nob' }, 6);
+}
+// a war won or lost leaves its mark, and a victory brings the barons and the captains to court (called from endWar)
+function factionsAfterWar(w, terms, winners) {
+  const me = ME(); if (!me || !me.alive || !winners) return;
+  const mine = [...w.a, ...w.d].includes(S.player); if (!mine || ['revolt', 'civilwar', 'raid'].includes(w.cb)) return;   // a rising put down or outlaws beaten are not a war the factions reckon with
+  const foe = (w.a.includes(S.player) ? w.d : w.a).map(x => R(x) ? (typeof theN === 'function' ? theN(R(x).n) : R(x).n) : '').filter(Boolean)[0] || 'the enemy';
+  if (winners.includes(S.player)) {
+    const won = (terms.cede || []).filter(p => S.prov[p] && S.prov[p].o === S.player);
+    if (won.length) S.fiefDue = { ps: won, until: S.day + 180 };
+    if (won.length || (terms.paid || terms.gold || 0) > 0) S.shareDue = { foe, until: S.day + 150 };
+  } else if (terms.winner) {
+    const lost = (terms.cede || []).length;
+    factionMark(me, 'A war lost', { nob: -6 - Math.min(9, lost * 3), arm: -6 }, 36, 2);
+  }
+}
+EVENTS.factionDemand = {
+  title: d => ({ fief: 'The Barons Ask for the New Lands', share: 'The Captains Want Their Share', immunity: 'The Church Asks to Be Freed from Tax', charter: 'The Towns Ask for a Charter', privilege: 'The Barons Ask for Privileges' }[d.key] || 'A Faction Asks'),
+  scene: d => ({ share: 'banner', immunity: 'church' }[d.key] || 'court'),
+  text: d => { const me = ME(); const v = k => Math.round(me.est[k] ?? 55);
+    if (d.key === 'fief') return `Your lords fought for ${SITES[d.p].n}, and now that it is yours they ask that it be given to one of their own, ${d.lord.name}, as a fief. He would govern it in your name and keep half of all it yields, and he could not be taken from it for ten years without a quarrel with every baron in the realm.\n\nThe nobles stand at ${v('nob')}. Content lords bring more men to the levy; sullen ones send excuses.`;
+    if (d.key === 'share') return `The war against ${d.foe} is won, and the captains say the men fought for more than their wages. They ask a donative: a gift from the crown to every man who served, as victorious kings have always given.\n\nThe army stands at ${v('arm')}. Men who think themselves well used recover their spirit quickly between battles.`;
+    if (d.key === 'immunity') return `The bishops have never been so well disposed towards you, and they mean to make use of it. They ask that the lands of the Church be freed from royal taxes, as they say they were in the days of the old kings.\n\nThe clergy stand at ${v('cle')}. They are your scholars: their goodwill speeds your learning.`;
+    if (d.key === 'charter') return `Trade and peace have made the towns rich, and rich towns grow bold. Their burgesses ask for a charter: the right to choose their own magistrates and to keep a share of the tolls of their markets.\n\nThe common people stand at ${v('bur')}. Content people pay their taxes in full.`;
+    return `The barons have never been so content with you, and content men ask for more. They want their old privileges written down and sealed: their own lands free of the scutage, and their own courts for their own tenants.\n\nThe nobles stand at ${v('nob')}. Content lords bring more men to the levy.`; },
+  choices: d => { const me = ME(); const inc = Math.max(10, me.incAvg ?? me.last.income ?? 10); const up = Math.max(5, me.last.upkeep || 5);
+    if (d.key === 'fief') { const g = Math.round(Math.max(40, inc * 2)); return [
+      [`Grant ${SITES[d.p].n} to ${d.lord.name}`, `Nobles +12; he governs it and keeps half its revenue; taking it back within ten years angers the nobles (−15)`, () => { if (S.prov[d.p].o !== S.player || S.prov[d.p].ctrl) return; appointGov(d.p, { ...d.lord, extra: 0.3, fief: S.day + 3600 }); mod({ m: 60, nob: 12, label: `A fief granted: ${SITES[d.p].n}` }); log(`${d.lord.name} holds ${SITES[d.p].n} as your vassal. The barons are pleased.`, 'info', d.p, 'me'); }],
+      [`Reward them with gold instead`, `−${g} gold; nobles +3`, () => { me.gold -= g; mod({ m: 24, nob: 3, label: 'Gold for the barons' }); }],
+      ['Keep it for the crown', 'Nobles −10 for three years', () => { mod({ m: 36, nob: -10, label: 'Lands kept from the barons' }); }]]; }   // last: what a letter left unanswered settles as
+    if (d.key === 'share') { const g = Math.round(up * 3 + 30); return [
+      ['Pay the donative', `−${g} gold; army +10`, () => { me.gold -= g; mod({ m: 24, arm: 10, label: 'Donative paid' }); }],
+      ['They have had their wages', 'Army −10 for two years', () => { mod({ m: 24, arm: -10, label: 'No donative' }); }]]; }
+    if (d.key === 'immunity') { const g = Math.round(Math.max(40, inc * 1.5)); return [
+      ['Grant the immunity', 'Clergy +10; income −4% for ten years', () => { mod({ m: 120, cle: 10, inc: -0.04, label: 'Church lands untaxed' }); }],
+      ['A gift to the cathedral instead', `−${g} gold; clergy +4`, () => { me.gold -= g; mod({ m: 24, cle: 4, label: 'A gift to the cathedral' }); }],
+      ['Refuse them', 'Clergy −12 for three years', () => { mod({ m: 36, cle: -12, label: 'Immunity refused' }); }]]; }
+    if (d.key === 'charter') return [
+      ['Grant the charter', 'Common people +10; trade +5% but income −3%, for twenty years', () => { mod({ m: 240, bur: 10, trade: 0.05, inc: -0.03, label: 'Town charters' }); }],
+      ['Refuse them', 'Common people −10 for three years', () => { mod({ m: 36, bur: -10, label: 'Charter refused' }); }]];
+    return [
+      ['Confirm their privileges', 'Nobles +8; the levy −10% and income −2% for twenty years', () => { mod({ m: 240, nob: 8, levy: -0.1, inc: -0.02, label: 'Baronial privileges' }); }],
+      ['Refuse them', 'Nobles −12 for three years', () => { mod({ m: 36, nob: -12, label: 'Privileges refused' }); }]]; },
+};
+EVENTS.factionPetition = {
+  title: d => ({ nob: 'The Lords\' Grievance', bur: 'The Commons Petition', cle: 'The Tithe Withheld', arm: 'The Soldiers Grumble', wat: 'Disorder in the Capital' }[d.f]),
+  scene: d => ({ nob: 'court', bur: 'revolt', cle: 'church', arm: 'banner', wat: 'dungeon' }[d.f] || 'court'),
+  text: d => { const me = ME(); const v = Math.round(me.est[d.f] ?? 55); const cap = me.cap != null ? SITES[me.cap].n : 'the capital';
+    const open = { nob: 'Your lords grumble in their halls, keep away from court, and send their sons to the levy late and few.', bur: 'The elders of the towns and villages have sent a petition, sealed with a hundred seals. They ask to be heard.', cle: 'The bishops have ordered the tithe held back from the crown\'s share until their grievance is heard, and the scholars of the cathedral schools have gone quiet.', arm: 'The soldiers grumble in their camps, the captains no longer stop the talk, and the men are slow to rally after a fight.', wat: `The watch of ${cap} takes its pay and does little for it. Thieves work in daylight, and the merchants complain.` }[d.f];
+    return `${open}\n\nThe ${FACTIONS[d.f].n.toLowerCase()} are restless (${v}).${d.why && d.why.length ? ` What weighs on them most: ${d.why.and()}.` : ''} Below 25 they will act against you.`; },
+  choices: d => { const me = ME(); const inc = Math.max(10, me.incAvg ?? me.last.income ?? 10); const up = Math.max(5, me.last.upkeep || 5); const g = n => Math.round(Math.max(25, inc * n));
+    if (d.f === 'nob') return [
+      ['Feast and honour them', `−${g(1.5)} gold; nobles +10`, () => { me.gold -= g(1.5); mod({ m: 24, nob: 10, label: 'The lords honoured' }); }],
+      ['Send them home', 'Nobles −3', () => { mod({ m: 12, nob: -3, label: 'The lords sent home' }); }]];
+    if (d.f === 'bur') return [
+      me.tax > 2 ? ['Lower the taxes', 'Taxes one step lower; common people +8', () => { me.tax = Math.max(2, me.tax - 1); mod({ m: 24, bur: 8, label: 'Taxes eased' }); }]
+        : ['Give out bread', `A month of the realm's grain; common people +8`, () => { me.food = Math.max(0, me.food - (me.last.foodNeed || 0)); mod({ m: 24, bur: 8, label: 'Bread for the poor' }); }],
+      ['Promise relief', 'Common people +4 for a year; they will remember if nothing comes', () => { mod({ m: 12, bur: 4, label: 'Relief promised' }); me.grievance = (me.grievance || 0) + 5; }],
+      ['Ignore the petition', 'Common people −3', () => { mod({ m: 12, bur: -3, label: 'A petition ignored' }); }]];
+    if (d.f === 'cle') return [
+      ['Make amends', `−${g(1.5)} gold; clergy +10`, () => { me.gold -= g(1.5); mod({ m: 24, cle: 10, label: 'Amends to the Church' }); }],
+      ['Seize the tithe', `+${g(1)} gold; clergy −8`, () => { me.gold += g(1); mod({ m: 24, cle: -8, label: 'The tithe seized' }); }],
+      ['Wait it out', 'Income −5% for a year', () => { mod({ m: 12, inc: -0.05, label: 'The tithe withheld' }); }]];
+    if (d.f === 'arm') return [
+      ['Pay a bonus', `−${Math.round(up * 2 + 20)} gold; army +10`, () => { me.gold -= Math.round(up * 2 + 20); mod({ m: 24, arm: 10, label: 'A bonus for the soldiers' }); }],
+      ['Set army pay to Generous', 'Upkeep +20%; army +15 while it lasts', () => { me.policy.armyPay = 'generous'; factionJolt(me, { arm: 15 }); }],
+      ['Ignore them', 'Army −3', () => { mod({ m: 12, arm: -3, label: 'The soldiers ignored' }); }]];
+    return [
+      ['Raise the watch\'s pay', 'Watch pay set to Generous; city watch +15 while it lasts', () => { me.policy.watchPay = 'generous'; factionJolt(me, { wat: 15 }); }],
+      ['Ignore it', `Unrest in ${me.cap != null ? SITES[me.cap].n : 'the capital'} +8`, () => { if (me.cap != null) S.prov[me.cap].unrest = Math.min(100, S.prov[me.cap].unrest + 8); }]]; },
+};
+// (v132) the factions in the council: the councillor who speaks for each says how it stands, so the player hears of them each season
+const FACTION_SEAT = { nob: 'chancellor', bur: 'steward', cle: 'chaplain', arm: 'marshal', wat: 'spymaster' };
+function factionCouncilNote(me) {
+  const v = k => Math.round(me.est[k] ?? 55); const low = FKEYS.slice().sort((a, b) => v(a) - v(b))[0], high = FKEYS.slice().sort((a, b) => v(b) - v(a))[0];
+  const nm = k => FACTIONS[k].n.toLowerCase();
+  if (v(low) < 40) { const why = worstReasons(me, low, 1)[0]; return [FACTION_SEAT[low], `The ${nm(low)} are restless (${v(low)})${why ? `: ${why.replace(/ −\d+$/, '')} weighs on them` : ''}. ${FX_LOW[low]}`]; }
+  if (S.fiefDue && S.fiefDue.until > S.day && v('nob') >= 40) return ['chancellor', `The lords are pleased with the war (${v('nob')}), and will expect their share of the new lands.`];
+  if (v(high) >= DEMAND_HIGH) return [FACTION_SEAT[high], `The ${nm(high)} have seldom been so content (${v(high)}). Content men ask for more, in time.`];
+  return ['chancellor', `Among the factions, the ${nm(high)} are warmest (${v(high)}) and the ${nm(low)} coolest (${v(low)}).`];
+}
+
 // ---------- the small council: seasonal meetings, advice, decisions, and councillors who grow old ----------
 // what a councillor's skill actually does, in numbers (shown in the Court)
 function tutorGain(seat) { const c = ME() && ME().council && ME().council[seat]; return c ? 1 + Math.round(c.sk / 2.5) : 3; }
@@ -8533,7 +8684,7 @@ function councilReports() {
   const myS = realmStrength(S.player); const big = nbs.map(n => [n, realmStrength(n)]).sort((a, b) => b[1] - a[1])[0];
   // (v126) in peace the marshal no longer says one sentence for ever: a far stronger neighbour is named with what it means
   // (an ally, a truce, an enemy, or a giant who bears no grudge), and in between he reports on the realm's own men and walls
-  const men = Math.round(sum(Object.values(S.armies).filter(a => a.o === S.player && !a.garrison), armyMen)); const restless = (me.est.arm ?? 55) < 35; const turn = Math.floor(S.day / 90) % 3;
+  const men = Math.round(sum(Object.values(S.armies).filter(a => a.o === S.player && !a.garrison), armyMen)); const restless = false; const turn = Math.floor(S.day / 90) % 3;
   let mar;
   if (wars.length) mar = `We are at war with ${wars.map(w => { const t = sideOf(w, S.player) === 'a' ? w.d : w.a; return t.map(x => R(x) ? R(x).n : '?').join(', '); }).join(' and ')}. ${(() => { const L = S.stats.lastLost; const fresh = L && S.day - L.day < 90; return fresh ? `We were beaten at ${SITES[L.at].n}${restless ? ', and the men grumble about their pay' : ''}. The men need rest and fresh companies before they face the enemy again.` : restless ? 'The men grumble about their pay.' : 'The men are ready.'; })()}`;   // (v127) not 'ready' a week after a defeat
   else if (big && big[1] > myS * 1.5) {
@@ -8559,7 +8710,9 @@ function councilReports() {
   // chaplain
   const hot = myProvs().slice().sort((a, b) => S.prov[b].unrest - S.prov[a].unrest)[0];
   const other = myProvs().filter(p => S.prov[p].rel !== me.rel).length;
-  out.push(['chaplain', (me.est.cle ?? 55) < 35 ? 'The clergy feel neglected. A church endowed, a pious act, would win them back.' : hot != null && S.prov[hot].unrest > 50 ? `The people of ${SITES[hot].n} are restless (unrest ${Math.round(S.prov[hot].unrest)}).` : other ? `${other} of our provinces keep another faith. Missions, or patience.` : ['The faithful are content.', 'The churches are full and the people at peace.', 'All is well with the faith this season.'][Math.floor(S.day / 90) % 3], 'realm:estates']);
+  out.push(['chaplain', hot != null && S.prov[hot].unrest > 50 ? `The people of ${SITES[hot].n} are restless (unrest ${Math.round(S.prov[hot].unrest)}).` : other ? `${other} of our provinces keep another faith. Missions, or patience.` : ['The faithful are content.', 'The churches are full and the people at peace.', 'All is well with the faith this season.'][Math.floor(S.day / 90) % 3], 'realm:estates']);
+  // (v132) the factions each season: the councillor who speaks for the faction most worth hearing of adds a word
+  try { const fn = typeof factionCouncilNote === 'function' && factionCouncilNote(me); const row = fn && out.find(x => x[0] === fn[0]); if (row) row[1] += ' ' + fn[1]; } catch (e) { errCaught('councilFactions', e); }
   return out;
 }
 const COUNCIL_DECISIONS = [
@@ -9371,7 +9524,7 @@ function sheetRealm(sub) {
   }
   if (tab === 'estates') {
     const tg = factionTargets(me); const A = me.anger || {}; const FP = factionParts(me); const why = k => FP[k].slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 5).map(([l, v]) => `<span class="${v < 0 ? 'neg' : 'pos'}">${esc(l)} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}</span>`).join(' · ');
-    h += `<div class="sec"><h3>The factions</h3><div class="note">Stability ${Math.round(me.stab)}: nobles 30%, common people 20%, clergy 20%, army 20%, city watch 10%. A faction below 25 for months will act against you. Bars show approval; the arrow shows where it is heading.</div>${FKEYS.map(k => { const v = me.est[k] ?? 55; const t = clamp(tg[k], 0, 100); const months = A[k] || 0; return `<div class="fac"><div class="fh"><b>${FACTIONS[k].n}</b><span class="${v < 25 ? 'neg' : v < 35 ? 'warnc' : ''}">${Math.round(v)} ${t > v + 2 ? '▲' : t < v - 2 ? '▼' : '▪'}</span></div>${meter('', v, 100, v < 25 ? 'var(--bad)' : v < 35 ? 'var(--warn)' : 'var(--good)')}<div class="note">Heading for ${Math.round(t)}: ${why(k)}</div><div class="note">Wants ${FACTIONS[k].wants}.${months ? ` <b class="neg">Angry for ${months} month${months > 1 ? 's' : ''}.</b> If it lasts: ${FACTIONS[k].angry}.` : ''}</div></div>`; }).join('')}</div>`;
+    h += `<div class="sec"><h3>The factions</h3><div class="note">Stability ${Math.round(me.stab)}: nobles 30%, common people 20%, clergy 20%, army 20%, city watch 10%. Each faction also gives or takes something every month, by its mood. Below 40 a faction is restless and petitions you; below 25 for months it acts against you; below 15 come plots. Content factions ask for more in time. Bars show approval; the arrow shows where it is heading.</div>${FKEYS.map(k => { const v = me.est[k] ?? 55; const t = clamp(tg[k], 0, 100); const months = A[k] || 0; return `<div class="fac"><div class="fh"><b>${FACTIONS[k].n}</b><span class="${v < 25 ? 'neg' : v < 40 ? 'warnc' : ''}">${Math.round(v)} ${t > v + 2 ? '▲' : t < v - 2 ? '▼' : '▪'}</span></div>${meter('', v, 100, v < 25 ? 'var(--bad)' : v < 40 ? 'var(--warn)' : 'var(--good)')}<div class="note"><b>${esc(factionFxTxt(me, k))}</b> (${FX_WHAT[k]}). Heading for ${Math.round(t)}: ${why(k)}</div><div class="note">Wants ${FACTIONS[k].wants}.${months ? ` <b class="neg">Angry for ${months} month${months > 1 ? 's' : ''}.</b> If it lasts: ${FACTIONS[k].angry}.` : ''}</div></div>`; }).join('')}</div>`;
     h += `<div class="sec"><h3>Pay</h3><div class="note">Army pay</div><div class="seg">${Object.entries(PAY).map(([k, p]) => `<button class="${(me.policy.armyPay || 'normal') === k ? 'on' : ''}" data-act="armyPay" data-arg="${k}">${p.n}</button>`).join('')}</div><div class="note">Low pay saves 15% of upkeep but angers the army; generous pay costs 20% more and wins its loyalty.</div>
       <div class="note" style="margin-top:8px">City watch pay (${(me.last.watch || 0).toFixed(1)} gold a month)</div><div class="seg">${Object.entries(PAY).map(([k, p]) => `<button class="${(me.policy.watchPay || 'normal') === k ? 'on' : ''}" data-act="watchPay" data-arg="${k}">${p.n}</button>`).join('')}</div><div class="note">The watch keeps the capital calm, guards against plots, and is your last defence if the army turns. Its cost grows with your people.</div></div>`;
     h += estatesHtml();
@@ -9689,7 +9842,7 @@ function sheetBarInfo(k) {
     treasury: ['Treasury', `${kv([['Gold', fmt(me.gold)], ['Income', '+' + (L.income || 0).toFixed(1)], ['Expenses', '−' + (L.expense || 0).toFixed(1)], ['Balance', sgn(L.net || 0)]])}<div class="note">Taxes and trade fill the treasury; armies and forts drain it. Markets and harbours pay for themselves in about five to eight years. Unpaid soldiers desert.</div><button class="btn" data-act="realmTabOpen" data-arg="treasury">Open accounts</button>`],
     food: ['Food', `${foodHtml()}<div class="note">Most of the year's grain comes with the September harvest. Each province's fields feed only so many: as your people multiply they fill the land, and farms and new fields make room. If stores run out, famine strikes.</div><button class="btn" data-act="realmTabOpen" data-arg="land">Granaries</button>`],
     happy: ['Happiness', `<div class="note">The share of your people who are content (100 minus average unrest). Unrest rises with heavy taxes, hunger, foreign rule, another faith, war weariness and an overstretched administration. Above 70 a province may revolt.</div>${kv(myProvs().slice().sort((a, b) => S.prov[b].unrest - S.prov[a].unrest).slice(0, 6).map(p => [SITES[p].n, Math.round(S.prov[p].unrest)]))}`],
-    stab: ['Stability', `${FKEYS.map(k => meter(FACTIONS[k].n, me.est[k] ?? 55)).join('')}<div class="note">Below 25 the nobles may rise for a rival claimant.</div><button class="btn" data-act="realmTabOpen" data-arg="estates">Estates</button>`],
+    stab: ['Stability', `${FKEYS.map(k => meter(FACTIONS[k].n, me.est[k] ?? 55) + `<div class="note fxNote">${esc(factionFxTxt(me, k))}</div>`).join('')}<div class="note">Each faction gives or takes something every month, by its mood. Below 40 a faction is restless and petitions you; below 25 it acts against you; below 15 come plots.</div><button class="btn" data-act="realmTabOpen" data-arg="estates">Factions</button>`],
     admin: ['Administration', `${kv([['Capacity', (me.admCap || 0).toFixed(1)], ['Load', (me.admLoad || 0).toFixed(1)], ['Taxes collected', Math.round((me.eff || 1) * 100) + '%']])}<div class="note">Every province adds load — more if it is far from the capital, of another culture or faith, or newly conquered. Capacity comes from the ruler's administration skill, the chancellor, chanceries, learning and your realm's standing. Overload means corruption and separatism in distant lands.</div>`],
     army: ['Army', `${kv([['Men under arms', fmt(sum(Object.values(S.armies).filter(a => a.o === S.player), armyMen))], ['Men left to call up', `${fmt(me.mp)} of ${fmt(me.mpMax || me.mp)}`], ['New men each year', fmt(Math.round((me.mpRegen || 0) * 12))], ['Weariness of war', `${Math.round(me.warEx || 0)} of 60`], ['Strongest neighbour', (() => { const n = neighbours(S.player).sort((a, b) => realmStrength(b) - realmStrength(a))[0]; return n ? R(n).n : '—'; })()]])}<div class="note">The bar compares your strength with your most dangerous neighbour or enemy.</div><button class="btn" data-act="tab" data-arg="army">Armies</button>`],
   }[k];
@@ -9813,7 +9966,7 @@ const ACT = {
   govReward: p => { p = +p; const g = govOf(p); if (!g || !govReward(p)) return; toast(`${g.name} is honoured. Loyalty +10, and more over the coming year.`, 'good'); renderSheet(); updateTop(); },
   govRewardAll: () => { let n = 0; for (const p of restlessLords()) if (govReward(p)) n++; toast(n ? `${n} lord${n === 1 ? ' is' : 's are'} honoured. Loyalty +10 each, and more over the coming year.` : 'Not enough gold.', n ? 'good' : 'bad'); renderSheet(); updateTop(); },
   govRecall: p => { p = +p; const g = govOf(p); if (!g) return; const kid = g.kind === 'kid';
-    askConfirm({ title: kid ? `Recall ${govName(g)}?` : `Dismiss ${g.name}?`, text: kid ? 'Your child returns to court. Half of the purse comes back to you.' : `${g.kind === 'noble' ? 'His family will be offended (nobles −4). ' : ''}Half of his purse comes back to you.${g.loy < 20 ? ' He is disloyal: he may refuse to go, and rise against you.' : ''}`, ok: kid ? 'Recall' : 'Dismiss him', danger: !kid, fn: () => {
+    askConfirm({ title: kid ? `Recall ${govName(g)}?` : `Dismiss ${g.name}?`, text: kid ? 'Your child returns to court. Half of the purse comes back to you.' : `${g.kind === 'noble' ? (g.fief > S.day ? `He holds it as a fief, granted at the barons' wish until ${yearOf(g.fief)}: taking it back angers every baron in the realm (nobles −15). ` : 'His family will be offended (nobles −4). ') : ''}Half of his purse comes back to you.${g.loy < 20 ? ' He is disloyal: he may refuse to go, and rise against you.' : ''}`, ok: kid ? 'Recall' : 'Dismiss him', danger: !kid, fn: () => {
       if (!kid && g.loy < 20 && rnd() < 0.5) { govRevolt(p); renderSheet(); return; }
       if (kid) ACT.recallGov(g.cid); else { govDismiss(p); toast(`${g.name} is dismissed.`); renderSheet(); } } }); },
   makeGov: id => { const c = S.chars[id]; const opts = myProvs().filter(p => p !== ME().cap && !S.prov[p].ctrl && !governorOf(p)); if (!opts.length) { toast('You have no other province for them to govern.', 'bad'); return; }
@@ -13936,7 +14089,7 @@ function appointGov(p, g) {
 function govDismiss(p, quiet) {
   const st = S.prov[p]; const g = st.gv; if (!g) return;
   if (g.kind === 'kid') { const c = S.chars[g.cid]; if (c) c.gov = null; }
-  else if (g.kind === 'noble' && !quiet) mod({ m: 24, nob: -4, label: 'A governor dismissed' });
+  else if (g.kind === 'noble' && !quiet) { if (g.fief > S.day) mod({ m: 36, nob: -15, label: 'A fief taken back' }); else mod({ m: 24, nob: -4, label: 'A governor dismissed' }); }   // (v132) a lord granted his fief by the barons' wish
   if (g.purse > 0) ME().gold += Math.round(g.purse * 0.5);
   st.gv = null;
 }
@@ -13971,7 +14124,7 @@ function govHtml(p) {
   const kid = g.kind === 'kid'; const take = g.lastTake || 0; const sk = govSkill(g);
   const job = (st.builds || []).find(j => j.gov);
   const next = g.next || govNextBuild(p, g);
-  let h = `<div class="sec"><h3>Governor</h3><div class="unitrow"><div><div class="nm">${esc(govName(g))}</div><div class="st">${GOV_KINDS[g.kind].n} · skill ${sk}${g.trait ? ` · <b>${GOV_TRAITS[g.trait].n}</b>: ${esc(GOV_TRAITS[g.trait].d.toLowerCase())}` : ''}</div></div></div>`;
+  let h = `<div class="sec"><h3>Governor</h3><div class="unitrow"><div><div class="nm">${esc(govName(g))}</div><div class="st">${GOV_KINDS[g.kind].n}${g.fief > S.day ? ` · <b>holds it as a fief</b> until ${yearOf(g.fief)}` : ''} · skill ${sk}${g.trait ? ` · <b>${GOV_TRAITS[g.trait].n}</b>: ${esc(GOV_TRAITS[g.trait].d.toLowerCase())}` : ''}</div></div></div>`;
   if (!kid) { const lp = govLoyaltyParts(p, g); const tg = Math.round(govLoyaltyTarget(p, g)); h += meter(`Loyalty ${Math.round(g.loy)}${tg > g.loy + 1 ? ' ↑' : tg < g.loy - 1 ? ' ↓' : ''}`, g.loy, 100, g.loy < 30 ? 'var(--bad)' : g.loy < 50 ? '#d9a441' : undefined) + `<details class="govWhy"><summary>Why ${Math.round(g.loy)}? (heading towards ${tg})</summary><div class="factors">${lp.map(([l, v]) => `<div class="frow2"><span>${esc(l)}</span><b class="${v > 0 ? 'pos' : 'neg'}">${v > 0 ? '+' : '−'}${Math.abs(v)}</b></div>`).join('')}</div><div class="note">Below 30 he grows restless and may make demands; below 15 for some months, he may rise in revolt.</div></details>`; }
   const P = govP(g); h += kv([[`${P.His} share (${Math.round(govShare(g) * 100)}% of the province)`, `${take.toFixed(1)} gold a month`], [`Kept as ${P.his} pay`, `${(take * GOV_SALARY).toFixed(1)}${g.skim ? ` · skims ${g.skim.toFixed(1)}` : ''}`], [`In ${P.his} purse for the province`, `${Math.round(g.purse || 0)} gold`], ['Building', job ? `${esc(buildName(p, job.key))} · ${job.left} months` : next ? `saving for ${esc(buildName(p, next).toLowerCase())} (${govBuildCost(p, g, next)})` : 'nothing left to build'], ...(g.sent ? [['Surplus sent to you last month', `+${g.sent.toFixed(1)} gold`]] : [])]);
   h += `<div class="note" style="margin-top:6px">Focus</div><div class="seg">${Object.entries(GOV_FOCUS).map(([k, f]) => `<button class="${(g.focus || 'balanced') === k ? 'on' : ''}" data-act="govFocus" data-arg="${p}:${k}">${f.n}</button>`).join('')}</div><div class="note">${esc(GOV_FOCUS[g.focus || 'balanced'].d)}. Unrest ${Math.round(govUnrest(g))} · administration load −${Math.round((1 - govAdminMult(g)) * 100)}% here.</div>`;
@@ -14781,19 +14934,22 @@ const GUIDE = [
 </ul>
 <p>The long lists put trouble first. Realm → Land & food lists provinces that are besieged, occupied, close to revolt or held by a restless lord at the top, and can be sorted by wealth, unrest or name. Armies cut off, routed or low in morale lead the Armies tab, and the most restless lords lead Court → Governors.</p>` },
   { id: 'estates', t: 'Factions, stability and revolts', b: `
-<p>Five factions judge your rule. Their approval together sets your <b>stability</b>. Realm → Factions shows each one, which way it is moving, and why.</p>
+<p>Five factions judge your rule. Their approval together sets your <b>stability</b>, and each one also gives or takes something every month, by its mood: the more content, the more it gives. Realm → Factions shows each one, which way it is moving, why, and what it is giving you now.</p>
 <ul>
-<li><b>Nobles (30%):</b> like victories, a martial ruler, noble councillors and charters. They plot and rebel.</li>
-<li><b>Common people (20%):</b> like markets, low taxes, food and peace. They riot and rise in revolt.</li>
-<li><b>Clergy (20%):</b> like temples, a pious chaplain and firm faith. They can excommunicate or preach against you.</li>
-<li><b>Army (20%):</b> likes pay, wars won and a strong marshal. Unpaid or neglected, soldiers desert, and in the worst case turn on you.</li>
-<li><b>City watch (10%):</b> likes its pay. A neglected watch lets plotters through, and may open the gates of a besieged capital.</li>
+<li><b>Nobles (30%):</b> like victories, a martial ruler, noble councillors and charters. They bring the men of the <b>levy</b>: content lords bring up to a fifth more, sullen ones fewer. They plot and rebel.</li>
+<li><b>Common people (20%):</b> like markets, low taxes, food and peace. They pay the <b>taxes</b>: content, they pay up to an eighth more; restless, less. They riot and rise in revolt.</li>
+<li><b>Clergy (20%):</b> like temples, a pious chaplain and firm faith. They are the realm's scholars: their mood speeds or slows <b>learning</b> by up to a fifth. They can excommunicate or preach against you.</li>
+<li><b>Army (20%):</b> likes pay, wars won and a strong marshal. Its mood sets how fast resting men recover their <b>morale</b>, and a sullen army never quite recovers it. Unpaid or neglected, soldiers desert, and in the worst case turn on you.</li>
+<li><b>City watch (10%):</b> likes its pay. It keeps <b>order in the capital</b>. A neglected watch lets plotters through, and may open the gates of a besieged capital.</li>
 </ul>
+<p><b>Steps, not one cliff.</b> Below 40 a faction is <b>restless</b>: what it gives turns against you, a warning names what weighs on it, the council speaks of it, and before long it petitions you. Below 25 for some months it is <b>defiant</b> and acts: the barons' charter, a peasant rising, an interdict, the captains' coup, a rotten watch. Below 15 come plots against your life.</p>
+<p><b>Bad news is felt at once,</b> and trust comes back more slowly than it goes: half of a choice's effect on a faction lands the day it is made, a lost battle or a war lost sours the army and the lords, unpaid soldiers turn quickly, and a fallen capital shakes every faction.</p>
+<p><b>Contentment has a price.</b> After a conquest the barons ask for the new lands as a fief: grant it and a lord governs it and keeps half of what it yields; keep it and they sour. After a war won the captains want a donative. A Church, towns or barons long content ask for privileges in time. Each is a choice with a cost either way.</p>
 <h4>The weight of the crown</h4>
-<p>A realm of more than 20 provinces strains under its own size, and the strain grows with every province. Realm → Factions lists each reason with its number.</p>
+<p>A growing realm strains under its own size from about six provinces, gently at first, and the strain grows with every province. Realm → Factions lists each reason with its number.</p>
 <p>It also costs more to rule. Beyond ten provinces the crown pays for the clerks, judges and couriers of a wide realm, and the bill climbs steeply: about 11 gold a month at 20 provinces, 57 at 40, 230 at 85. Realm → Treasury shows it as Court and administration.</p>
 <ul>
-<li><b>Nobles:</b> the great lords of a wide realm grow mighty (−20 at 85 provinces, −30 at 120, up to −45 at 170). Each <b>duchy</b> held by one of your family eases this (+4, up to +16), provinces governed by local lords please them, and royal clerks displease them. Prestige counts for more than anything else.</li>
+<li><b>Nobles:</b> the lords of a growing realm grow mighty (−2 at 9 provinces, −7 at 20, −27 at 85, up to −45 at about 145). Each <b>duchy</b> held by one of your family eases this (+4, up to +16), provinces governed by local lords please them, and royal clerks displease them. Prestige counts for more than anything else.</li>
 <li><b>Clergy:</b> provinces of another faith trouble them, less if you tolerate other faiths.</li>
 <li><b>Common people:</b> provinces more than 1,500 km from your court feel forgotten, and unrest in the provinces spreads discontent. Markets and temples now count by the share of provinces that have them, so a wide realm must keep building.</li>
 </ul>
@@ -15129,7 +15285,7 @@ const TIPS = {
   admin: ['Your realm is overstretched', 'Your provinces need more administration than your court can give, so unrest is rising in distant lands. Appoint governors, build roads and chanceries, move the capital to the centre, or slow down.', 'admin'],
   threat: ['The world is watching', 'Your conquests alarm your neighbours. If threat passes 55 you will be warned, and six months later they may swear a league against you. Pause, make friends, and consolidate for a while.', 'diplo'],
   council: ['The council meets', 'Each season your councillors report and put one matter to you. You can change how often they meet on the Save tab, under Settings.', 'council'],
-  realm_estates: ['The five factions', 'Nobles, common people, clergy, army and city watch together set your stability. Keep each above 40, and watch for crises when one falls below 30.', 'estates'],
+  realm_estates: ['The five factions', 'Nobles, common people, clergy, army and city watch together set your stability, and each gives or takes something every month: the levy, the taxes, learning, morale and order in the capital. Below 40 a faction is restless; below 25 it acts against you.', 'estates'],
   realm_trade: ['Trade', 'Trade agreements pay gold every month: the best partners have goods you lack and want yours. Merchant ventures send goods to great markets for a bigger, riskier return.', 'trade'],
   realm_research: ['Research', 'Pick a field to study. Several are ready now. Fields can be studied up to 15 years early at extra cost. Universities and Cathedral Schools speed your scholars.', 'start'],
   envoy: ['Envoys on the road', 'Your envoys need days to reach a foreign court. Their answer will come back to you with the reasons. Diplomacy → Envoys abroad shows who is travelling.', 'diplo'],
