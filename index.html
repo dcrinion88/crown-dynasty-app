@@ -68,7 +68,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .speed button.on { background: var(--gold); color: #1b1408; }
 /* (v127) Swift chosen but held at Normal while a page is open */
 .speed button.on.held { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
-body.clockWaits #sp1 { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); animation: spBeat 1.3s ease-in-out infinite; }
+body.clockWaits #sp2 { color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); animation: spBeat 1.3s ease-in-out infinite; }
 @keyframes spBeat { 0%, 100% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 0 rgba(216,173,76,.55); } 50% { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 7px rgba(216,173,76,0); } }
 body.tipTempo .speed { box-shadow: 0 0 0 2px var(--gold); animation: tempoPulse 1.3s ease-in-out infinite; }
 @keyframes tempoPulse { 50% { box-shadow: 0 0 0 5px rgba(216,173,76,.35); } }
@@ -521,9 +521,9 @@ body.hasPlan #alerts { top: 92px; }
       <div class="who"><div class="date" id="dateLine">—</div><div class="name" id="nameLine">—</div></div>
       <div class="speed" role="group" aria-label="Game speed">
         <button id="sp0" aria-label="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
-        <button id="sp1" aria-label="Normal speed"><svg viewBox="0 0 16 16"><path d="M4 2l9 6-9 6z" fill="currentColor"/></svg></button>
-        <button id="sp2" aria-label="Fast"><svg viewBox="0 0 16 16"><path d="M1 3l7 5-7 5zM8 3l7 5-7 5z" fill="currentColor"/></svg></button>
-        <button id="sp3" aria-label="Very fast"><svg viewBox="0 0 16 16"><path d="M0 3l5.3 5L0 13zM5.3 3l5.3 5-5.3 5zM10.6 3L16 8l-5.4 5z" fill="currentColor"/></svg></button>
+        <button id="sp1" aria-label="Slow"><svg viewBox="0 0 16 16"><path d="M5.5 4.5l5.5 3.5-5.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        <button id="sp2" aria-label="Normal speed"><svg viewBox="0 0 16 16"><path d="M4 2l9 6-9 6z" fill="currentColor"/></svg></button>
+        <button id="sp3" aria-label="Fast"><svg viewBox="0 0 16 16"><path d="M1 3l7 5-7 5zM8 3l7 5-7 5z" fill="currentColor"/></svg></button>
         <button id="sp4" aria-label="Swift: quiet years pass in under a minute, and the clock slows itself when something needs you"><svg viewBox="0 0 16 16"><path d="M1 3l5 5-5 5zM6.5 3l5 5-5 5z" fill="currentColor"/><rect x="12.5" y="3" width="2.5" height="10" rx="1" fill="currentColor"/></svg></button>
       </div>
     </div>
@@ -810,10 +810,10 @@ const BUILDINGS = {
   granary: { n: 'Granary', cost: 80, mo: 8, d: 'This province stores 3 more months of its grain' },
   market: { n: 'Market', cost: 100, mo: 12, d: 'Trade here +30% and +2 gold, pleases towns, more ventures' },
   port: { n: 'Harbour', cost: 120, mo: 14, d: 'Trade +20% and +1.4 gold, faster sea crossings', coast: 1 },
-  barracks: { n: 'Barracks', cost: 90, mo: 9, d: 'Manpower +40%, muster time halved' },
+  barracks: { n: 'Barracks', cost: 90, mo: 9, d: 'Muster time halved here, garrison +200, and the reserve of men refills faster (+40% for this province\'s share)' },
   temple: { n: 'Cathedral / Mosque / Temple', cost: 140, mo: 24, d: 'Unrest −8, clergy approval, conversion' },
   road: { n: 'Roads', cost: 70, mo: 8, d: 'March speed +35%, administration load −20%' },
-  tower: { n: 'Watchtowers', cost: 40, mo: 3, d: 'Scouts watch two provinces out: you are warned when enemies march or mass nearby' },
+  tower: { n: 'Watchtowers', cost: 40, mo: 3, d: 'Scouts warn of enemies two provinces out; without walls, the town holds out weeks where it would fall in days; watchmen harry enemy armies nearby' },
   chancery: { n: 'Chancery', cost: 150, mo: 18, d: 'Administration capacity +2' },
   university: { n: 'University', cost: 320, mo: 48, d: 'Research +3 a month', dev: 6 },
   mine: { n: 'Mine', cost: 100, mo: 14, d: 'Doubles income from metal, salt or gems', res: ['iron', 'silver', 'gold', 'copper', 'salt', 'gems', 'tin', 'diamonds', 'jade', 'turquoise', 'coal'] },
@@ -952,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v135, 2026-12-06';
+const BUILD_ID = 'v136, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2825,8 +2825,8 @@ function checkSiegeStart(a) {
     if (!st.siege || !R(st.siege.by) || !atWar(st.siege.by, st.ctrl || st.o)) {
       if (st.truce && st.truce.by === a.o && st.truce.until > S.day && !isPlayer(a.o)) return;
       st.siege = newSiege(p, a.o);
-      if ((st.o === S.player || st.ctrl === S.player) && a.o !== S.player) { const said = S.sgSaid || (S.sgSaid = {}); const key = a.o + ':' + p; if (!(said[key] > S.day - 90)) log(`${R(a.o).n} lays siege to ${SITES[p].n}!`, 'bad', p); said[key] = S.day; }
-      if (a.o === S.player) log(effFort(p) === 0 ? `Your army reaches ${SITES[p].n}. It has no walls and will fall within days.` : `Your army begins the siege of ${SITES[p].n} (${FORT_NAMES[st.fort]}). Tap your army, then “Command the siege”, to choose how to take it.`, 'war', p);
+      if ((st.o === S.player || st.ctrl === S.player) && a.o !== S.player) { const said = S.sgSaid || (S.sgSaid = {}); const key = a.o + ':' + p; if (!(said[key] > S.day - 90)) { const tw = effFort(p) === 0 && typeof towerWatch === 'function' ? towerWatch(p) : 0; log(`${R(a.o).n} lays siege to ${SITES[p].n}!${tw === 2 ? ' Its watchmen saw them coming: the streets are barred, and it can hold for about three weeks.' : tw === 1 ? ' The towers nearby gave warning: it can hold for about ten days.' : ''}`, 'bad', p); } said[key] = S.day; }
+      if (a.o === S.player) log(effFort(p) === 0 ? (typeof towerWatch === 'function' && towerWatch(p) ? `Your army reaches ${SITES[p].n}. It has no walls, but its watchmen saw you coming: it will hold for ${towerWatch(p) === 2 ? 'about three weeks' : 'about ten days'}.` : `Your army reaches ${SITES[p].n}. It has no walls and will fall within days.`) : `Your army begins the siege of ${SITES[p].n} (${FORT_NAMES[st.fort]}). Tap your army, then “Command the siege”, to choose how to take it.`, 'war', p);
     }
     if (st.siege.by === a.o || sideAlly(st.siege.by, a.o)) a.siege = true;
     else if (a.o === S.player && R(st.siege.by) && !(a._sgTold === p + ':' + st.siege.by)) { a._sgTold = p + ':' + st.siege.by; log(`Your army reaches ${SITES[p].n}, but ${typeof theN === "function" ? theN(R(st.siege.by).n) : R(st.siege.by).n} is already besieging it, and there cannot be two sieges of one town. Wait for theirs to end, or march elsewhere.`, 'warn', p); }
@@ -4202,7 +4202,7 @@ async function loadGame(slot = 'auto') {
 function deleteSlot(slot) { if (slot === 'auto') quitClear(); try { localStorage.removeItem(SLOTS[slot]); localStorage.removeItem(SLOTS[slot] + '_meta'); } catch (e) { } idbDel(SLOTS[slot]).catch(() => { }); fileDrop(slot); }
 // ---- save files: a copy the player keeps themselves ----
 async function exportSave() {
-  const packed = await packJson(snapState()); const me = ME(); const name = `crown-${(me.n || 'realm').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${yearOf(S.day)}.crownsave`;
+  const packed = await packJson(snapState()); const me = ME(); const name = `sword-${(me.n || 'realm').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${yearOf(S.day)}.crownsave`;
   let dl = null; try { dl = window.claude && window.claude.use ? await claude.use('downloads') : null; } catch (e) { }
   if (dl) { try { await dl.save({ filename: name, data: packed }); return true; } catch (e) { return false; } }
   // on a phone the share sheet is the way out: Save to Files, AirDrop, Mail
@@ -5353,6 +5353,9 @@ function fortsHarass() {
   const strong = new Map(); // province -> harassing strength
   const inside = {}; for (const k in S.armies) { const a = S.armies[k]; if (a.garrison) inside[a.loc] = (inside[a.loc] || 0) + armyMen(a); }
   for (let p = 0; p < NS; p++) { const st = S.prov[p]; if (st.wild || !st.o || st.ctrl || st.fort < 1 || st.siege) continue; if (st.fort < 2 && !inside[p]) continue; const men = (st.gar || 0) + (inside[p] || 0); if (men >= 300) strong.set(p, men); }
+  // (v136) watchtowers do more than warn: the watchmen of a town with towers harry an enemy in their province and the ones beside it,
+  // more lightly than a castle's riders (as 500 men would)
+  const towers = new Set(); for (let p = 0; p < NS; p++) { const st = S.prov[p]; if (st.wild || !st.o || st.ctrl || st.siege || !st.b || !st.b.tower || strong.has(p)) continue; strong.set(p, 500); towers.add(p); }
   if (!strong.size) return;
   for (const k in S.armies) {
     const a = S.armies[k]; if (a.atSea || a.garrison || a.siege) continue;
@@ -5366,7 +5369,7 @@ function fortsHarass() {
     for (const u in a.units) a.units[u] *= 1 - loss; a.mor = Math.max(0.25, a.mor - 0.005 * hit);
     // once per army and castle in a year, and at most one such line a month
     const hk = a.id + '|' + where; S._harass = S._harass || {}; const side = a.o === S.player ? 'mine' : 'theirs';
-    if ((a.o === S.player || by === S.player) && !(S._harass[hk] > S.day) && !(S._harass[side] > S.day)) { S._harass[hk] = S.day + 360; S._harass[side] = S.day + 30; log(a.o === S.player ? `Riders from the castle at ${SITES[where].n} harry your army on the march.` : `Your garrison at ${SITES[where].n} sallies out and harries the enemy on the road.`, a.o === S.player ? 'bad' : 'good', where, 'me'); }
+    if ((a.o === S.player || by === S.player) && !(S._harass[hk] > S.day) && !(S._harass[side] > S.day)) { S._harass[hk] = S.day + 360; S._harass[side] = S.day + 30; log(towers.has(where) ? (a.o === S.player ? `Watchmen from the towers at ${SITES[where].n} harry your army on the march.` : `Your watchmen at ${SITES[where].n} harry the enemy on the road.`) : a.o === S.player ? `Riders from the castle at ${SITES[where].n} harry your army on the march.` : `Your garrison at ${SITES[where].n} sallies out and harries the enemy on the road.`, a.o === S.player ? 'bad' : 'good', where, 'me'); }
   }
 }
 
@@ -5401,6 +5404,16 @@ function aiFortSite(id) {
 }
 
 // ---------- watchtowers: early warning ----------
+// (v136) how well a town is watched by its own realm's towers: 2 with towers of its own, 1 within sight of a tower in a province of the
+// same realm one or two steps away by land, 0 otherwise. A town in an enemy's hands is not watched. A town without walls that is
+// watched does not open its gates in days (siege.js).
+function towerWatch(p) {
+  const st = S.prov[p]; if (!st || !st.o || st.wild || st.ctrl) return 0;
+  if (st.b && st.b.tower) return 2;
+  const seen = new Set([p]); let ring = [p];
+  for (let d = 0; d < 2; d++) { const next = []; for (const q of ring) for (const [n, , sea] of SITES[q].adj) { if (sea || seen.has(n)) continue; seen.add(n); const s2 = S.prov[n]; if (s2 && s2.o === st.o && !s2.ctrl && !s2.wild && s2.b && s2.b.tower) return 1; next.push(n); } ring = next; }
+  return 0;
+}
 // towers watch two provinces out, castles one; scouts report enemy armies on the move and hostile hosts massing on the border
 function watchPosts() {
   const out = new Map(); // watched province -> post province
@@ -7121,7 +7134,9 @@ function siegeDay(p) {
   // engines
   if (sg.building) { sg.building.left--; if (sg.building.left <= 0) { const k = sg.building.key; sg.building = null; if (k === 'mine') mineReady(p); else { sg.eng[k] = 1; sgNote(p, `${SIEGE_ENG[k].n} are ready.`); if (sg.by === S.player) log(`${SIEGE_ENG[k].n} are ready at ${SITES[p].n}.`, 'war', p); } } }
   const ef = effFort(p);
-  if (ef === 0) { sg.mor -= 12; sg.wall = 0; }
+  // (v136) a town without walls opens its gates in five days, unless its watchmen saw the enemy coming: about three weeks with towers
+  // of its own, about ten days within sight of a tower nearby
+  if (ef === 0) { const tw = typeof towerWatch === 'function' ? towerWatch(p) : 0; sg.mor -= tw === 2 ? 3 : tw === 1 ? 6 : 12; sg.wall = 0; }
   else {
     const tight = clamp(men / (dm0 * 2 + 200), 0.25, 1.5); // too few besiegers and the blockade leaks
     const eat = (1 + inside / 2500) * Math.min(1, tight) * (sg.ration ? 0.6 : 1) * (sg.tac === 'bombard' ? 0.85 : 1);
@@ -7470,7 +7485,7 @@ const UPG = {
   port: { names: ['Harbour', 'Docks & Arsenal', 'Great Harbour'], d: ['', 'Trade +30%, +2.2 gold; ships are cheaper and quicker to build', 'Trade +40%, +3 gold'] },
   farm: { names: ['Farms & Mills', 'Watermills', 'Great Estates'], d: ['', 'Food here +40%', 'Food here +55%'] },
   granary: { names: ['Granary', 'Storehouses', 'Royal Granaries'], d: ['', 'Realm stores 5 months more food; this city holds out longer in a siege', 'Realm stores 7 months more food'] },
-  barracks: { names: ['Barracks', 'Training Grounds', 'Military Academy'], d: ['', 'Manpower +60%; garrison +300', 'Manpower +80%; garrison +400; recruits start seasoned'] },
+  barracks: { names: ['Barracks', 'Training Grounds', 'Military Academy'], d: ['', 'The reserve refills faster (+60% for this province\'s share); garrison +300', 'The reserve refills faster (+80% for this province\'s share); garrison +400; recruits start seasoned'] },
   temple: { names: null, d: ['', 'Unrest −11; the clergy are delighted', 'Unrest −14; pilgrims and prestige'] },
   road: { names: ['Roads', 'Paved Roads'], d: ['', 'Marching +50%, administration load −28%'] },
   chancery: { names: ['Chancery', 'Royal Chancery', 'Exchequer'], d: ['', 'More administration capacity', 'Still more capacity; taxes reach you more surely'] },
@@ -9546,7 +9561,7 @@ function updateTop() {
   feelGold();
   for (let i = 0; i < 5; i++) $('#sp' + i).classList.toggle('on', S.speed === i);
   // (v127) Swift held at Normal while a page is open: the button stays chosen but is drawn waiting, and says why
-  { const h = typeof swiftHeld === 'function' && swiftHeld(), b = $('#sp4'); if (b.classList.contains('held') !== h) { b.classList.toggle('held', h); b.setAttribute('aria-label', h ? 'Swift, running at Normal while a page is open; it comes back when you close the page' : 'Swift: quiet years pass in under a minute, and the clock slows itself when something needs you'); } }
+  { const h = typeof swiftHeld === 'function' && swiftHeld(), b = $('#sp4'); if (b.classList.contains('held') !== h) { b.classList.toggle('held', h); b.setAttribute('aria-label', h ? 'Swift, running slowly while a page is open; it comes back when you close the page' : 'Swift: quiet years pass in under a minute, and the clock slows itself when something needs you'); } }
   updateLetterBtn();
   const wt = $('#whisperToggle'); const n = S.whispers.length;
   if (!n && !$('#whispers').hidden) $('#whispers').hidden = true;   // (v126) an open list with nothing left in it closes itself
@@ -10011,10 +10026,10 @@ function sheetGame() {
   h += `<div class="sec"><h3>${S.over ? 'The story of your house' : 'The story so far'}</h3><div class="note">The lands of your house in ${YEAR0} and today, each reign and what it did, and a picture to keep.</div><div class="btnrow"><button class="btn" data-act="houseStory">Open the story</button></div></div>`;
   h += `<div class="sec"><h3>Load game</h3>${['auto', '1', '2', '3'].map(s => slotCard(s, 'load')).join('')}<div class="btnrow"><button class="btn" data-act="exportSave">${APP ? 'Share a save file' : 'Download a save file'}</button><button class="btn" data-act="importSave">Load a save file</button></div></div>`;
   h += `<div class="sec"><h3>Sound</h3>${sndMenu()}${buzzMenu()}<div class="note">The game makes its own sound. It follows the phone\'s silent switch and plays alongside your own music.</div></div>`;
-  h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn">${S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a letter or a battle: the clock plays on · change' : 'After a letter or a battle: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
+  h += `<div class="sec"><h3>Player\'s guide</h3><div class="note">How every part of the realm works, with tips and strategy.</div><div class="btnrow"><button class="btn primary" data-act="guide">Open the player\'s guide</button></div></div><div class="sec"><h3>Settings</h3><div class="btnrow"><button class="btn" data-act="levelCycle">How hard the world pushes back: ${LEVELS[levelKey()].n} · change</button><button class="btn" data-act="toggleAuto">${S.opt.autoBattle ? 'Battles: commanders decide · change' : 'Battles: you decide · change'}</button><button class="btn" data-act="councilMode">Council meetings: ${{ season: 'every season', important: 'only when needed', off: 'never' }[S.opt.council || 'season']} · change</button><button class="btn" data-act="planOn"${S.plan && S.plan.done ? ' aria-disabled="true"' : ''}>${S.plan && S.plan.done ? "The council's plan: complete" : S.plan && S.plan.on ? "The council's plan: shown · hide" : "The council's plan: hidden · show"}</button><button class="btn" data-act="toggleResume">${S.opt.autoResume !== false ? 'After a letter or a battle: the clock plays on · change' : 'After a letter or a battle: stay paused · change'}</button><button class="btn" data-act="feedMode" data-arg="full">Open the chronicle</button></div></div>`;
   { const n = errList().length; h += `<div class="sec"><h3>Report a problem</h3><div class="note">${n ? `<span class="warnNote">${n} problem${n === 1 ? ' has' : 's have'} been recorded on this device.</span> ` : ''}If the game misbehaves, it keeps a record you can copy and send. Build ${esc(BUILD_ID)}.</div><div class="btnrow"><button class="btn" data-act="tab" data-arg="problems">${n ? 'Open the report' : 'Open the problem report'}</button></div></div>`; }
   h += `<div class="sec"><h3>About</h3><div class="note">Sword &amp; Succession, by Lanternfall. Build ${typeof BUILD_ID !== 'undefined' ? BUILD_ID : ''}. The game keeps everything on this device and asks nothing of any server.${typeof fsNative === 'function' && fsNative() ? (fileOn ? ' A second copy of every save is kept in the app\'s own files, in case the phone clears the first.' : ' <span class="warnNote">The second copy of your saves is not being kept on this device: see Report a problem.</span>') : ''}<br>Lettering: Alegreya Sans and Alegreya Sans SC, © 2013 The Alegreya Sans Project Authors, and Grenze Gotisch, © 2020 The Grenze Gotisch Project Authors, used under the SIL Open Font License 1.1.</div><details class="lic"><summary>The font licence in full</summary><pre>${esc(FONT_LICENCE)}</pre></details></div>`;
-  h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. When you pause the game yourself, it waits for you, whatever orders you give, until you press play. When the game stops itself for a letter or a battle, it plays on at the speed you chose once you have answered; the setting above can make it stay paused instead. At Swift, the clock runs at Normal while a page is open. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
+  h += `<div class="sec"><h3>How to play</h3><div class="note">Pause whenever you like. When you pause the game yourself, it waits for you, whatever orders you give, until you press play. When the game stops itself for a letter or a battle, it plays on at the speed you chose once you have answered; the setting above can make it stay paused instead. The second button is the usual pace; the one before it is slower, for when you want to watch closely. At Swift, the clock runs slowly while a page is open. Tap a province to govern it, or to attack it. Tap one of your army banners, then a province, to march. An army standing in an enemy province at war lays siege to it: open the siege view to choose tactics, build engines, bribe, storm or offer terms, and keep its supply road open. Armies may cross only the lands of allies, enemies and realms that grant access, and need ships to cross the sea. Raise taxes with care, keep the granaries full before winter, and remember that every province strains your administration. Marry your children for alliances, keep more than one heir, and remember that your line must last until 1340.</div></div>`;
   h += `<div class="sec"><h3>New game</h3><button class="btn danger" data-act="newGame">Abandon this dynasty and start again</button></div>`;
   return ['Save & settings', h];
 }
@@ -10065,7 +10080,7 @@ function sheetProv(p) {
       h += `<div class="sec"><h3>Under construction (${jobs.length} of 3)</h3>${jobs.length ? jobs.map(j => `<div class="unitrow"><div><div class="nm">${esc(buildName(p, j.key))}</div><div class="meterRow slim"><span>${j.left} months left</span><span class="m"><i style="width:${Math.round((1 - j.left / j.total) * 100)}%"></i></span><b></b></div></div><button class="btn sm" data-act="cancelBuild" data-arg="${p}:${j.key}">Cancel</button></div>`).join('') : '<div class="note">Nothing yet. A province can have up to three projects at once.</div>'}</div>`;
       h += `<div class="sec"><h3>Build</h3><div class="note">Tap a build button twice to confirm.</div>`;
       const CAT = { city: ['fort', 'market', 'temple', 'university', 'chancery', 'port'], land: ['develop', 'farm', 'granary', 'road', 'mine'], mil: ['fort', 'keeps', 'tower', 'barracks', 'ships'] };
-      const all = { fort: [st.fort + 1 < FORTS.length ? (st.fort ? `Strengthen the walls: ${FORT_NAMES[st.fort]} → ${FORT_NAMES[st.fort + 1]}` : 'Build town walls') : `${FORT_NAMES[st.fort]} (the strongest)`, st.fort + 1 >= 2 ? 'Commands every road (enemies cannot march past), a base where armies rest and resupply, a longer siege' : 'Town walls: a longer siege and a bigger garrison'], develop: ['Develop the land', 'Development +1: more people, taxes and trade'], ships: s.coast ? ['Build a squadron', `Ships to carry 500 more men across the sea. You have ${me.fleet || 0}.`] : null };
+      const all = { fort: [st.fort + 1 < FORTS.length ? (st.fort ? `Strengthen the walls: ${FORT_NAMES[st.fort]} → ${FORT_NAMES[st.fort + 1]}` : 'Build town walls') : `${FORT_NAMES[st.fort]} (the strongest)`, st.fort + 1 >= 3 ? 'Stronger than the castle, which already commands the roads: 350 more men in the garrison, more food in store for a longer siege, harder to bribe or to undermine' : st.fort + 1 >= 2 ? 'Commands every road (enemies cannot march past), a base where armies rest and resupply, a longer siege' : 'Town walls: a longer siege and a bigger garrison'], develop: ['Develop the land', 'Development +1: more people, taxes and trade'], ships: s.coast ? ['Build a squadron', `Ships to carry 500 more men across the sea. You have ${me.fleet || 0}.`] : null };
       for (const [k, b] of Object.entries(BUILDINGS)) all[k] = [k === 'temple' ? bName(p, 'temple', 1) : b.n, b.d];   // a church, a mosque or a temple, by the province's faith
       const tab = provTab;
       h += `<div class="seg ptabs">${[['city', 'City'], ['land', 'Countryside'], ['mil', 'Military']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="provTab" data-arg="${k}">${n}</button>`).join('')}</div>`;
@@ -13680,7 +13695,8 @@ Object.assign(ACT, {
   planToggle: () => { S.plan.open = !S.plan.open; renderPlan(); },
   planGo: () => { const st = planStep(); if (!st) return; S.plan.open = false; renderPlan(); try { st.go(); } catch (e) { errCaught('plan', e); } },
   planOff: () => askConfirm({ title: 'Hide the council\'s plan?', text: 'You can turn it back on from the Save menu.', ok: 'Hide it', fn: () => { S.plan.on = false; renderPlan(); } }),
-  planOn: () => { if (!S.plan) startPlan(); else { S.plan.on = !S.plan.on; if (S.plan.on && S.plan.done) { S.plan.step = 0; S.plan.done = false; } planCheck(); } renderSheet(); renderPlan(); },
+  /* (v136) a finished plan stays finished: showing it again had begun it anew and paid every reward again, at each tap */
+  planOn: () => { if (!S.plan) startPlan(); else if (S.plan.done || S.plan.step >= PLAN.length) { S.plan.on = false; S.plan.done = true; toast('Your council\'s plan for the first years is complete. From here, the realm is yours to shape.', 'info'); return; } else { S.plan.on = !S.plan.on; planCheck(); } renderSheet(); renderPlan(); },
 });
 
 // ---------- great works and grand gestures: what a rich realm spends its gold on ----------
@@ -15075,7 +15091,7 @@ const GUIDE = [
 <li><b>If the game misbehaves</b>, it keeps a record of what failed. Open the Save tab, choose <b>Report a problem</b>, and tap <b>Copy the report</b> to send it. The report holds the build, your device type, the game date and the fault: nothing personal.</li>
 </ul>
 <h4>Speed</h4>
-<p>Normal is one day every 5 seconds (half an hour a year). Fast is a day every 2 seconds (twelve minutes a year), and Very fast a day every 0.8 seconds (under five minutes a year). <b>Swift</b>, the last button, passes a quiet year in about 45 seconds. At Swift the clock drops back to Normal by itself when something needs you: a war, a siege, a defeat, a death, a weighty letter, or the turn of the year if letters are waiting. While a page is open (a tab, a city, a siege, this guide), Swift runs at Normal, and it comes back when you close the page. Events, battles and other decisions pause the clock. <b>When the game stopped itself for a letter or a battle, it plays on at the speed you chose once you have answered</b>; the Save tab can make it stay paused instead. When you paused it yourself, it stays paused, whatever orders you give, until you press play. A full game lasts about 40 to 60 hours.</p>` },
+<p>Normal, the second button and the pace a new game sets off at, is a day every 2 seconds (twelve minutes a year). Slow, the small arrow before it, is a day every 5 seconds (half an hour a year), for when you want to watch closely. Fast is a day every 0.8 seconds (under five minutes a year). <b>Swift</b>, the last button, passes a quiet year in about 45 seconds. At Swift the clock drops back to Normal by itself when something needs you: a war, a siege, a defeat, a death, a weighty letter, or the turn of the year if letters are waiting. While a page is open (a tab, a city, a siege, this guide), Swift runs at the Slow pace, and it comes back when you close the page. Events, battles and other decisions pause the clock. <b>When the game stopped itself for a letter or a battle, it plays on at the speed you chose once you have answered</b>; the Save tab can make it stay paused instead. When you paused it yourself, it stays paused, whatever orders you give, until you press play. A full game lasts about 40 to 60 hours.</p>` },
   { id: 'letters', t: 'Letters and prisoners', b: `
 <p>Urgent news still stops the game: battles, wars, deaths, sieges and plots. Everything that can wait arrives as a <b>letter</b> instead: the council's reports, envoys' answers, offers of trade and marriage, governors' requests, ransom demands and the everyday business of the realm.</p>
 <ul>
@@ -15171,8 +15187,8 @@ const GUIDE = [
 <ul>
 <li><b>Walls → Castle → Citadel → Concentric fortress:</b> each level makes sieges far longer, and a castle or better commands every road. The last needs research.</li>
 <li><b>Border keeps:</b> a cheap fort (90 gold, 10 months) that guards one road, facing one neighbouring province. An enemy army coming down that road must stop and take the province. Up to three per province.</li>
-<li><b>Watchtowers:</b> your scouts see two provinces out.</li>
-<li><b>Barracks:</b> +40% manpower, and armies muster in half the time.</li>
+<li><b>Watchtowers:</b> your scouts see two provinces out; an unwalled town with towers holds out about three weeks, where it would open its gates in days; and the watchmen harry enemy armies on the roads nearby.</li>
+<li><b>Barracks:</b> armies muster here in half the time, the garrison grows by 200, and the reserve of men refills faster (+40% for this province's share of it, so one barracks in a wide realm adds little).</li>
 <li><b>Ships:</b> each squadron can carry 500 men across the sea. One fleet serves all your armies: men already at sea take up room, so a second army waits on the shore until the first has landed.</li>
 </ul>` },
   { id: 'city', t: 'Your cities', b: `
@@ -15450,7 +15466,7 @@ const GUIDE = [
 <li><b>Border keeps</b> are the cheap alternative: each one bars a single road from a single neighbouring province, rather than every road. Build them where an enemy is most likely to come from, especially in hills, forests and mountains. Keeps are drawn on the map as small towers on that border.</li>
 <li>If the castle falls, everyone inside is taken prisoner.</li>
 <li><b>Staging posts.</b> An army resting in one of your own castles recovers its morale more than twice as fast and loses no men to attrition; an army in a province next to one of your castles is supplied from it and suffers half the attrition. Beaten armies fall back to the nearest castle first. Troops raised in a castle province muster faster.</li>
-<li><b>Watchtowers</b> (a cheap building, 40 gold) let your scouts watch two provinces out; castles watch one. You are warned the moment an enemy army comes into sight, and when a hostile neighbour masses troops near your border, before any war is declared.</li>
+<li><b>Watchtowers</b> (a cheap building, 40 gold) let your scouts watch two provinces out; castles watch one. You are warned the moment an enemy army comes into sight, and when a hostile neighbour masses troops near your border, before any war is declared. Towers do more than warn: a town without walls that has its own towers holds out about three weeks (about ten days if it only lies within sight of a tower in another province of yours, up to two provinces away), where an unwatched one opens its gates within days; and the watchmen harry enemy armies in their province and the ones beside it, as a castle's riders do.</li>
 </ul>` },
   { id: 'war', t: 'War and peace', b: `
 <ul>
@@ -15589,10 +15605,10 @@ const TIPS = {
   envoy: ['Envoys on the road', 'Your envoys need days to reach a foreign court. Their answer will come back to you with the reasons. Diplomacy → Envoys abroad shows who is travelling.', 'diplo'],
   garrison: ['Holding the castle', 'Your army is inside the walls: cheaper to keep, and the castle will hold out far longer. When the enemy besieges it, you can sally out to fight them in the field.', 'castles'],
   feed: ['The chronicle', 'What matters is shown here. Open it full-screen and choose Everything for the routine news as well. Tap an entry to fly to the place.', 'screen'],
-  tempo: ['Let time pass', 'Nothing needs you just now. The buttons at the top right set the pace: the arrows run the clock faster, and the last one, Swift, passes a quiet year in under a minute, slows by itself when something needs you, and runs at Normal while a page is open. The first button pauses. When the game stops itself for a letter or a battle, the clock goes back to the speed you chose once you have answered. When you pause it yourself, it waits for you.', 'screen'],
+  tempo: ['Let time pass', 'Nothing needs you just now. The buttons at the top right set the pace: the arrows run the clock faster, and the last one, Swift, passes a quiet year in under a minute, slows by itself when something needs you, and runs slowly while a page is open. The small arrow is a slower pace, and the first button pauses. When the game stops itself for a letter or a battle, the clock goes back to the speed you chose once you have answered. When you pause it yourself, it waits for you.', 'screen'],
   held: ['The clock is stopped', 'Your order is given, but nothing will come of it until time runs. You paused the game, so it waits for you: give as many orders as you like, then press the beating button at the top right to let the days pass.', 'screen'],
-  swift: ['Swift', 'A quiet year passes in about 45 seconds. The clock drops back to Normal by itself when something needs you, and runs at Normal while a page is open.', 'screen'],
-  swiftPage: ['Swift waits while you read', 'With a page open, the clock runs at Normal speed, so the years do not race past while you read. Swift comes back by itself when you close the page.', 'screen'],
+  swift: ['Swift', 'A quiet year passes in about 45 seconds. The clock drops back to Normal by itself when something needs you, and runs slowly while a page is open.', 'screen'],
+  swiftPage: ['Swift waits while you read', 'With a page open, the clock runs at the Slow pace, so the years do not race past while you read. Swift comes back by itself when you close the page.', 'screen'],
 };
 function tipsSeen() { try { return JSON.parse(localStorage.getItem('crownTips') || '{}'); } catch (e) { return (S && S.tipsSeen) || {}; } }
 function markTip(k) { const s = tipsSeen(); s[k] = 1; try { localStorage.setItem('crownTips', JSON.stringify(s)); } catch (e) { } if (S) { S.tipsSeen = S.tipsSeen || {}; S.tipsSeen[k] = 1; } }
@@ -15630,8 +15646,8 @@ function tipsWatch() {
   if (!S || !booted || S.over || !tipsOn()) return;
   const me = ME(); if (!me) return;
   // half a minute at Normal with nothing open and nothing touched: show where the speed buttons are
-  if (S.speed === 1 && !modalOpen && !sheetTab && svP == null && cvP == null && !sel.army && !warsOf(S.player).length && performance.now() - lastPress > 30000 && performance.now() - (tipsWatch.t0 || (tipsWatch.t0 = performance.now())) > 30000) tip('tempo');
-  if (S.speed !== 1) tipsWatch.t0 = performance.now();
+  if ((S.speed === 1 || S.speed === 2) && !modalOpen && !sheetTab && svP == null && cvP == null && !sel.army && !warsOf(S.player).length && performance.now() - lastPress > 30000 && performance.now() - (tipsWatch.t0 || (tipsWatch.t0 = performance.now())) > 30000) tip('tempo');
+  if (S.speed !== 1 && S.speed !== 2) tipsWatch.t0 = performance.now();
   if (warsOf(S.player).some(w => !(R(w.a[0]) && R(w.a[0]).rebel))) tip('war');
   if (S.prov.some(st => st.siege && st.siege.by === S.player)) tip('siege');
   if (isWinter(S.day) && S.day > 300 && Object.values(S.armies).some(a => a.o === S.player)) tip('winter');
@@ -16176,14 +16192,17 @@ $('#setup').addEventListener('click', e => {
 // ---------- loop ----------
 let booted = false, lastT = 0, acc = 0, topTimer = 0, loopRunning = false, resumeAfter = false;
 // game days per real second: normal = 5 s a day, fast = 2.5 s a day, fastest = 1 s a day
-const SPEEDS = [0, 0.2, 0.5, 1.25, 8]; // days per second: normal 5 s a day, fast 2 s, fastest 0.8 s, swift 45 s a year
+const SPEEDS = [0, 0.2, 0.5, 1.25, 8]; // days per second: slow 5 s a day, normal 2 s, fast 0.8 s, swift 45 s a year
 const SWIFT = 4;
-// at the swift speed the clock drops back to Normal by itself when something needs the ruler
-function swiftSlow(why) { if (S && S.pref === SWIFT && S.speed !== SWIFT && S.speed !== 0) S.pref = 1; if (!S || S.speed !== SWIFT) return;
+// (v136) the usual pace is the second speed (a day every 2 seconds); the first is kept as Slow. The speeds themselves are unchanged,
+// and a saved game keeps the one it was on. (Diarmuid's wife: people play at whatever the first button gives, and find the game slow.)
+const NORMAL = 2;
+// at the swift speed the clock drops back to Normal (the second speed) by itself when something needs the ruler
+function swiftSlow(why) { if (S && S.pref === SWIFT && S.speed !== SWIFT && S.speed !== 0) S.pref = NORMAL; if (!S || S.speed !== SWIFT) return;
   // the same matter does not stop the clock twice in a season
   { const sig = String(why).replace(/[0-9][0-9.,]*k?/g, '#').slice(0, 60); S._slow = S._slow || {}; if (S._slow[sig] != null && S.day - S._slow[sig] < 90) return; S._slow[sig] = S.day; for (const k in S._slow) if (S.day - S._slow[k] > 400) delete S._slow[k]; }
   // slowed for a reason: Swift is yours to choose again
-  S.speed = 1; S.pref = 1; if (typeof updateTop === 'function' && typeof booted !== 'undefined' && booted) { updateTop(); toast(`The clock slows: ${String(why).slice(0, 110)}`, 'info'); } }
+  S.speed = NORMAL; S.pref = NORMAL; if (typeof updateTop === 'function' && typeof booted !== 'undefined' && booted) { updateTop(); toast(`The clock slows: ${String(why).slice(0, 110)}`, 'info'); } }
 function startPlaying(loaded) {
   if (typeof feelReset === 'function') feelReset();
   $('#setup').hidden = true; booted = true; S.opt = S.opt || {}; if (loaded) S.speed = 0; S.speed = S.speed || 0;
@@ -16196,7 +16215,7 @@ function startPlaying(loaded) {
   if (loaded && S.day > 30 && !S.flags.rules9 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules9 = 1; if (!S.queue.some(q => q.key === 'newRules9')) queueEvent('newRules9', {}); }
   if (loaded && S.day > 30 && !S.flags.rules10 && S.realms[S.player] && S.realms[S.player].alive && !S.over) { S.flags.rules10 = 1; if (!S.queue.some(q => q.key === 'newRules10')) queueEvent('newRules10', {}); }
   if (loaded && S.speed > 3) S.speed = 1;
-  if (loaded) S.pref = Math.min(S.pref || 1, 3);   // a loaded game does not leap off at Swift after the first decision
+  if (loaded) S.pref = Math.min(S.pref || NORMAL, 3);   // a loaded game does not leap off at Swift after the first decision
   // an older save: sort its chronicle into what matters and what is routine
   if (loaded && S.log && !S.flags.logSorted) { S.flags.logSorted = 1; for (const e of S.log) { if (e.g || e.k === 'big') continue; const g = logGroup(e.t, e.k); if (g) { e.g = g; e.m = 1; } } }
   cacheRealmProvs(); if (loaded || S.day > 30) { try { healthCheck(); } catch (e) { errCaught('health check', e); } } resize(); { const n = myProvs().length; centerOn(ME().cap, n <= 3 ? 2.6 : n <= 8 ? 2 : n <= 20 ? 1.6 : 1.25); } renderLegend(); portraitKey = ''; lastBarsHtml = ''; updateTop(); updatePortraitMini(); staticDirty = true; renderFeed(true);
@@ -16212,7 +16231,7 @@ function processQueue() {
 }
 // the clock stands still and the game is waiting for the player to start it: the play button beats, and a tip says so once
 function clockWaits(on) { document.body.classList.toggle('clockWaits', !!on); if (on && typeof tip === 'function') tip('held'); }
-function resumeSpeed(auto) { return auto && S.pref >= 1 && S.pref <= 4 ? S.pref : 1; }
+function resumeSpeed(auto) { return auto && S.pref >= 1 && S.pref <= 4 ? S.pref : NORMAL; }
 // (v127) Swift does not race while you read: with a page open (a tab's sheet, a city, a siege, the guide, the full chronicle) the
 // clock runs at Normal, and Swift comes back by itself when the page is closed. The other speeds run as chosen. (The second play
 // lost four months, January to May 1182, reading two realms' pages after a letter.)
