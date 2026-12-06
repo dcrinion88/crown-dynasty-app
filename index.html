@@ -951,7 +951,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v130, 2026-12-05';
+const BUILD_ID = 'v131, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1919,19 +1919,26 @@ function armyEnemies(a) {
 // at war other than as an ally's contingent
 function atWarReal(a, b) { for (const w of S.wars) { const opp = (w.a.includes(a) && w.d.includes(b)) || (w.d.includes(a) && w.a.includes(b)); if (opp && !auxOf(w, a) && !auxOf(w, b)) return true; } return false; }
 // how big an army an ally would send: a share of the enemy's strength, more the better they like you, never more than they can spare
-function auxWant(o, w, side) {
+// (v131) A realm sworn in fear of the player to defend its friend (fearPact) keeps its word: it sends from any army in the field,
+// one on the march included, a larger share of its men (up to 60%), and goes with as few as 500 where a mere ally needs 800 to spare.
+function auxWant(o, w, side, sworn) {
   const prot = w[side][0]; const foes = side === 'a' ? w.d : w.a;
-  const field = Object.values(S.armies).filter(a => a.o === o && !a.garrison && !a.atSea && !a.keep && !a.local && !a.aux && !(a.rout > 0) && !a.siege && !a.path.length);
+  const field = Object.values(S.armies).filter(a => a.o === o && !a.garrison && !a.atSea && !a.keep && !a.local && !a.aux && !(a.rout > 0) && !a.siege && (sworn || !a.path.length));
   const have = sum(field, armyMen); const enemyMen = sum(Object.values(S.armies).filter(a => foes.includes(a.o) && !a.garrison && !a.aux), armyMen);
-  const warm = clamp((rel(o, prot) + 100) / 200, 0, 1);
-  let want = Math.max(1500, enemyMen * (0.25 + 0.3 * warm)); want = Math.min(want, have * (0.2 + 0.2 * warm));
+  const warm = sworn ? Math.max(0.75, clamp((rel(o, prot) + 100) / 200, 0, 1)) : clamp((rel(o, prot) + 100) / 200, 0, 1);
+  let want = Math.max(1500, enemyMen * (0.25 + 0.3 * warm)); want = Math.min(want, have * (sworn ? 0.6 : 0.2 + 0.2 * warm));
   const src = field.sort((x, y) => armyMen(y) - armyMen(x))[0] || null; if (src) want = Math.min(want, armyMen(src) * 0.85);
   return { want: Math.round(want), src };
 }
 // an ally answers a call: one army, sized to the threat and to how much they like you
-function sendAux(o, w, side, mode = 'defend') {
+const AUX_MIN = 800, AUX_MIN_SWORN = 500;
+// (v131) two realms that swore, in fear of the player, to defend each other, while the pact stands
+function swornPact(x, y) { return !!(S.fearPacts && S.fearPacts.some(p => (p.a === x && p.b === y) || (p.a === y && p.b === x)) && S.realms[x] && S.realms[x].tr[y] && S.realms[x].tr[y].ally); }
+// (v131) the men ally o would send today if the player attacked id: the call to arms' own reckoning (0 if it has none to spare)
+function allySend(o, id) { const sw = swornPact(o, id); const { want, src } = auxWant(o, { a: [S.player], d: [id] }, 'd', sw); return src && want >= (sw ? AUX_MIN_SWORN : AUX_MIN) ? want : 0; }
+function sendAux(o, w, side, mode = 'defend', sworn = false) {
   const prot = w[side][0]; const foes = side === 'a' ? w.d : w.a; const r = R(o); if (!r || !r.alive || !R(prot)) return null;
-  const { want, src } = auxWant(o, w, side); if (!src || want < 800) return null;
+  const { want, src } = auxWant(o, w, side, sworn); if (!src || want < (sworn ? AUX_MIN_SWORN : AUX_MIN)) return null;
   const f = want / armyMen(src); const e = newArmy(o, src.loc); e.mil = src.mil; e.xp = src.xp; e.mor = Math.max(0.8, src.mor);
   for (const k in src.units) { const n = src.units[k] * f; e.units[k] = n; src.units[k] -= n; }
   e.gen = makeGeneral(r, 1); e.aux = w.id; e.auxFor = prot;
@@ -2571,13 +2578,22 @@ function startWar(att, def, cb, opt = {}) {
       else if (!R(o).rebel) {
         // allied to both sides: they must choose, and the loser of that choice loses an ally
         if (treaty(o, att).ally && allyChoice(o, att, def) === att) { if (isPlayer(att) || notable(o)) log(`${R(o).n}, allied to both ${R(att).n} and ${R(def).n}, stays out of the war.`, 'info', null, isPlayer(att) ? 'me' : 'world'); continue; }
-        // the more they like you, the readier they are; a realm busy with its own war is slower to come
-        let ch = clamp(0.3 + rel(o, def) / 120, 0.1, 0.97); if ([...enemiesOf(o)].some(x => atWarReal(o, x))) ch *= 0.5;
-        if (w.unjust) ch = Math.min(0.97, ch + 0.25);   // an attack without cause brings their friends running
-        if (rnd() >= ch) { auxRefuse(o, def); continue; }
-        const e = sendAux(o, w, 'd');
-        if (e) { if (isPlayer(def)) log(`${R(o).n} answers your call: ${e.gen.name} marches to your aid with ${fmtK(armyMen(e))} men.`, 'good', e.loc, 'me'); else if (isPlayer(att)) log(`${R(o).n} sends ${fmtK(armyMen(e))} men to help defend ${R(def).n}.`, 'bad', e.loc, 'me'); }
+        // (v131) a realm with a pact of non-aggression with you stays out of a war you start
+        if (isPlayer(att) && treaty(o, att).nap) { log(`${R(o).n}, bound to you by a pact of non-aggression, stays out of your war with ${R(def).n}.`, 'info', R(o).cap ?? null, 'me'); continue; }
+        // (v131) sworn in fear of you to defend each other (fearPact): no dice, they come, and in strength
+        const sworn = isPlayer(att) && swornPact(o, def);
+        if (!sworn) {
+          // (v131) when you attack, an ally that has no army to spare is told apart from one that will not come: it has not refused
+          if (isPlayer(att) && !allySend(o, def)) { log(`${R(o).n} would march to the defence of ${R(def).n}, but has no army to spare.`, 'info', R(o).cap ?? null, 'me'); continue; }
+          // the more they like you, the readier they are; a realm busy with its own war is slower to come
+          let ch = clamp(0.3 + rel(o, def) / 120, 0.1, 0.97); if ([...enemiesOf(o)].some(x => atWarReal(o, x))) ch *= 0.5;
+          if (w.unjust) ch = Math.min(0.97, ch + 0.25);   // an attack without cause brings their friends running
+          if (rnd() >= ch) { auxRefuse(o, def); if (isPlayer(att)) log(`${R(o).n} will not march to the defence of its ally ${R(def).n}.`, 'info', R(o).cap ?? null, 'me'); continue; }   // (v131) you are told who stayed at home
+        }
+        const e = sendAux(o, w, 'd', 'defend', sworn);
+        if (e) { if (isPlayer(def)) log(`${R(o).n} answers your call: ${e.gen.name} marches to your aid with ${fmtK(armyMen(e))} men.`, 'good', e.loc, 'me'); else if (isPlayer(att)) log(sworn ? `${R(o).n} keeps its oath to ${R(def).n}: ${fmtK(armyMen(e))} men march to its defence.` : `${R(o).n} sends ${fmtK(armyMen(e))} men to help defend ${R(def).n}.`, 'bad', e.loc, 'me'); }
         else if (isPlayer(def)) log(`${R(o).n} would help, but has no army to spare just now.`, 'info', R(o).cap ?? null, 'me');
+        else if (isPlayer(att)) log(`${R(o).n} would march to the defence of ${R(def).n}, but has no army to spare.`, 'info', R(o).cap ?? null, 'me');
       }
     } }
     // an attacker's allies do not join a war of conquest: help in attack has to be bought (see the war subsidy)
@@ -5780,7 +5796,7 @@ const EVENTS = {
   },
   fearPact: {
     title: () => 'The Courts Draw Together', scene: 'envoy',
-    text: d => { const a = R(d.a), b = R(d.b); if (!a || !b) return 'The envoys have gone home.'; return `Your conquests have been noticed. ${a.n} and ${b.n} have sworn to defend each other: from today a war against one is a war against both.\n\nFear fades with years of peace, and a pact sworn in fear lapses once the fear is gone. A gift, a pact of your own or a marriage can also part a court from its new friend. The Diplomacy tab shows how much you are feared.`; },
+    text: d => { const a = R(d.a), b = R(d.b); if (!a || !b) return 'The envoys have gone home.'; return `Your conquests have been noticed. ${a.n} and ${b.n} have sworn to defend each other against you. From today a war against one is a war against both: attack either, and the other will send an army to its defence.\n\nFear fades with years of peace, and a pact sworn in fear lapses once the fear is gone. A treaty of your own can part them sooner: a court bound to you by a pact of non-aggression stays out of the wars you start, and one allied to you both takes the side it likes better. Each realm's page shows who is sworn to whom, and the Diplomacy tab how much you are feared.`; },
     choices: () => [['Very well', '', () => { }]],
   },
   leagueWarning: {
@@ -9528,12 +9544,16 @@ function warOdds(id) {
   const theirAllies = Object.keys(r.tr).filter(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== S.player);
   const myAllies = Object.keys(me.tr).filter(o => me.tr[o].ally && S.realms[o] && S.realms[o].alive && o !== id && !theirAllies.includes(o));
   // a friend of both picks the side it likes better (allyChoice): the one that picks you stands aside, the other joins them
-  const joins = o => !treaty(o, S.player).ally || allyChoice(o, S.player, id) === id;
-  const allyW = o => !joins(o) ? 0 : (0.12 + 0.18 * clamp((rel(o, id) + 100) / 200, 0, 1)) * (R(o).cap != null && me.cap != null && kmBetween(R(o).cap, me.cap) > 1500 && !neighbours(S.player).includes(o) ? 0.35 : 1);   // a friend of both stays out; a far-off friend sends little
+  // (v131) one with a pact of non-aggression with you stays out; one that has no army to spare today cannot come (allySend)
+  const joins = o => !treaty(o, S.player).nap && (!treaty(o, S.player).ally || allyChoice(o, S.player, id) === id);
+  const send = {}; for (const o of theirAllies) send[o] = joins(o) ? allySend(o, id) : 0;
+  const fieldMen = o => sum(Object.values(S.armies).filter(a => a.o === o && !a.garrison), armyMen);
+  // a friend of both stays out; a far-off friend sends little; one sworn against you comes with what it would send
+  const allyW = o => !send[o] ? 0 : swornPact(o, id) ? send[o] / Math.max(1, fieldMen(o)) : (0.12 + 0.18 * clamp((rel(o, id) + 100) / 200, 0, 1)) * (R(o).cap != null && me.cap != null && kmBetween(R(o).cap, me.cap) > 1500 && !neighbours(S.player).includes(o) ? 0.35 : 1);
   const theirS = realmStrength(id) + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
   const ratio = myS / Math.max(1, theirS);
   const v = ratio >= 1.6 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger.'] : ratio >= 1.1 ? ['The odds favour you', 'var(--good)', 'You are stronger, but not by much: a lost battle could turn it.'] : ratio >= 0.85 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.55 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
-  { const both = theirAllies.filter(o => !joins(o)); if (both.length) v[2] += ` ${both.map(o => R(o).n).join(' and ')} ${both.length > 1 ? 'are' : 'is'} sworn to both of you and will stand aside.`; }
+  { const both = theirAllies.filter(o => treaty(o, S.player).ally && allyChoice(o, S.player, id) !== id); if (both.length) v[2] += ` ${both.map(o => R(o).n).join(' and ')} ${both.length > 1 ? 'are' : 'is'} sworn to both of you and will stand aside.`; }
   if (ratio < 0.85 && myS / Math.max(1, realmStrength(id)) >= 1.1) v[2] = `Alone they are no match for you. The danger is their friends (${theirAllies.filter(o => allyW(o) > 0).map(o => R(o).n).and()}): if they march, expect the worst; if they stay at home, the war is yours.`;
   // men, and how many of them stand within reach of the other side's lands: a month's march or less (horsemen ride half as far again)
   const myLand = myProvs(), theirLand = provsOf(id);
@@ -9541,8 +9561,8 @@ function warOdds(id) {
   const mine = Object.values(S.armies).filter(a => a.o === S.player), theirs = Object.values(S.armies).filter(a => a.o === id);
   const myMen = sum(mine, armyMen), myNear = sum(mine.filter(a => near(a, theirLand)), armyMen);
   const theirMen = sum(theirs, armyMen), theirNear = sum(theirs.filter(a => near(a, myLand)), armyMen);
-  const allyMen = sum(theirAllies.filter(joins), o => { const m = sum(Object.values(S.armies).filter(a => a.o === o && !a.garrison), armyMen); return m * (0.2 + 0.2 * clamp((rel(o, id) + 100) / 200, 0, 1)); });
-  return { theirAllies, myAllies, theirS, myS, ratio, v, myMen, myNear, theirMen, theirNear, allyMen };
+  const allyMen = sum(theirAllies, o => send[o]);   // (v131) what they would really send, by the call to arms' own reckoning
+  return { theirAllies, myAllies, theirS, myS, ratio, v, myMen, myNear, theirMen, theirNear, allyMen, send };
 }
 // what gives the player the right to attack this realm: a claim, another faith, or a mission (or crusade) that names them
 function warCause(id) { const me = ME(), r = R(id); if (!me || !r) return null; return me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : (typeof msnFoes === 'function' && msnFoes().has(id)) ? 'mission' : null; }
@@ -9570,7 +9590,14 @@ function warWarningHtml(id) {
   // a friend of both: they must choose
   for (const o of o_shared(me, r)) { const pick = allyChoice(o, S.player, id); notes.push(pick === id ? `⚠ ${R(o).n} is allied to both you and ${r.n}. If they come to ${r.n}'s aid, as they most likely will, your alliance with them ends and they fight you.` : `${R(o).n} is allied to both you and ${r.n}. They value your friendship more, and will most likely stay out of the war.`); }
   notes.push(cb ? CAUSE_TXT[cb] : `⚠ You have no just cause: ${NO_CAUSE_TXT}. Your spymaster can forge a claim first${me.fabricating && me.fabricating.on === id ? ` (yours will be ready in about ${Math.max(1, Math.ceil((me.fabricating.until - S.day) / 30))} months)` : ' (about six months)'}.`);
-  { const own = o.theirAllies.filter(x => !o_shared(me, r).includes(x)); if (own.length) notes.push(`Their allies may each send an army to help defend them (the better they like ${r.n}, the more likely and the bigger): ${own.map(x => R(x).n).and()}.`); }
+  { const own = o.theirAllies.filter(x => !o_shared(me, r).includes(x));
+    // (v131) what each of their allies will do: sworn against you, kept out by your pact, unable to spare an army, or free to choose
+    const nap = own.filter(x => treaty(x, S.player).nap), rest = own.filter(x => !nap.includes(x));
+    for (const x of rest.filter(x => swornPact(x, id))) notes.push(o.send[x] ? `⚠ ${R(x).n} has sworn to defend ${r.n} against you. Attack them and about ${fmtK(o.send[x])} men will march to their aid.` : `${R(x).n} has sworn to defend ${r.n} against you, but has no army to spare just now.`);
+    const may = rest.filter(x => !swornPact(x, id) && o.send[x]), cant = rest.filter(x => !swornPact(x, id) && !o.send[x]);
+    if (may.length) notes.push(`Their allies may each send an army to help defend them (the better they like ${r.n}, the more likely and the bigger): ${may.map(x => R(x).n).and()}.`);
+    if (cant.length) notes.push(`${cant.map(x => R(x).n).and()} ${cant.length > 1 ? 'are' : 'is'} allied to them, but ${cant.length > 1 ? 'have' : 'has'} no army to spare just now.`);
+    if (nap.length) notes.push(`${nap.map(x => R(x).n).and()} ${nap.length > 1 ? 'are' : 'is'} allied to them, but your pact of non-aggression keeps ${nap.length > 1 ? 'them' : 'it'} out of a war you start.`); }
   { const mine = Object.keys(me.tr).filter(x => me.tr[x].ally && S.realms[x] && S.realms[x].alive && x !== id); if (mine.length) notes.push(`Your allies (${mine.map(x => R(x).n).and()}) will not join a war you start. ${cb ? 'Once it begins you can offer one of them a war subsidy for an army.' : 'In a war without cause they will not take a war subsidy either.'}`); }
   if (capThreat) notes.push(`⚠ Their armies are within reach of ${SITES[me.cap].n}. Keep a force at home: if your capital falls, you may die.`);
   return h + notes.map(n => `<div class="note ${n.startsWith('⚠') ? 'warnNote' : ''}">${esc(n)}</div>`).join('');
@@ -9593,7 +9620,7 @@ function sheetRealmView(id) {
   const myS = realmStrength(S.player), theirS = realmStrength(id);
   const hist = historyOf(id) || (r.rebel ? `Rebels who have risen against ${R(r.of) ? R(r.of).n : 'their lord'}.` : null);
   let h = hist ? `<div class="sec"><h3>${profileOf(id) ? 'In history' : 'History'}</h3>${profileOf(id) ? historyHtml(id) : `<div class="hist">${esc(hist)}</div>`}</div>` : '';
-  h += `<div class="sec">${kv([['Ruler', `${esc(rulerStyled(r))}${r.ruler.born != null ? ', ' + ageOf(r.ruler) : ''}`], ['Faith', RELIGIONS[r.rel].n], ['Culture', CULTURES[r.cul] ? CULTURES[r.cul].n : r.cul], ['Provinces', provsOf(id).length], ...(aiWorks(r) ? [['Great works', `${aiWorks(r)}${r.workLog && r.workLog.length ? ` · latest ${r.workLog[r.workLog.length - 1].y}` : ''}`]] : []), ['Military', `${theirS > myS * 1.5 ? 'much stronger' : theirS > myS * 1.1 ? 'stronger' : theirS > myS * 0.9 ? 'equal' : theirS > myS * 0.5 ? 'weaker' : 'much weaker'} than you`], ['Opinion of you', Math.round(rel(id, S.player))], ...(() => { const ties = k => Object.keys(r.tr).filter(o => r.tr[o][k] && S.realms[o] && S.realms[o].alive).map(o => o === S.player ? 'you' : R(o).n); const al = ties('ally'), tr = ties('trade'), mr = ties('marriage'); return [['Allies', esc(al.and() || 'none')], ['Trades with', esc(tr.and() || 'no one')], ...(mr.length ? [['Married into', esc(mr.and())]] : []), ['Learning', `${Object.keys(r.tech).filter(k => r.tech[k]).length} of ${TECHS.length} techniques`]]; })(), ['At war with', [...enemiesOf(id)].map(x => R(x) ? R(x).n : '').and() || 'no one']])}</div>`;
+  h += `<div class="sec">${kv([['Ruler', `${esc(rulerStyled(r))}${r.ruler.born != null ? ', ' + ageOf(r.ruler) : ''}`], ['Faith', RELIGIONS[r.rel].n], ['Culture', CULTURES[r.cul] ? CULTURES[r.cul].n : r.cul], ['Provinces', provsOf(id).length], ...(aiWorks(r) ? [['Great works', `${aiWorks(r)}${r.workLog && r.workLog.length ? ` · latest ${r.workLog[r.workLog.length - 1].y}` : ''}`]] : []), ['Military', `${theirS > myS * 1.5 ? 'much stronger' : theirS > myS * 1.1 ? 'stronger' : theirS > myS * 0.9 ? 'equal' : theirS > myS * 0.5 ? 'weaker' : 'much weaker'} than you`], ['Opinion of you', Math.round(rel(id, S.player))], ...(() => { const ties = k => Object.keys(r.tr).filter(o => r.tr[o][k] && S.realms[o] && S.realms[o].alive).map(o => o === S.player ? 'you' : R(o).n + (k === 'ally' && swornPact(id, o) ? ' (sworn against you)' : '')); const al = ties('ally'), tr = ties('trade'), mr = ties('marriage'); return [['Allies', esc(al.and() || 'none')], ['Trades with', esc(tr.and() || 'no one')], ...(mr.length ? [['Married into', esc(mr.and())]] : []), ['Learning', `${Object.keys(r.tech).filter(k => r.tech[k]).length} of ${TECHS.length} techniques`]]; })(), ['At war with', [...enemiesOf(id)].map(x => R(x) ? R(x).n : '').and() || 'no one']])}</div>`;
   const acts = [];
   if (!war) {
     acts.push(['gift', `Send a gift (${fmt(giftCost(id))} gold)`]);
@@ -14823,7 +14850,7 @@ const GUIDE = [
 <li><b>Gift:</b> +15 opinion.</li>
 <li><b>Trade agreement:</b> more trade income, and the burghers are pleased.</li>
 <li><b>Non-aggression pact:</b> neither of you may attack the other.</li>
-<li><b>Alliance:</b> each defends the other, and allies may march through each other's land. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and they each send it an army, not their whole might.</li>
+<li><b>Alliance:</b> each defends the other, and allies may march through each other's land. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and each may send it an army, never their whole might, and the chronicle tells you who came and who stayed at home. A realm with a pact of non-aggression with you stays out of the wars you start. Two realms that fear you may swear to defend each other against you: attack one and the other is sure to send an army, a large one, whatever it thinks of you. The declare-war screen and the realm page say who is sworn to whom.</li>
 <li><b>Military access:</b> your armies may pass through their land.</li>
 <li><b>Demand tribute:</b> a much weaker realm pays you 15% of its income. Few agree for the asking: it takes several times their strength, and an ally at their back stiffens them. A refusal is remembered. Tribute is more surely won at the peace table.</li>
 <li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war. A war for a mission needs no claim.</li>
