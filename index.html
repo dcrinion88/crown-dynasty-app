@@ -952,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v134, 2026-12-06';
+const BUILD_ID = 'v135, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1014,6 +1014,10 @@ const HISTORY = {
   ARA: 'The Crown of Aragon joined the kingdom of Aragon with the County of Barcelona. Its merchants and fleets would spread across the Mediterranean, taking Majorca (1229), Valencia (1238) and Sicily (1282).',
   NAV: 'Navarre, the small Basque kingdom of the Pyrenees, guarded the pilgrim road to Santiago. Its king Sancho VII the Strong fought at Las Navas de Tolosa in 1212.',
   ALM: 'The Almohads were a Berber reform movement from the Atlas Mountains whose caliphs ruled from Marrakesh over all of North Africa and Muslim Spain. Their defeat at Las Navas de Tolosa in 1212 began their collapse.',
+  HAF: 'The Hafsids were Almohad governors of Ifriqiya who made themselves independent at Tunis in 1229. Under al-Mustansir their court was the richest in the Maghreb; Louis IX of France died besieging Tunis in 1270.',
+  ZAY: 'The Zayyanids, or Abd al-Wadids, were Zenata Berbers whose chief Yaghmurasen ibn Zyan made Tlemcen the capital of a kingdom of his own in 1235, a trading city between the desert and the sea.',
+  NAS: 'The Nasrids of Granada were the last Muslim dynasty of Spain. Muhammad ibn al-Ahmar took the city in 1238, paid tribute to Castile to keep it, and began the palace of the Alhambra.',
+  MRN: 'The Marinids were Zenata Berber herdsmen from the eastern desert who took Fez in 1248 and Marrakesh in 1269, ending the Almohad caliphate, and several times crossed the Strait to fight in Spain.',
   GHA: 'The Banu Ghaniya were the last of the Almoravid dynasty, holding the Balearic Islands and waging a long war against the Almohads across Ifriqiya.',
   GHN: 'Ancient Ghana — Wagadu to its people — grew rich on the gold trade across the Sahara. By 1180 it was in decline; its lands would pass to the Sosso and then to the Mali Empire of Sundiata Keita.',
   GAO: 'Gao on the Niger bend was a trading city whose kings had become Muslim. It would later grow into the capital of the great Songhai Empire.',
@@ -1229,6 +1233,22 @@ const PROFILE = {
     then: "The caliph Abu Yaqub Yusuf, patron of the philosopher Averroes, is at the height of his power. He will die besieging Santarém in Portugal in 1184.",
     rulers: "Abu Yaqub Yusuf (to 1184) · Yaqub al-Mansur, victor of Alarcos (1184–99) · Muhammad al-Nasir, who lost Las Navas (1199–1213).",
     events: "Al-Mansur crushed Castile at Alarcos in 1195 and built the Giralda of Seville. The defeat at Las Navas de Tolosa in 1212 broke the empire. Tunis, Tlemcen and Granada went their own way, the Christians took Córdoba and Seville, and in 1269 the Marinids took Marrakesh and ended the dynasty." },
+  HAF: { who: "The rulers of Ifriqiya, the lands of old Carthage: Tunis, Kairouan and the coast from Béjaïa to Tripoli. Once governors for the Almohad caliph, now masters in their own right.",
+    then: "In 1180 this is still an Almohad province, governed from Tunis. The house of Abu Hafs, a companion of the founder of the Almohad movement, will make it a kingdom in 1229.",
+    rulers: "Abu Zakariya Yahya (1229–49) · al-Mustansir, who took the title of caliph (1249–77) · Abu Hafs Umar · Abu Bakr II (1318–46).",
+    events: "Abu Zakariya dropped the caliph's name from the Friday prayer in 1229 and ruled as far west as Algiers. His son al-Mustansir received embassies from Europe and the Sudan, and in 1270 outlasted the crusade of Louis IX, who died of sickness in the camp before Tunis. After him the kingdom was often divided between Tunis and Béjaïa." },
+  ZAY: { who: "A Berber kingdom of the central Maghreb, ruled from Tlemcen, where the caravan road from the Sahara meets the road between Fez and Tunis.",
+    then: "In 1180 Tlemcen is an Almohad city. The Abd al-Wad, a Zenata tribe in Almohad service, will take it for themselves in 1235.",
+    rulers: "Yaghmurasen ibn Zyan (1235–83) · Abu Said Uthman (1283–1304) · Abu Hammu I · Abu Tashufin I (1318–37).",
+    events: "Yaghmurasen ruled for nearly fifty years, always threatened by the Marinids to the west and the Hafsids to the east. The Marinids besieged Tlemcen for eight years from 1299, building a whole town outside its walls, and took the city in 1337." },
+  NAS: { who: "The last Muslim realm of Spain: Granada, Málaga and Almería, behind the snow mountains of the south.",
+    then: "In 1180 these cities belong to the Almohad caliph. As his empire breaks up, a frontier lord from Arjona, Muhammad ibn al-Ahmar, will make himself emir at Granada in 1238.",
+    rulers: "Muhammad I ibn al-Ahmar (1238–73) · Muhammad II the Jurist (1273–1302) · Muhammad III · Ismail I (1314–25) · Yusuf I (from 1333).",
+    events: "Muhammad I bought peace by becoming a vassal of Castile, and even sent horsemen to help Ferdinand III take Seville in 1248. His heirs played Castile, Aragon and the Marinids of Morocco against each other, and built the Alhambra on its red hill. The emirate lasted until 1492." },
+  MRN: { who: "A Berber dynasty of Morocco, risen from the herdsmen of the eastern steppe, with its capital at Fez.",
+    then: "In 1180 the Banu Marin are nomads on the edge of the desert, and Morocco is the heart of the Almohad empire. After Las Navas de Tolosa they will move north and take it town by town.",
+    rulers: "Abu Yahya (1244–58) · Abu Yusuf Yaqub, who took Marrakesh (1258–86) · Abu Yaqub Yusuf (1286–1307) · Abu Said Uthman II · Abu al-Hasan (from 1331).",
+    events: "The Marinids took Meknes in 1244, Fez in 1248 and Marrakesh in 1269, which ended the Almohad caliphate. Abu Yusuf Yaqub crossed to Spain several times to fight Castile. They filled Fez with colleges, besieged Tlemcen for eight years, and took it under Abu al-Hasan in 1337." },
   // ---- the Empire, Bohemia, Poland and Italy
   HRE: { who: "The Empire of the Germans, heir to Charlemagne and Rome: Germany, Burgundy and northern Italy under one elected king, crowned emperor by the Pope. A crown of great prestige over princes, bishops and cities who obey when it suits them.",
     then: "Frederick Barbarossa has made peace with the Pope and the Italian cities, and has just broken his greatest vassal, Henry the Lion of Saxony.",
@@ -1881,6 +1901,9 @@ function allyRoom(id) { return !!(id && treaty(S.player, id).ally) || !!(id && S
 // (v134) Land lost is not forgotten. A realm that gives up a province holds it against the taker for ten years, fading as they pass: it
 // thinks the worse of him, and weighs it against his envoys (a year after its capital fell, León's opinion of its conqueror was -4).
 function noteGrudge(loser, taker, cap) { const r = S.realms[loser]; if (!r || !S.realms[taker] || loser === taker) return; const G = r.grudge = r.grudge || {}; const old = grudgeOf(loser, taker); G[taker] = { d: S.day, v: Math.min(60, old + (cap ? 30 : 15)) }; addRel(loser, taker, cap ? -25 : -12); }
+// (v135) How many provinces a realm has taken by war of late: what alarms its neighbours, and what strains it at a succession.
+function noteTook(id, n = 1) { const r = S.realms[id]; if (!r || isPlayer(id) || r.rebel) return; r.took = (r.took || []).filter(d => S.day - d < 360 * 30); for (let i = 0; i < n; i++) r.took.push(S.day); }
+function tookLately(id, years = 15) { const r = S.realms[id]; return r && r.took ? r.took.filter(d => S.day - d < 360 * years).length : 0; }
 function grudgeOf(a, b) { const r = S.realms[a]; const g = r && r.grudge && r.grudge[b]; if (!g) return 0; const left = 1 - (S.day - g.d) / 3600; return left > 0 ? Math.round(g.v * left) : 0; }
 function setTreaty(a, b, k, v) { treaty(a, b)[k] = v; treaty(b, a)[k] = v; }
 // a price that keeps its meaning as a realm grows: so many months of the player's income, never below a floor
@@ -2594,7 +2617,7 @@ function startWar(att, def, cb, opt = {}) {
         // (v131) a realm with a pact of non-aggression with you stays out of a war you start
         if (isPlayer(att) && treaty(o, att).nap) { log(`${R(o).n}, bound to you by a pact of non-aggression, stays out of your war with ${R(def).n}.`, 'info', R(o).cap ?? null, 'me'); continue; }
         // (v131) sworn in fear of you to defend each other (fearPact): no dice, they come, and in strength
-        const sworn = isPlayer(att) && swornPact(o, def);
+        const sworn = (isPlayer(att) && swornPact(o, def)) || treaty(o, def).league === att;   // (v135) or sworn together against this very realm
         if (!sworn) {
           // (v131) when you attack, an ally that has no army to spare is told apart from one that will not come: it has not refused
           if (isPlayer(att) && !allySend(o, def)) { log(`${R(o).n} would march to the defence of ${R(def).n}, but has no army to spare.`, 'info', R(o).cap ?? null, 'me'); continue; }
@@ -2645,7 +2668,7 @@ function endWar(w, terms) {
   for (const p of terms.cede || []) { transferProv(p, w.cb === 'coalition' && S.prov[p].ctrl && winners.includes(S.prov[p].ctrl) ? S.prov[p].ctrl : (terms.to || winners[0])); if (w.unjust && S.prov[p].o === S.player) { S.prov[p].conq = Math.max(S.prov[p].conq, 180); S.prov[p].unjust = 1; } }   // in a league's peace each member keeps what it holds
   if (w.cb === 'coalition') { for (const k in S.armies) if (S.armies[k].league === w.id) delete S.armies[k]; if (terms.winner && !winners.includes(S.player) && [...w.a, ...w.d].includes(S.player)) S.threat = Math.max(0, (S.threat || 0) - 25); }   // the league host goes home; a humbled realm is feared less
   for (const x of w.a) for (const y of w.d) { setTreaty(x, y, 'truce', S.day + 360 * 5); addRel(x, y, 20); }
-  for (const k in (w._lost || {})) { const [from, to] = k.split('|'); for (const [, wasCap] of w._lost[k]) noteGrudge(from, to, wasCap); } delete w._lost;
+  for (const k in (w._lost || {})) { const [from, to] = k.split('|'); for (const [, wasCap] of w._lost[k]) noteGrudge(from, to, wasCap); noteTook(to, w._lost[k].length); } delete w._lost;
   if (terms.winner && winners.includes(S.player) && R(S.player)) R(S.player).warEx = Math.max(0, (R(S.player).warEx || 0) - 8);   // a war won lifts the realm
   if (typeof factionsAfterWar === 'function') try { factionsAfterWar(w, terms, winners); } catch (e) { errCaught('factionsAfterWar', e); }   // (v132)
   for (const k in S.armies) { const a = S.armies[k]; if (a.siege && !atWar(a.o, S.prov[a.loc].ctrl || S.prov[a.loc].o)) leaveSiege(a); if (!a.path.length && !canEnter(a.o, a.loc) && ([...w.a, ...w.d].includes(a.o))) sendHome(a); }
@@ -2655,7 +2678,7 @@ function endWar(w, terms) {
   for (const id of [...w.a, ...w.d]) { const r = R(id); if (!r) continue; if (winners.includes(id)) r.prestige += 8 + (terms.cede || []).length * 2; else if (loser && (w.a.includes(id) === w.a.includes(loser))) r.prestige -= 6; }
   if ((terms.cede || []).length) cacheRealmProvs();   // count the land as it now stands, or a rising that won its provinces would be taken for one that holds nothing
   // rebels dissolve or become a realm
-  for (const id of [...w.a, ...w.d]) { const r = R(id); if (r && r.rebel) { if (provsOf(id).length === 0) killRealm(id); else { r.rebel = false; r.n = r.n.replace('Rebels of ', '').replace('Claimant ', ''); log(`${r.n} wins its independence.`, 'war'); } } }
+  for (const id of [...w.a, ...w.d]) { const r = R(id); if (r && r.rebel) { if (provsOf(id).length === 0) killRealm(id); else { r.rebel = false; r.n = risenName(r); log(`${typeof theN === 'function' ? theN(r.n).replace(/^t/, 'T') : r.n} wins its independence.`, 'war'); } } }
   const pl = [...w.a, ...w.d].includes(S.player);
   if (pl || [...w.a, ...w.d].some(x => notable(x))) {
     const what = terms.winner ? `${typeof theN === 'function' ? theN(R(winners[0]).n) : R(winners[0]).n} wins` : [...w.a, ...w.d].some(x => R(x) && R(x).raider) ? 'the raiders are gone' : 'White peace';
@@ -2669,6 +2692,7 @@ function endWar(w, terms) {
 }
 function transferProv(p, to) {
   const st = S.prov[p]; const from = st.o; if (from === to) return;
+  if (from && S.realms[from] && !S.realms[from].rebel && to && S.realms[to] && !S.realms[to].rebel) { if (st.was === to) { st.was = null; st.wasDay = null; } else { st.was = from; st.wasDay = S.day; } }   // (v135) whose it was: conquered land may rise for its old master
   st.o = to; st.ctrl = null; st.conq = 120; delete st.unjust; st.siege = null; st.builds = []; st.unrest = Math.max(st.unrest, 35);
   if (from && S.realms[from] && S.realms[from].cap === p) { const rest = realmProvs(from); S.realms[from].cap = rest.length ? rest.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b) : null; }
   if (to === S.player && S.rival && from === S.rival.id) S.rival.taken = (S.rival.taken || 0) + 1;
@@ -2689,6 +2713,14 @@ function killRealm(id) {
   if (id === S.player) gameOver('fallen');
 }
 
+// (v135) a rising that wins is a realm like any other, named for its chief town ("Duchy of Tuam", "Emirate of Tunis"), where it was "Tuam" or the claimant's own name
+function risenName(r) {
+  const ps = provsOf(r.id); const plain = r.n.replace('Rebels of ', '').replace('Claimant ', ''); if (!ps.length) return plain;
+  if (r.cap == null || S.prov[r.cap].o !== r.id) r.cap = ps.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b);
+  if (/^(Rebels of |Claimant )/.test(r.ruler.name)) { const cu = CULTURES[r.cul] || CULTURES.anglo; r.ruler.name = r.claimant && !/Pretender/.test(r.claimant) ? r.claimant : pick(cu.m); }
+  const cu = CULTURES[r.cul]; let word = (cu && KINGDOM_SUFFIX[cu.mil]) || 'Kingdom'; if (word === 'Kingdom' && ps.length < 4) word = cu && ['west', 'iber', 'norse', 'magyar', 'slav', 'forest', 'gael'].includes(cu.mil) ? 'Duchy' : 'Kingdom';
+  const nm = `${word} of ${SITES[r.cap].n.replace(/\s*\(.*\)$/, '')}`; return Object.values(S.realms).some(x => x.alive && x.id !== r.id && x.n === nm) ? plain : nm;
+}
 // ---------- revolts ----------
 function makeRebelRealm(of, name, cul, relg) {
   const id = 'R' + (S.nid++);
@@ -3115,7 +3147,14 @@ function aiSuccession(r, opt = {}) {
     if (lf) return; }
   if (notable(r.id)) log(`${old} of ${r.n} has died. ${r.ruler.name} succeeds.`, 'info', r.cap);
   // succession crisis in big feudal realms
-  if (r.stab < 30 && provsOf(r.id).length >= 6 && rnd() < 0.35) {
+  // (v135) and a great realm's crown is disputed now and then whatever its mood: the more so the larger it is and the more it has lately
+  // swallowed (in fifteen years the business chat saw no rival claimant anywhere: H28, 8). About one succession in seven for a realm
+  // of thirty provinces at peace with itself; up to three in ten for one that is shaken and has conquered much. The khans are spared it
+  // while their empire is in its strength (to 1295); after Kublai their successions were as troubled as any.
+  const nP = provsOf(r.id).length; const pCrisis = nP >= 8 && !r.vassal && !(MONGOLS.includes(r.id) && yearOf(S.day) < 1295) && !opt.quiet ? clamp(0.04 + Math.min(0.1, (nP - 8) * 0.004) + Math.min(0.12, tookLately(r.id, 20) * 0.02) + (r.stab < 40 ? 0.1 : 0), 0, 0.3) : 0;
+  r.crowned = S.day;
+  if ((r.stab < 30 && nP >= 6 && rnd() < 0.35) || rnd() < pCrisis) {
+    if (S.wstat) S.wstat.crisis = (S.wstat.crisis || 0) + 1;
     const ps = provsOf(r.id).filter(p => p !== r.cap).sort((a, b) => kmBetween(r.cap, b) - kmBetween(r.cap, a));
     const take = ps.slice(0, Math.max(2, Math.round(ps.length * 0.3)));
     const reb = makeRebelRealm(r.id, 'Claimant ' + pick(cul.m), r.cul, r.rel); reb.col = shade(r.col, -30);
@@ -3551,6 +3590,12 @@ function peaceChecks() {
       else if (!Object.values(S.armies).some(a => a.o === att) && !hasOccupied(att)) { endWar(w, { winner: 'd' }); if (R(att) && R(att).rebel && !provsOf(att).length) killRealm(att); }
       continue;
     }
+    // (v135) a fallen realm risen again in conquered land: put down if its old master retakes all of it and breaks its men, free if it holds out two years
+    if (w.rise && !pl) { const mine = provsOf(att), held = occupiedBy(w.d, [att]);
+      if (!mine.length) { endWar(w, { winner: 'd' }); continue; }
+      if (months >= 6 && held.length >= mine.length && !Object.values(S.armies).some(a => a.o === att && armyMen(a) >= 150)) { if (S.wstat) S.wstat.putDown++; endWar(w, { winner: 'd', cede: held, to: def }); continue; }
+      if (months > 24 || (months > 12 && sc > 20)) { if (S.wstat) S.wstat.stood++; endWar(w, sc > 45 ? { winner: 'a', cede: occupiedBy(w.a, [def]).filter(p => S.prov[p].was === att).slice(0, 2), to: att } : {}); }
+      continue; }
     const small = provsOf(def).length <= 3;
     if (pl && R(def).rebel) continue;
     if (sc > (small ? 70 : 45) || (sc > 25 && months > 30)) { let n = Math.max(1, Math.round(sc / (isGreatPower(att) ? 20 : 30))); if (small && sc < 95) n = 1; let cede = occupiedBy(w.a, [def]).slice(0, n); let tribute = false;
@@ -3843,7 +3888,7 @@ const SCRIPTED = [
   { d: [1222, 3], f: () => mongolWar(['Tbilisi', 'Tabriz', 'Shamakhi']) },
   { d: [1223, 3], f: () => mongolWar(['Sharukan', 'Kiev', 'Saqsin']) },
   { d: [1227, 3], f: () => mongolWar(['Xingqing', 'Liangzhou']) },
-  { d: [1231, 3], f: () => mongolWar(['Kaifeng', 'Luoyang', 'Kaesong']) },
+  { d: [1231, 3], f: () => mongolWar(['Kaifeng', 'Luoyang', 'Kaesong'], 'MON', 3, 4000) },
   { d: [1236, 3], f: () => mongolWar(['Bilär', 'Bolghar']) },
   { d: [1237, 10], f: () => mongolWar(['Ryazan', 'Vladimir', 'Moscow', 'Novgorod']) },
   { d: [1240, 6], f: () => mongolWar(['Kiev', 'Chernigov', 'Halych', 'Volodymyr']) },
@@ -3854,7 +3899,7 @@ const SCRIPTED = [
   { d: [1260, 1], f: () => mongolWar(['Aleppo', 'Damascus']) },
   { d: [1250, 5], f: () => { const a = R('AYY'); if (a.alive) { a.n = 'Mamluk Sultanate'; a.ruler = { name: 'Aybak', sex: 'M', born: S.day - 40 * 360, traits: ['martial'], sk: { mar: 8, adm: 5, dip: 4, ste: 5 } }; a.tech.captains = true; news('In Cairo the Mamluk slave-soldiers murder the last Ayyubid sultan and seize Egypt for themselves.'); } } },
   { d: [1260, 9], f: mongolSplit },
-  { d: [1268, 3], f: () => mongolWar(['Xiangyang', 'Ezhou', "Lin'an"], 'YUA') },
+  { d: [1268, 3], f: () => { S.flags.song0 = provsOf('SNG').length; mongolWar(['Xiangyang', 'Ezhou', "Lin'an"], R('YUA') && R('YUA').alive ? 'YUA' : 'MON', 4, 6000); } },
   { d: [1274, 10], f: () => mongolWar(['Dazaifu', 'Nagato'], 'YUA') },
   { d: [1281, 6], f: () => mongolWar(['Dazaifu'], 'YUA') },
   { d: [1291, 4], f: () => { const ac = PID('Acre'); const o = S.prov[ac].o; if (o && R(o).rel === 'catholic' && R('AYY').alive) { startWar('AYY', o, 'jihad'); news('The Mamluk Sultan marches on Acre, last great stronghold of the crusaders in the Holy Land.'); } } },
@@ -3906,12 +3951,14 @@ function mongolCatchMonthly() {
   const t = c.left.shift(); c.next = S.day + 360; mongolWar(t);
   if (!c.left.length) S.mongolCatch = null;
 }
-function mongolWar(targets, who = 'MON') {
+// (v135) hosts: how many ride (two, as before, for a raid on the west; four for the wars in China, which the khans fought for decades with
+// every engineer they could press into service). foot: the Chinese and Jurchen foot and siege train that marched with them there.
+function mongolWar(targets, who = 'MON', hosts = 2, foot = 0) {
   const m = R(who); if (!m || !m.alive) return;
   // reinforcements
   const base = PID(who === 'YUA' ? 'Zhongdu' : 'Onon');
   const spawnAt = provsOf(who).sort((a, b) => kmBetween(a, PID(targets[0]) ?? a) - kmBetween(b, PID(targets[0]) ?? b))[0] ?? base;
-  for (let k = 0; k < 2; k++) { const a = newArmy(who, spawnAt); a.units = { harch: 8000, lcav: 2500, hcav: 2000 }; a.gen = { name: pick(['Subutai', 'Jebe', 'Batu', 'Hülegü', 'Kitbuqa', 'Bayan', 'Mönke', 'Berke', 'Orda']), mar: 9, traits: ['horselord', pick(['besieger', 'tactician', 'swift'])], wins: 8 }; a.xp = 65; }
+  for (let k = 0; k < hosts; k++) { const a = newArmy(who, spawnAt); a.units = { harch: 8000, lcav: 2500, hcav: 2000 }; if (foot) { a.units.spear = foot; a.units.archer = Math.round(foot * 0.4); } a.gen = { name: pick(['Subutai', 'Jebe', 'Batu', 'Hülegü', 'Kitbuqa', 'Bayan', 'Mönke', 'Berke', 'Orda']), mar: 9, traits: ['horselord', pick(['besieger', 'tactician', 'swift'])], wins: 8 }; a.xp = 65; }
   m.gold += 600;
   const owners = new Set(targets.map(PID).filter(p => p != null).map(p => S.prov[p].o).filter(o => o && o !== who && S.realms[o] && S.realms[o].alive));
   for (const o of owners) {
@@ -7990,8 +8037,46 @@ function aiTradeOk(a, b) { const A = R(a), B = R(b); if (!A || !B) return false;
 function goodsFit(a, b) { const A = realmGoods(a), B = realmGoods(b); let v = 0; for (const g of A) if (!B.has(g)) v += RES_VALUE[g] || 1; for (const g of B) if (!A.has(g)) v += RES_VALUE[g] || 1; return v; }
 function capOf(id) { const r = R(id); return r.cap ?? provsOf(id)[0]; }
 
+// (v135) Conquered land does not lie quiet for ever. Where a realm has fallen, a province that was its own may rise against the
+// conqueror within thirty years and proclaim it again: more readily while the conqueror is at war, newly crowned or shaken, and where
+// the people are of another faith. The risen realm fights for its freedom (peaceChecks: put down if all of it is retaken, free if it
+// holds out two years). Nothing of the kind happened anywhere in the business chat's fifteen years (H28, 8). Other realms only: the
+// player's own provinces have their unrest and their risings already. (Measured: of the first risings almost none stood, so the
+// risen host is a strong one and two years' defiance is enough.)
+function restoreRealm(id, p) {
+  const r = S.realms[id], st = S.prov[p]; const master = st.o; if (!r || r.alive || isPlayer(id) || !master || !S.realms[master] || isPlayer(master)) return null;
+  const cu = CULTURES[r.cul] || CULTURES.anglo; const M = S.realms[master];
+  Object.assign(r, { alive: true, rebel: false, cap: p, tr: {}, rl: {}, tributeTo: null, tributeUntil: null, bowed: null, took: [], grudge: {}, _beat: {}, _inherited: false, fellTo: null, kin: null, vassal: false, gold: 100, food: 2000, mp: 3000, stab: 62, warEx: 0, mods: [], loans: [] });
+  r.pastNames = [...(r.pastNames || []), r.ruler.name].slice(-8);
+  r.ruler = { name: typeof aiHeirName === 'function' ? aiHeirName(r, cu.m) : pick(cu.m), sex: 'M', born: S.day - (24 + (rnd() * 18 | 0)) * 360, traits: [], sk: { mar: 4 + (rnd() * 5) | 0, adm: 3 + (rnd() * 5) | 0, dip: 3 + (rnd() * 5) | 0, ste: 3 + (rnd() * 5) | 0 } };
+  const join = [p, ...SITES[p].adj.map(x => x[0]).filter(q => S.prov[q] && S.prov[q].o === master && S.prov[q].was === id && !S.prov[q].siege && !armiesAt(q).some(a => a.o === master && armyMen(a) > 800) && rnd() < 0.6)];
+  for (const q of join) { const t = S.prov[q]; if (M.cap === q) continue; t.o = id; t.ctrl = null; t.conq = 0; t.siege = null; t.was = null; t.wasDay = null; t.gv = null; t.unrest = Math.min(t.unrest, 20); }
+  cacheRealmProvs(); if (!provsOf(id).length) { r.alive = false; return null; }
+  for (const k in S.armies) { const a = S.armies[k]; if (a.o === master && a.garrison && S.prov[a.loc].o === id) delete S.armies[k]; }
+  const men = clamp(sum(provsOf(id), q => S.prov[q].pop) * 40, 2500, 12000); const a = newArmy(id, p); a.units = typeof msnUnitsFor === 'function' ? msnUnitsFor(id, men) : { levy: men * 0.7, spear: men * 0.3 }; a.mor = 1; a.xp = 25; a.must = 0; a.food = 120;
+  a.gen = { name: pick(cu.m), mar: 6 + (rnd() * 3 | 0), traits: ['inspiring'], wins: 1 };   // the whole country rises with it, under a captain worth following
+  addRel(id, master, -40); const w = startWar(id, master, 'independence', { silent: true, noAllies: true }); if (w) w.rise = true;
+  (S.wstat = S.wstat || {}).rise = (S.wstat.rise || 0) + 1;
+  const tn = x => typeof theN === 'function' ? theN(x) : x; const line = `${SITES[p].n} rises against ${tn(M.n)}, and ${tn(r.n)} is proclaimed again.`;
+  if (notable(master) || notable(id) || neighbours(S.player).includes(master)) log(line, 'war', p, 'world');
+  return r;
+}
+function conqueredRisings() {
+  for (let p = 0; p < NS; p++) { const st = S.prov[p]; if (!st.was || st.wild) continue; const o = st.o, m = o && S.realms[o];
+    if (!m || !m.alive || isPlayer(o) || m.rebel || st.ctrl || st.siege) continue;
+    if (S.day - st.wasDay > 360 * 30) { st.was = null; st.wasDay = null; continue; }
+    if (S.day - st.wasDay < 360 * 2) continue;                          // not while the conqueror's men still stand in every street
+    if (MONGOLS.includes(o) && yearOf(S.day) < 1320) continue;          // nobody rises against the khans in their strength
+    const old = S.realms[st.was]; if (!old || old.alive || isPlayer(st.was) || old.rebel || MONGOLS.includes(st.was) || (typeof STEPPE_TRIBES !== 'undefined' && STEPPE_TRIBES.includes(st.was))) continue;   // only a fallen realm rises again
+    let ch = 0.0006; if (warsOf(o).some(w => R(w.a[0]) && !R(w.a[0]).rebel)) ch *= 3; if (st.rel && relFam(st.rel) !== relFam(m.rel)) ch *= 1.7; if (m.stab < 45) ch *= 1.5; if (m.crowned && S.day - m.crowned < 540) ch *= 2.5;
+    if (armiesAt(p).some(a => a.o === o && armyMen(a) > 1500)) ch *= 0.2;
+    if (rnd() < ch) { restoreRealm(st.was, p); return; }               // one rising a month in all the world, at most
+  }
+}
 function worldMonthly() {
   const ais = aiRealms(); if (!ais.length) return;
+  S.wstat = S.wstat || { rise: 0, putDown: 0, stood: 0, league: 0, crisis: 0 };
+  conqueredRisings();
   const str = {}; for (const k in S.armies) { const a = S.armies[k]; str[a.o] = (str[a.o] || 0) + armyPower(a); }
   const nbCache = {}; const nbOf = id => nbCache[id] || (nbCache[id] = neighbours(id));
   for (const r of ais) {
@@ -8012,8 +8097,8 @@ function worldMonthly() {
       }
     }
     // --- defensive alliances against a dangerous neighbour
-    const allies = Object.keys(r.tr).filter(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive && !S.realms[o].player);
-    const nAllies = o => Object.keys(R(o).tr).filter(x => R(o).tr[x].ally && S.realms[x] && S.realms[x].alive).length;
+    const allies = Object.keys(r.tr).filter(o => r.tr[o].ally && !r.tr[o].league && S.realms[o] && S.realms[o].alive && !S.realms[o].player);   // (v135) a league against a growing neighbour is counted apart
+    const nAllies = o => Object.keys(R(o).tr).filter(x => R(o).tr[x].ally && !R(o).tr[x].league && S.realms[x] && S.realms[x].alive).length;
     for (const o of allies) if (rel(id, o) < -20) { setTreaty(id, o, 'ally', false); worldNews(`The alliance between ${r.n} and ${R(o).n} collapses.`, [id, o]); }
     if (allies.length < 2 && !warsOf(id).some(w => w.a.includes(id)) && rnd() < 0.012) {
       const myS = str[id] || 1;
@@ -8022,6 +8107,22 @@ function worldMonthly() {
         const friends = ais.filter(o => o.id !== id && o.id !== threat && !treaty(id, o.id).ally && !atWar(id, o.id) && rel(id, o.id) >= 0 && nAllies(o.id) < 2 && !treaty(o.id, threat).ally && (nbOf(o.id).includes(threat) || nbs.includes(o.id)) && kmBetween(capOf(id), capOf(o.id)) < 1500);   // allies are found in one's own corner of the world
         const pickF = friends.map(o => [o, rel(id, o.id) + (relFam(o.rel) === relFam(r.rel) ? 20 : -45) + Math.min(30, (str[o.id] || 0) / Math.max(1, myS) * 10) - rel(o.id, threat) / 2]).sort((a, b) => b[1] - a[1])[0];
         if (pickF && pickF[1] > 10) { setTreaty(id, pickF[0].id, 'ally', true); addRel(id, pickF[0].id, 15); worldNews(threat === S.player ? `Wary of your strength, ${r.n} and ${pickF[0].n} swear a defensive alliance: an attack on one will bring the other.` : `Wary of ${R(threat).n}, ${r.n} and ${pickF[0].n} swear a defensive alliance.`, [id, pickF[0].id, threat], capOf(id)); }   // (v127) 'wary', not 'fearing': this is size, not the threat that conquest raises (H22, 5)
+      }
+    }
+    // --- (v135) a neighbour that keeps growing by conquest alarms those around it: two of them swear to stand together against it, and
+    // that oath is kept when it attacks either (as two small realms already swear in fear of the player). It is counted apart from a
+    // realm's two ordinary allies, and it lapses when the conquests stop. (The Almohads went from 27 provinces to 35 in fifteen years
+    // and no one drew together: H28, 7.)
+    for (const o of Object.keys(r.tr)) { const t = r.tr[o]; if (!t.league) continue; const G = S.realms[t.league]; if (G && G.alive && tookLately(t.league, 15) >= 1 && S.realms[o] && S.realms[o].alive) continue;
+      const g = t.league; setTreaty(id, o, 'league', null); if (t.ally && S.realms[o] && S.realms[o].alive && !swornPact(id, o)) { setTreaty(id, o, 'ally', false); if (G && G.alive) worldNews(`${r.n} and ${R(o).n} no longer fear ${R(g).n}, and their league is at an end.`, [id, o]); } }
+    if (!r.tributeTo && rnd() < 0.06) {
+      const leagued = (x, g) => Object.keys(R(x).tr).some(o => R(x).tr[o].league === g && R(x).tr[o].ally);
+      const grower = nbs.filter(o => { const G = S.realms[o]; return G && G.alive && !G.player && !G.rebel && tookLately(o, 15) >= 3 && (str[o] || 0) > (str[id] || 1) && !treaty(id, o).ally && !leagued(id, o); }).sort((a, b) => tookLately(b, 15) - tookLately(a, 15))[0];
+      if (grower) {
+        const mate = ais.filter(o => o.id !== id && o.id !== grower && !o.tributeTo && nbOf(o.id).includes(grower) && !treaty(o.id, grower).ally && !atWar(id, o.id) && rel(id, o.id) > -20 && !leagued(o.id, grower) && kmBetween(capOf(id), capOf(o.id)) < 1800)
+          .map(o => [o, rel(id, o.id) + (relFam(o.rel) === relFam(r.rel) ? 25 : 0) + Math.min(30, (str[o.id] || 0) / Math.max(1, str[id] || 1) * 10)]).sort((a, b) => b[1] - a[1])[0];
+        if (mate) { const m = mate[0]; setTreaty(id, m.id, 'ally', true); setTreaty(id, m.id, 'league', grower); addRel(id, m.id, 15); S.wstat.league++;
+          worldNews(`Alarmed by the conquests of ${R(grower).n}, ${r.n} and ${m.n} swear to stand together against it.`, [id, m.id, grower], capOf(id)); }
       }
     }
     // --- royal marriages between friendly houses
@@ -11146,6 +11247,90 @@ const LATE_NEWS = [
   { id: 'petrarch', d: [1336, 4], f: () => { news('In Provence a young poet named Petrarch climbs a mountain for no reason but to see what can be seen from the top. He writes a letter about it afterwards.'); } },
 ];
 for (const e of LATE_NEWS) { e.late = 1; SCRIPTED.push(e); }
+
+// ---------- (v135) history's great falls ----------
+// Two of the great powers of 1180 were gone long before 1340, and in two whole games both still stood: the Almohads with thirty
+// provinces and more, and the Song of southern China. Each step below moves only what the falling realm itself still holds, never a
+// province the player holds, besieges or stands in, and a step whose towns have already changed hands does nothing.
+//
+// The Almohads: broken at Las Navas de Tolosa (1212); Tunis (1229), Tlemcen (1235) and Granada (1238) go their own way; the Christian
+// kings take Córdoba (1236), Valencia (1238) and Seville (1247) if they can; the Marinids rise at Fez (1244) and take Marrakesh (1269).
+const FALL_REALMS = {
+  HAF: { meta: ['Hafsid Emirate', 'berber', 'sunni', 'Abu Zakariya Yahya', 'M', 26, 'S'], cap: 'Tunis', col: '#7d9a4f' },
+  ZAY: { meta: ['Kingdom of Tlemcen', 'berber', 'sunni', 'Yaghmurasen ibn Zyan', 'M', 29, 'S'], cap: 'Tlemcen', col: '#a08a45' },
+  NAS: { meta: ['Emirate of Granada', 'arab', 'sunni', 'Muhammad ibn al-Ahmar', 'M', 43, 'S'], cap: 'Granada', col: '#b0453f' },
+  MRN: { meta: ['Marinid Sultanate', 'berber', 'sunni', 'Abu Yahya ibn Abd al-Haqq', 'M', 35, 'S'], cap: 'Fez', col: '#3f7f6a' },
+};
+const fallFree = p => { const st = S.prov[p]; return !isPlayer(st.ctrl) && !(st.siege && isPlayer(st.siege.by)) && !armiesAt(p).some(a => isPlayer(a.o)); };
+// the towns named that `from` still holds pass to realm `id`, which is made (or made again) if need be; returns how many passed
+function fallSecede(id, towns, from = 'ALM', truce = 8) {
+  const old = R(from); if (!old || !old.alive || isPlayer(from)) return 0; const def = FALL_REALMS[id];
+  const ps = towns.map(PID).filter(p => p != null && S.prov[p].o === from && fallFree(p)); if (!ps.length) return 0;
+  let r = S.realms[id]; const fresh = !r || !r.alive;
+  if (fresh) { r = makeRealm(id, def.meta); r.col = def.col; r.tech = { ...old.tech }; r.ai.aggr = 0.3; r.gold = 300; r.food = 4000; r.mp = 12000; r.ruler.born = S.day - def.meta[5] * 360; r.alive = true; S.realms[id] = r; }
+  for (const p of ps) { const st = S.prov[p]; st.o = id; st.ctrl = null; st.siege = null; st.conq = 0; st.was = null; st.wasDay = null; st.gv = null; st.unrest = Math.min(st.unrest, 15); }
+  for (const k in S.armies) { const a = S.armies[k]; if (a.o === from && a.garrison && ps.includes(a.loc)) a.o = id; }
+  cacheRealmProvs(); const cp = PID(def.cap); r.cap = cp != null && S.prov[cp].o === id ? cp : (r.cap != null && S.prov[r.cap].o === id ? r.cap : provsOf(id).reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b));
+  const left = provsOf(from);
+  if (!left.length) { old.fellTo = id; killRealm(from); }
+  else { if (old.cap == null || S.prov[old.cap].o !== from) old.cap = left.reduce((a, b) => S.prov[a].dev >= S.prov[b].dev ? a : b); setTreaty(id, from, 'truce', S.day + 360 * truce); }
+  if (fresh) seedArmies(id);
+  return ps.length;
+}
+// a Christian king marches on a Moorish city: the first of `who` that lives, is no player and is of the faith
+function fallReconquest(who, town, text) {
+  const p = PID(town); const alm = R('ALM'); if (p == null || !alm || !alm.alive || S.prov[p].o !== 'ALM') return;
+  const x = who.map(id => R(id)).find(r => r && r.alive && !isPlayer(r.id) && !r.rebel && relFam(r.rel) === 'chr' && provsOf(r.id).length && !atWar(r.id, 'ALM')); if (!x) return;
+  const at = provsOf(x.id).slice().sort((a, b) => kmBetween(a, p) - kmBetween(b, p))[0]; const host = newArmy(x.id, at); host.units = msnUnitsFor(x.id, 7000); host.xp = 40; host.mor = 1; host.must = 0; host.gen = { name: pick(CULTURES[x.cul] ? CULTURES[x.cul].m : ['Fernando']), mar: 8, traits: ['besieger'], wins: 4 };
+  setTreaty(x.id, 'ALM', 'truce', 0); setTreaty(x.id, 'ALM', 'ally', false); setTreaty(x.id, 'ALM', 'nap', false); if (x.tributeTo === 'ALM') x.tributeTo = null;
+  const w = startWar(x.id, 'ALM', 'reconquest', { silent: true, goal: [p] }); if (w) news(text.replace('%', x.n));
+}
+// the Mongols finish what they began in China: if they have taken a good part of it (a quarter of what it held when they came, or
+// it has lost two fifths of its lands), what is left submits; if they have been thrown back, they come again in greater strength,
+// and `last` is their final throw (a sixth is then enough). A dynasty that has truly beaten them off lives on.
+// `need`: with it, the last throw succeeds if the Mongols still hold that many of the dynasty's old provinces (a foothold kept is enough).
+function mongolFinish(target, towns, size0, text, last, need) {
+  const t = R(target); if (!t || !t.alive || isPlayer(target)) return; const who = ['YUA', 'MON'].find(id => R(id) && R(id).alive && !isPlayer(id)); if (!who) return;
+  const now = provsOf(target).length; const base = Math.max(size0 || 0, now, 1); let taken = 0; for (let p = 0; p < NS; p++) if (SITES[p].r === target && MONGOLS.includes(S.prov[p].o)) taken++;
+  const done = taken >= base * (last ? 1 / 6 : 0.25) || now <= base * 0.6 || (last && need && taken >= need);
+  if (!done) { mongolWar(towns, who, last ? 4 : 5, 8000); return; }
+  for (const p of provsOf(target)) if (fallFree(p)) { const st = S.prov[p]; st.o = who; st.ctrl = null; st.siege = null; st.conq = 60; st.was = null; st.wasDay = null; }
+  for (const k in S.armies) { const a = S.armies[k]; if (a.o === target && S.prov[a.loc].o === who) delete S.armies[k]; }
+  cacheRealmProvs(); if (!provsOf(target).length) { t.fellTo = who; killRealm(target); } else if (t.cap == null || S.prov[t.cap].o !== target) t.cap = provsOf(target)[0];
+  news(text);
+}
+const FALL_NEWS = [
+  { id: 'navas', d: [1212, 7], f: () => { const alm = lateAI('ALM'); if (!alm) return; if (!['Córdoba', 'Seville', 'Jaén', 'Granada', 'Badajoz', 'Murcia', 'Valencia'].some(n => lateOwner(n) === 'ALM')) return;
+      for (const k in S.armies) { const a = S.armies[k]; if (a.o === 'ALM') for (const u in a.units) a.units[u] *= 0.55; } alm.stab = Math.max(10, alm.stab - 25); alm.prestige = Math.max(0, (alm.prestige || 0) - 30); alm.mp = (alm.mp || 0) * 0.6;
+      news('On the plain of Las Navas de Tolosa the kings of Castile, Aragon and Navarre break the army of the Almohad caliph. He flees to Marrakesh, and his empire will not recover.');
+      fallReconquest(['CAS', 'LEO', 'ARA', 'POR'], 'Jaén', 'After Las Navas the road to the south lies open, and % marches on Jaén.'); } },
+  { id: 'hafsid', d: [1229, 3], f: () => { if (fallSecede('HAF', ['Tunis', 'Kairouan', 'Gabès', 'Tripoli', 'Constantine', 'Béjaïa', 'Biskra'])) news('At Tunis the Almohad governor Abu Zakariya has the caliph\'s name left out of the Friday prayer. Ifriqiya is his own, and the house of Hafs will rule it.'); } },
+  { id: 'tlemcen', d: [1235, 6], f: () => { if (fallSecede('ZAY', ['Tlemcen', 'Oran', 'Algiers'])) news('Yaghmurasen ibn Zyan, chief of the Abd al-Wad, makes himself master of Tlemcen. Another piece of the Almohad empire has gone its own way.'); } },
+  { id: 'cordoba', d: [1236, 2], f: () => fallReconquest(['CAS', 'LEO'], 'Córdoba', 'A handful of soldiers scale the wall of Córdoba by night, and % hurries south to take the city of the caliphs.') },
+  { id: 'granada', d: [1238, 4], f: () => { if (fallSecede('NAS', ['Granada', 'Málaga', 'Almería', 'Jaén'])) news('Muhammad ibn al-Ahmar rides into Granada and is acclaimed its emir. He will raise his palace on the red hill above the city.'); } },
+  { id: 'valencia', d: [1238, 5], f: () => fallReconquest(['ARA', 'CAS'], 'Valencia', '% lays siege to Valencia, the richest city of the eastern coast of Spain.') },
+  { id: 'marinid', d: [1244, 5], f: () => { if (fallSecede('MRN', ['Meknes', 'Fez', 'Rabat'], 'ALM', 0)) { news('The Banu Marin, herdsmen of the eastern desert, take Meknes and Fez from the Almohads and make war on Marrakesh.'); const w = lateAI('ALM') && startWar('MRN', 'ALM', 'war', { silent: true, noAllies: true }); } } },
+  { id: 'seville', d: [1247, 6], f: () => fallReconquest(['CAS', 'LEO', 'POR'], 'Seville', '% brings a fleet up the Guadalquivir and an army overland to besiege Seville.') },
+  { id: 'marrakesh', d: [1269, 9], f: () => { const alm = lateAI('ALM'); if (!alm) return; const africa = provsOf('ALM').filter(p => SITES[p].lat < 36.2 || SITES[p].lon > 1).map(p => SITES[p].n), spain = provsOf('ALM').filter(p => !(SITES[p].lat < 36.2 || SITES[p].lon > 1)).map(p => SITES[p].n);
+      const a = africa.length ? fallSecede('MRN', africa, 'ALM', 0) : 0; const core = spain.filter(n => ['Granada', 'Málaga', 'Almería'].includes(n)), rest = spain.filter(n => !core.includes(n));
+      let b = core.length && lateAI('ALM') ? fallSecede('NAS', core, 'ALM', 0) : 0;
+      // what else is left in Spain falls to the Christian king whose lands lie nearest (as Córdoba, Seville and the rest did by 1250); to Granada if no such king lives
+      for (const n of rest) { const p = PID(n); if (!lateAI('ALM') || p == null || S.prov[p].o !== 'ALM' || !fallFree(p)) continue; const x = ['CAS', 'LEO', 'POR', 'ARA', 'NAV'].map(id => lateAI(id)).filter(r => r && !r.rebel && relFam(r.rel) === 'chr' && provsOf(r.id).length).sort((u, v) => Math.min(...provsOf(u.id).map(q => kmBetween(q, p))) - Math.min(...provsOf(v.id).map(q => kmBetween(q, p))))[0];
+        if (x) { transferProv(p, x.id); S.prov[p].was = null; S.prov[p].wasDay = null; cacheRealmProvs(); b++; } else b += fallSecede('NAS', [n], 'ALM', 0); }
+      if (a + b) news(R('ALM') && R('ALM').alive ? 'Marrakesh falls to the Marinids, and the last Almohad caliph is killed. Little is left of the empire that once ruled from Lisbon to Tripoli.' : 'Marrakesh falls to the Marinids, and the last Almohad caliph is killed. The empire that once ruled from Lisbon to Tripoli is no more.'); } },
+  { id: 'jin0', d: [1211, 2], f: () => { S.flags.jin0 = provsOf('JIN').length; } },
+  { id: 'caizhou', d: [1234, 2], f: () => mongolFinish('JIN', ['Kaifeng', 'Luoyang', 'Xuzhou'], S.flags.jin0, 'The last emperor of the Jin hangs himself in the burning town of Caizhou. The Jurchen dynasty that drove the Song from the north is no more, and all northern China is the Great Khan\'s.') },
+  { id: 'caizhou2', d: [1241, 2], f: () => mongolFinish('JIN', ['Kaifeng', 'Luoyang', 'Xuzhou'], S.flags.jin0, 'The last strongholds of the Jin open their gates. The Jurchen dynasty is no more, and all northern China is the Great Khan\'s.', true) },
+  // Xiangyang, the key of the Han river, fell in 1273 after five years: its commander went over to the khan with his men, and the road to the Yangtze lay open
+  { id: 'xiangyang', d: [1273, 3], f: () => { const who = ['YUA', 'MON'].find(id => lateAI(id)); const sng = lateAI('SNG'); if (!who || !sng) return; let fell = 0;
+      for (const n of ['Xiangyang', 'Ezhou']) { const p = PID(n); if (p != null && S.prov[p].o === 'SNG' && fallFree(p)) { const st = S.prov[p]; st.o = who; st.ctrl = null; st.siege = null; st.conq = 60; st.was = null; st.wasDay = null; fell++; } }
+      if (fell) { cacheRealmProvs(); for (const k in S.armies) { const a = S.armies[k]; if (a.o === 'SNG') for (const u in a.units) a.units[u] *= 0.75; } sng.stab = Math.max(10, sng.stab - 20); if (sng.cap == null || S.prov[sng.cap].o !== 'SNG') sng.cap = provsOf('SNG')[0] ?? null;
+        news('After five years of siege Xiangyang surrenders to Kublai Khan, battered by great trebuchets built by engineers from Persia. Its commander goes over to the khan with his men, and the road to the Yangtze lies open.'); }
+      mongolWar(['Jiankang', "Lin'an", 'Jiangling'], who, 4, 8000); } },
+  { id: 'linan', d: [1276, 2], f: () => mongolFinish('SNG', ["Lin'an", 'Jiankang', 'Fuzhou', 'Guangzhou'], S.flags.song0, 'Lin\'an opens its gates to the armies of Kublai Khan, and the child emperor of the Song is carried north. For the first time all China has a foreign master.') },
+  { id: 'yamen', d: [1279, 3], f: () => mongolFinish('SNG', ["Lin'an", 'Fuzhou', 'Guangzhou'], S.flags.song0, 'Off the southern coast the last fleet of the Song is destroyed, and a loyal minister leaps into the sea with the boy emperor in his arms. All China is Kublai Khan\'s.', true, 2) },
+];
+for (const e of FALL_NEWS) { e.late = 1; SCRIPTED.push(e); }
 
 // ---------- choices that reach the player's court ----------
 const lateUnrest = (ps, v) => { for (const p of ps) S.prov[p].unrest = clamp(S.prov[p].unrest + v, 0, 100); };
@@ -15125,7 +15310,7 @@ const GUIDE = [
 <li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war. A war for a mission needs no claim.</li>
 </ul>
 <h4>A living world</h4>
-<p>Other realms do all of this too. They sign trade agreements (weighing faith as they weigh it in yours), swear defensive alliances when a strong neighbour threatens them, marry into each other's houses, embargo their rivals, send grain to hungry friends, and train scholars of their own. When they go to war with each other it is for a province and for tribute, not to wipe a neighbour off the map: the winner takes one province at a peace (two from a large realm) and the beaten realm pays tribute and is then left in peace; a realm falls for good only when its last province does, or to history's great conquerors. Land lost is not forgotten: for ten years the realm that gave it up thinks the worse of the taker, and weighs it against his envoys. Trade ends between realms at war. Before you attack, open the target's realm page: <b>Allies</b> shows who may march to their aid, and <b>Trades with</b> shows whose goods you would cut off. The chronicle reports the big alliances, weddings and embargoes as they happen.</p>
+<p>Other realms do all of this too. They sign trade agreements (weighing faith as they weigh it in yours), swear defensive alliances when a strong neighbour threatens them, marry into each other's houses, embargo their rivals, send grain to hungry friends, and train scholars of their own. When they go to war with each other it is for a province and for tribute, not to wipe a neighbour off the map: the winner takes one province at a peace (two from a large realm) and the beaten realm pays tribute and is then left in peace; a realm falls for good only when its last province does, or to history's great conquerors. Land lost is not forgotten: for ten years the realm that gave it up thinks the worse of the taker, and weighs it against his envoys. Trade ends between realms at war. A realm that keeps growing by conquest alarms its neighbours, and two of them will swear to stand together against it, as small realms do against you; that oath is kept. Great realms have troubles of their own: now and then a great crown is disputed when it changes hands and a claimant seizes part of the realm, the more often the larger the realm and the more it has lately swallowed. And where a realm has fallen, a province that was its own may rise within thirty years and proclaim it again; it is put down if its conqueror retakes all of it, and free if it holds out two years. History takes its own course as well: the Almohad empire is broken at Las Navas de Tolosa in 1212 and comes apart piece by piece, and the Mongols, once they have a hold on China, finish its conquest. Before you attack, open the target's realm page: <b>Allies</b> shows who may march to their aid, and <b>Trades with</b> shows whose goods you would cut off. The chronicle reports the big alliances, weddings and embargoes as they happen.</p>
 <h4>Threat and leagues</h4>
 <p>Every conquest raises your <b>threat</b>. It fades by about three points a year, but never below the level your <b>size alone</b> keeps alive: once you hold 12 provinces and more than 1.3 times as many as the largest realm within your reach, the gap itself is feared (Diplomacy shows the number). At twice their size it rests near 35; at two and a half times it passes 55.</p>
 <p>Above 55 a letter warns you that the courts are talking, and six months later a <b>league</b> may be sworn against you. Its members are the strongest unfriendly realms anywhere your borders reach (a shared border, or land within 500 km of yours), added until together they are a match for you. A realm stays out if it is your ally, has a pact of non-aggression or a truce with you, or thinks well of you (opinion 10 or more).</p>
