@@ -952,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v133, 2026-12-06';
+const BUILD_ID = 'v134, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1872,6 +1872,16 @@ function armiesAt(p) { const out = []; for (const id in S.armies) if (S.armies[i
 function rel(a, b) { if (a === b) return 100; const r = S.realms[a]; return r && r.rl[b] != null ? r.rl[b] : 0; }
 function addRel(a, b, v) { for (const [x, y] of [[a, b], [b, a]]) { const r = S.realms[x]; if (r) r.rl[y] = clamp((r.rl[y] || 0) + v, -100, 100); } }
 function treaty(a, b) { const r = S.realms[a]; if (!r) return {}; return r.tr[b] || (r.tr[b] = {}); }
+// (v134) A realm keeps faith with two allies at most: the other realms always did among themselves, and now the player does too (the
+// business chat had Castile, Aragon and France as allies by 1188, and nobody attacked it in fifteen years: H28, 5). Realms ruled by the
+// player's own kin stand apart: family is not counted. A game that already has more keeps them, and can add none.
+const ALLY_MAX = 2;
+function allyCount() { const me = S.realms[S.player]; return me ? Object.keys(me.tr).filter(o => me.tr[o].ally && S.realms[o] && S.realms[o].alive && !S.realms[o].kin).length : 0; }
+function allyRoom(id) { return !!(id && treaty(S.player, id).ally) || !!(id && S.realms[id] && S.realms[id].kin) || allyCount() < ALLY_MAX; }
+// (v134) Land lost is not forgotten. A realm that gives up a province holds it against the taker for ten years, fading as they pass: it
+// thinks the worse of him, and weighs it against his envoys (a year after its capital fell, León's opinion of its conqueror was -4).
+function noteGrudge(loser, taker, cap) { const r = S.realms[loser]; if (!r || !S.realms[taker] || loser === taker) return; const G = r.grudge = r.grudge || {}; const old = grudgeOf(loser, taker); G[taker] = { d: S.day, v: Math.min(60, old + (cap ? 30 : 15)) }; addRel(loser, taker, cap ? -25 : -12); }
+function grudgeOf(a, b) { const r = S.realms[a]; const g = r && r.grudge && r.grudge[b]; if (!g) return 0; const left = 1 - (S.day - g.d) / 3600; return left > 0 ? Math.round(g.v * left) : 0; }
 function setTreaty(a, b, k, v) { treaty(a, b)[k] = v; treaty(b, a)[k] = v; }
 // a price that keeps its meaning as a realm grows: so many months of the player's income, never below a floor
 // gold for a task done, weighed by how hard it was: months of the realm's income, with a floor so a small realm still gets something worth having
@@ -2094,8 +2104,8 @@ function newGame(opt) {
 }
 function makeCouncil(P) {
   const cul = CULTURES[P.cul]; const nm = () => pick(cul.m) + ' ' + nobleTag(P.cul, P.cap ?? 0);
-  const seats = {}; const used = new Set(); const nmU = () => { let n = nm(); for (let i = 0; i < 12 && used.has(n); i++) n = nm(); used.add(n); return n; }; for (const k of ['chancellor', 'marshal', 'steward', 'spymaster', 'chaplain']) seats[k] = { name: nmU(), sk: 3 + (rnd() * 4) | 0, noble: true, born: S.day - (36 + (rnd() * 20 | 0)) * 360 };
-  seats.chaplain.name = (relFam(P.rel) === 'isl' ? 'Qadi ' : relFam(P.rel) === 'chr' ? 'Bishop ' : 'Master ') + pick(cul.m);
+  const seats = {}; const used = new Set(), first = new Set(); const nmU = () => { let n = nm(); for (let i = 0; i < 24 && (used.has(n) || first.has(n.split(' ')[0])); i++) n = nm(); used.add(n); first.add(n.split(' ')[0]); return n; };   /* (v134) nor a first name: a first council had three Afonsos */ for (const k of ['chancellor', 'marshal', 'steward', 'spymaster', 'chaplain']) seats[k] = { name: nmU(), sk: 3 + (rnd() * 4) | 0, noble: true, born: S.day - (36 + (rnd() * 20 | 0)) * 360 };
+  { let c = pick(cul.m); for (let i = 0; i < 24 && first.has(c); i++) c = pick(cul.m); seats.chaplain.name = (relFam(P.rel) === 'isl' ? 'Qadi ' : relFam(P.rel) === 'chr' ? 'Bishop ' : 'Master ') + c; }
   return seats;
 }
 function seedArmies(id) {
@@ -2606,6 +2616,8 @@ function startWar(att, def, cb, opt = {}) {
 // a realm allied to both sides of a war leans to the one it likes better; defending an ally weighs a little more
 function allyChoice(o, att, def) { const sc = x => rel(o, x) + (treaty(o, x).marriage ? 25 : 0); return sc(att) > sc(def) + 10 ? att : def; }
 function joinWar(id, w, side) { if (!w || !S.realms[id] || !S.realms[id].alive || w.a.includes(id) || w.d.includes(id)) return; w[side].push(id);
+  // (v134) and its trade with them: a realm does not buy and sell with the enemy it marches against (the business chat's trade agreement with Portugal outlived a war between them)
+  for (const e of side === 'a' ? w.d : w.a) if (treaty(id, e).trade && !auxOf(w, id)) { setTreaty(id, e, 'trade', false); if (isPlayer(e) || isPlayer(id)) log(`Your trade agreement with ${R(isPlayer(e) ? id : e).n} is at an end: you are at war.`, 'bad', null, 'me'); }
   // taking up arms against an ally ends that alliance
   for (const e of side === 'a' ? w.d : w.a) if (treaty(id, e).ally) { setTreaty(id, e, 'ally', false); addRel(id, e, -25); if (isPlayer(e)) log(`${R(id).n} honours its alliance with ${R(w[side][0]).n} and breaks its alliance with you. They are now your enemy.`, 'bad', R(id).cap ?? null, 'me'); } if (notable(id) || [...w.a, ...w.d].includes(S.player)) log(`${R(id).n} joins the war ${side === 'a' ? 'beside' : 'in defence of'} ${R(w[side][0]).n}.`, 'war'); }
 function warScore(w) {
@@ -2628,9 +2640,12 @@ function endWar(w, terms) {
     const mine = provsOf(S.player); const left = mine.filter(p => !terms.cede.includes(p));
     if (!left.length) { const keep = mine.includes(R(S.player).cap) ? R(S.player).cap : mine[0]; terms.cede = terms.cede.filter(p => p !== keep); terms.tribute = true; }
   }
+  { const lost = {}; for (const p of terms.cede || []) { const from = S.prov[p].o, to = w.cb === 'coalition' && S.prov[p].ctrl && winners.includes(S.prov[p].ctrl) ? S.prov[p].ctrl : (terms.to || winners[0]); if (from && to && from !== to && S.realms[from] && !S.realms[from].rebel) (lost[from + '|' + to] = lost[from + '|' + to] || []).push([p, S.realms[from].cap === p]); if (to === S.player && from !== S.player) S.lastConq = S.day; }
+    w._lost = lost; }   // (v134) who gave up what to whom: the grudge is laid after the peace's own goodwill, below
   for (const p of terms.cede || []) { transferProv(p, w.cb === 'coalition' && S.prov[p].ctrl && winners.includes(S.prov[p].ctrl) ? S.prov[p].ctrl : (terms.to || winners[0])); if (w.unjust && S.prov[p].o === S.player) { S.prov[p].conq = Math.max(S.prov[p].conq, 180); S.prov[p].unjust = 1; } }   // in a league's peace each member keeps what it holds
   if (w.cb === 'coalition') { for (const k in S.armies) if (S.armies[k].league === w.id) delete S.armies[k]; if (terms.winner && !winners.includes(S.player) && [...w.a, ...w.d].includes(S.player)) S.threat = Math.max(0, (S.threat || 0) - 25); }   // the league host goes home; a humbled realm is feared less
   for (const x of w.a) for (const y of w.d) { setTreaty(x, y, 'truce', S.day + 360 * 5); addRel(x, y, 20); }
+  for (const k in (w._lost || {})) { const [from, to] = k.split('|'); for (const [, wasCap] of w._lost[k]) noteGrudge(from, to, wasCap); } delete w._lost;
   if (terms.winner && winners.includes(S.player) && R(S.player)) R(S.player).warEx = Math.max(0, (R(S.player).warEx || 0) - 8);   // a war won lifts the realm
   if (typeof factionsAfterWar === 'function') try { factionsAfterWar(w, terms, winners); } catch (e) { errCaught('factionsAfterWar', e); }   // (v132)
   for (const k in S.armies) { const a = S.armies[k]; if (a.siege && !atWar(a.o, S.prov[a.loc].ctrl || S.prov[a.loc].o)) leaveSiege(a); if (!a.path.length && !canEnter(a.o, a.loc) && ([...w.a, ...w.d].includes(a.o))) sendHome(a); }
@@ -3269,12 +3284,12 @@ function aiMonthly() {
       for (const n of cands) {
         if (isPlayer(n) && (yr < graceYear() || warsOf(S.player).some(w => !R(w.a[0]).rebel && w.a.includes(w.lead) && !w.a.includes(S.player)))) continue;
         const theirS = realmStrength(n) + sum(Object.keys(R(n).tr).filter(o => R(n).tr[o].ally && S.realms[o] && S.realms[o].alive), o => realmStrength(o) * 0.5);
-        if (isPlayer(n) && R(n).tributeTo === id) continue;   // a realm that pays tribute is left in peace
+        if (R(n).tributeTo === id) continue;   // a realm that pays tribute is left in peace (v134: any realm, not the player alone)
         const ratio = isPlayer(n) ? Math.min(3.2, myS / Math.max(1, theirS)) : myS / Math.max(1, theirS);   // a tiny player is no juicier than any other small neighbour
         let v = ratio - (gp && !isPlayer(n) ? 1.5 : 1.9) + (relFam(R(n).rel) !== relFam(r.rel) ? 0.35 : 0) - rel(id, n) / 100;   // great powers swallow their small neighbours more readily
         if (v > bestV) { bestV = v; best = n; }
       }
-      if (best) { const cb = relFam(R(best).rel) !== relFam(r.rel) ? 'holy' : 'conquest'; if (isPlayer(best)) aiWarOnPlayer(id, cb); else startWar(id, best, cb); }
+      if (best) { const cb = relFam(R(best).rel) !== relFam(r.rel) ? 'holy' : 'conquest'; if (isPlayer(best)) aiWarOnPlayer(id, cb); else { const w = startWar(id, best, cb); if (w) w.own = true; } }   // (v134) own: a war this realm chose for itself, not one of history's
     }
     // opportunism: a much stronger neighbour attacks a rich but weakly defended player
     if (!atw && !r.rebel && !r.vassal && !r.kin && ps.length && r.stab > 30 && S.realms[S.player] && S.realms[S.player].alive && yr >= graceYear() && !atWar(id, S.player) && playerNb().has(id)) {
@@ -3538,7 +3553,19 @@ function peaceChecks() {
     }
     const small = provsOf(def).length <= 3;
     if (pl && R(def).rebel) continue;
-    if (sc > (small ? 70 : 45) || (sc > 25 && months > 30)) { let n = Math.max(1, Math.round(sc / (isGreatPower(att) ? 20 : 30))); if (small && sc < 95) n = 1; const cede = occupiedBy(w.a, [def]).slice(0, n); endWar(w, { winner: 'a', cede, to: att }); }
+    if (sc > (small ? 70 : 45) || (sc > 25 && months > 30)) { let n = Math.max(1, Math.round(sc / (isGreatPower(att) ? 20 : 30))); if (small && sc < 95) n = 1; let cede = occupiedBy(w.a, [def]).slice(0, n); let tribute = false;
+      // (v134) A war a realm chose for itself is fought for a province and for tribute, not to wipe a neighbour off the map: one province
+      // at a peace (two from a realm of seven or more), the capital last, and a beaten realm that keeps its lands pays tribute. A realm
+      // is ended only when it is down to its last province and has already bowed once to the same master. (Portugal's three provinces
+      // went to the Almohads in one peace: H28, 6.)
+      // History's own wars, the Mongols and risings keep their own rules.
+      if (w.own && !pl) { const mine = provsOf(def); if (mine.length > 1) { const cap = R(def).cap; const held = occupiedBy(w.a, [def]).sort((x, y) => (x === cap) - (y === cap)); const most = mine.length >= 7 ? 2 : 1;
+          cede = held.filter(p => p !== cap).slice(0, Math.min(n, most)); if (!cede.length && held.includes(cap) && sc >= 95 && mine.length <= 2) cede = [];   // the capital alone is held: it is given back for tribute
+          tribute = sc >= 70 || !cede.length; }
+        // its last province: it bows and pays tribute the first time; only a realm that has bowed to this same master before is ended by him
+        else if (R(def).bowed !== att) { cede = []; tribute = true; }
+        if (tribute) R(def).bowed = att; }
+      endWar(w, tribute ? { winner: 'a', cede, to: att, tribute: true } : { winner: 'a', cede, to: att }); }
     else if (sc < -30 || (months > 30 && sc < 15) || months > 60) { endWar(w, sc < -30 ? { winner: 'd', gold: 50 } : {}); }
   }
 }
@@ -5864,13 +5891,14 @@ const EVENTS = {
   },
   marriageOffer: {
     title: 'A Marriage Proposal', scene: 'wedding',
-    text: d => `An envoy from ${R(d.from).n} proposes a match: ${d.cand.name}, ${d.cand.age}, ${d.cand.traits.map(t => TRAITS[t].n).and() || 'of good character'}, for ${d.to === 'ruler' ? 'you' : S.chars[d.to].name}. A dowry of ${d.cand.dowry} gold and an alliance come with the match.`,
-    choices: d => [['Accept', `Alliance with ${R(d.from).n}, +${d.cand.dowry} gold`, () => doMarriage(d.to, d.cand)], ['Decline', 'They are offended (relations −15)', () => addRel(S.player, d.from, -15)]],
+    text: d => `An envoy from ${R(d.from).n} proposes a match: ${d.cand.name}, ${d.cand.age}, ${d.cand.traits.map(t => TRAITS[t].n).and() || 'of good character'}, for ${d.to === 'ruler' ? 'you' : S.chars[d.to].name}. ${marriageBrings(d.to, d.cand, true)}`,
+    choices: d => [['Accept', `${marriageBrings(d.to, d.cand)}, +${d.cand.dowry} gold`, () => doMarriage(d.to, d.cand)], ['Decline', 'They are offended (relations −15)', () => addRel(S.player, d.from, -15)]],
   },
   allianceOffer: {
     title: 'An Offer of Alliance', scene: 'envoy',
     text: d => `${R(d.from).n} fears ${d.fear ? R(d.fear).n : 'its neighbours'} and proposes a defensive alliance. Each would answer the other's call to arms.`,
-    choices: d => [['Accept the alliance', 'You may be called to war', () => { setTreaty(S.player, d.from, 'ally', true); addRel(S.player, d.from, 20); }], ['Decline', 'Relations −5', () => addRel(S.player, d.from, -5)]],
+    choices: d => allyRoom(d.from) ? [['Accept the alliance', 'You may be called to war', () => { setTreaty(S.player, d.from, 'ally', true); addRel(S.player, d.from, 20); }], ['Decline', 'Relations −5', () => addRel(S.player, d.from, -5)]]
+      : [['Decline with regret', `You have ${allyCount() === 2 ? 'two' : allyCount()} allies already, and can keep faith with no more. Relations −2`, () => addRel(S.player, d.from, -2)]],
   },
 };
 
@@ -5974,13 +6002,19 @@ function proposeMarriage(forId, cand) {
   if (!res.ok) { addRel(S.player, cand.realm, -5); return false; }
   doMarriage(forId, cand); return true;
 }
+// (v134) what a foreign match brings: an alliance, if the bride or groom is your own child or yourself, the two are not already allies and you have room for another ally
+function marriageAllies(forId, cand) { const me = ME(); const direct = forId === 'ruler' || (me.ruler.kids || []).includes(forId); return !!cand.realm && direct && !treaty(S.player, cand.realm).ally && allyRoom(cand.realm); }
+function marriageBrings(forId, cand, sentence) { const me = ME(); const direct = forId === 'ruler' || (me.ruler.kids || []).includes(forId); const n = cand.realm && R(cand.realm) ? R(cand.realm).n : '';
+  const allied = !!cand.realm && treaty(S.player, cand.realm).ally;
+  if (sentence) return allied ? `A dowry of ${cand.dowry} gold comes with the match, and it binds your alliance closer.` : marriageAllies(forId, cand) ? `A dowry of ${cand.dowry} gold and an alliance come with the match.` : direct && cand.realm ? `A dowry of ${cand.dowry} gold comes with the match. You have ${allyCount() === 2 ? 'two' : allyCount()} allies already, so no alliance comes with it.` : `A dowry of ${cand.dowry} gold comes with the match.`;
+  return allied ? `Closer ties with ${n}, your ally` : marriageAllies(forId, cand) ? `Alliance with ${n}` : `A marriage tie with ${n || 'their house'}`; }
 function doMarriage(forId, cand) {
   const me = ME(); const sp = { name: cand.name, sex: cand.sex, born: cand.born ?? S.day - cand.age * 360, realm: cand.realm, rel: cand.rel, traits: cand.traits };
   if (forId === 'ruler') me.ruler.spouse = sp; else { S.chars[forId].spouseObj = sp; }
   me.gold += cand.dowry || 0; me.prestige += cand.prestige || 0;
   if (cand.realm && typeof recordBlood === 'function') recordBlood(cand.realm, cand.name, `${forId === 'ruler' ? me.ruler.name : S.chars[forId].name}'s marriage to ${cand.name}`);
   const direct = forId === 'ruler' || (me.ruler.kids || []).includes(forId);
-  if (cand.realm) { if (direct) { setTreaty(S.player, cand.realm, 'ally', true); setTreaty(S.player, cand.realm, 'marriage', true); addRel(S.player, cand.realm, 35); } else addRel(S.player, cand.realm, 20); if (cand.rel !== me.rel) mod({ m: 36, cle: relFam(cand.rel) === relFam(me.rel) ? -5 : -15, label: 'Foreign-faith marriage' }); }
+  if (cand.realm) { if (direct) { if (treaty(S.player, cand.realm).ally || allyRoom(cand.realm)) setTreaty(S.player, cand.realm, 'ally', true); setTreaty(S.player, cand.realm, 'marriage', true); addRel(S.player, cand.realm, 35); } else addRel(S.player, cand.realm, 20); if (cand.rel !== me.rel) mod({ m: 36, cle: relFam(cand.rel) === relFam(me.rel) ? -5 : -15, label: 'Foreign-faith marriage' }); }
   else mod({ m: 36, nob: 10, label: 'Married a great noble house' });
   log(`${forId === 'ruler' ? me.ruler.name : S.chars[forId].name} marries ${cand.name}.${cand.realm ? (direct ? ` An alliance with ${R(cand.realm).n} is sealed.` : ` Relations with ${R(cand.realm).n} warm (+20).`) : ''}`, 'good');
 }
@@ -7641,7 +7675,10 @@ function diploFactors(target, kind, extra = {}) {
   }
   if (kind === 'access') { f.push(['Asking passage', 15]); if (strong) f.push(['They fear your armies', 10]); if (enemiesOf(S.player).size && [...enemiesOf(S.player)].some(e => treaty(target, e).ally)) f.push(['Allied to your enemies', -60]); }
   if (kind === 'nap') f.push(['A pact costs them little', 20], [strong ? 'You are the stronger' : 'You are the weaker', strong ? 10 : -10]);
-  if (kind === 'ally') { f.push(['Alliances are a heavy commitment', -25], ['Your size compared to theirs', Math.round(Math.min(30, sizeRatio * 15))]); if (enemiesOf(target).size) f.push(['They need friends in their wars', 15]); }
+  // (v134) an alliance is not had for a smooth tongue alone: the commitment weighs more (it was -25, and "your diplomacy +33" cleared the bar by itself), a great realm sees little to gain from a much smaller one, and two allies are as many as any court will believe in
+  if (kind === 'ally') { f.push(['Alliances are a heavy commitment', -40], [sizeRatio < 0.4 ? 'Your realm is small beside theirs' : 'Your size compared to theirs', sizeRatio < 0.4 ? -Math.round((0.4 - sizeRatio) * 100) : Math.round(Math.min(30, sizeRatio * 15))]); if (enemiesOf(target).size) f.push(['They need friends in their wars', 15]);
+    if (!allyRoom(target)) f.push([`You have ${allyCount() === 2 ? 'two' : allyCount()} allies already: no court trusts a promise made to everyone`, -100]); }
+  if (kind !== 'tribute' && kind !== 'peace' && grudgeOf(target, S.player)) f.push(['They have not forgotten the land you took', -grudgeOf(target, S.player)]);
   if (kind === 'tribute') {
     // tribute is paid to overwhelming strength, not for the asking (v123: a realm twice the size of a friendly neighbour used to be paid)
     const ratio = realmStrength(S.player) / Math.max(1, realmStrength(target));
@@ -7945,6 +7982,11 @@ function aiRealms() { return Object.values(S.realms).filter(r => r.alive && !r.p
 function worldNews(t, ids, p) { if (ids.some(id => notable(id))) log(t, 'info', p ?? null, 'world'); }
 function aiDealCap(r) { return Math.min(5, 1 + Math.floor(provsOf(r.id).length / 5) + (r.kind === 'R' ? 2 : 0)); }
 function aiDeals(r) { return Object.keys(r.tr).filter(o => r.tr[o].trade && S.realms[o] && S.realms[o].alive && !S.realms[o].player); }
+// (v134) other realms weigh a trade agreement between themselves as they weigh the player's: opinion, a middling envoy, faith (a shared
+// faith +15, a different family of faiths -30), the merchants' welcome, a merchant republic, and the goods each lacks; they sign above 30.
+// Before, faith barred the player's trade and nobody else's: the Almohads refused him and signed with four Catholic realms.
+function aiTradeOk(a, b) { const A = R(a), B = R(b); if (!A || !B) return false; const A0 = realmGoods(a), B0 = realmGoods(b); let lack = 0; for (const g of B0) if (!A0.has(g)) lack++;
+  return rel(a, b) + 15 + (A.rel === B.rel ? 15 : relFam(A.rel) === relFam(B.rel) ? 0 : -30) + 25 + (A.kind === 'R' || B.kind === 'R' ? 20 : 0) + Math.min(15, lack * 5) > 30; }
 function goodsFit(a, b) { const A = realmGoods(a), B = realmGoods(b); let v = 0; for (const g of A) if (!B.has(g)) v += RES_VALUE[g] || 1; for (const g of B) if (!A.has(g)) v += RES_VALUE[g] || 1; return v; }
 function capOf(id) { const r = R(id); return r.cap ?? provsOf(id)[0]; }
 
@@ -7959,8 +8001,10 @@ function worldMonthly() {
     // --- trade agreements between AI realms
     const deals = aiDeals(r);
     for (const o of deals) if (rel(id, o) < -30 || atWar(id, o) || embargoBetween(id, o)) { setTreaty(id, o, 'trade', false); worldNews(`${r.n} and ${R(o).n} end their trade agreement.`, [id, o]); }
+    // (v134) nor does a realm go on trading with a player it has come to hate
+    if (treaty(id, S.player).trade && R(S.player) && R(S.player).alive && rel(id, S.player) < -40) { setTreaty(id, S.player, 'trade', false); log(`${r.n} ends its trade agreement with you: your merchants are no longer welcome there.`, 'bad', capOf(id), 'me'); }
     if (deals.length < aiDealCap(r) && rnd() < 0.03) {
-      const cands = ais.filter(o => o.id !== id && !treaty(id, o.id).trade && !atWar(id, o.id) && !embargoBetween(id, o.id) && rel(id, o.id) > -10 && aiDeals(o).length < aiDealCap(o) && kmBetween(capOf(id), capOf(o.id)) < 2200);
+      const cands = ais.filter(o => o.id !== id && !treaty(id, o.id).trade && !atWar(id, o.id) && !embargoBetween(id, o.id) && rel(id, o.id) > -10 && aiDeals(o).length < aiDealCap(o) && kmBetween(capOf(id), capOf(o.id)) < 2200 && aiTradeOk(id, o.id));
       if (cands.length) {
         const best = cands.map(o => [o, goodsFit(id, o.id) + rel(id, o.id) / 20 - kmBetween(capOf(id), capOf(o.id)) / 800]).sort((a, b) => b[1] - a[1])[0][0];
         setTreaty(id, best.id, 'trade', true); addRel(id, best.id, 5);
@@ -9713,7 +9757,7 @@ const DIPLO_TEXT = {
   gift: id => [`Send a gift to ${R(id).n}`, `${fmt(giftCost(id))} gold. Their opinion of you rises by 15.`],
   trade: id => [`Propose trade with ${R(id).n}`, 'Each trade agreement raises your trade income and pleases your towns.'],
   nap: id => [`Propose non-aggression with ${R(id).n}`, 'Neither realm may attack the other while the pact holds.'],
-  ally: id => [`Propose an alliance with ${R(id).n}`, 'If either realm is attacked, the other is called to send an army to its defence; the better they like you, the readier they are and the bigger the army. Allies do not join wars you start, but you can pay them a war subsidy for an army. Allies may march through each other\'s lands.'],
+  ally: id => [`Propose an alliance with ${R(id).n}`, 'If either realm is attacked, the other is called to send an army to its defence; the better they like you, the readier they are and the bigger the army. Allies do not join wars you start, but you can pay them a war subsidy for an army. Allies may march through each other\'s lands. You can keep faith with two allies at a time (kin of your house on a foreign throne are not counted).'],
   access: id => [`Ask ${R(id).n} for military access`, 'Lets your armies march through their lands.'],
   breakAlly: id => [`Dissolve the alliance with ${R(id).n}`, 'They will be offended (opinion −30).'],
   tribute: id => [`Demand tribute from ${R(id).n}`, 'If they agree, they pay you 15% of their income each month. If they refuse, they will hate you for it.'],
@@ -9980,7 +10024,7 @@ const ACT = {
   relPolicy: k => { ME().policy.relg = k; renderSheet(); }, consc: k => { ME().policy.consc = +k; renderSheet(); }, kidsPolicy: k => { ME().policy.children = k === 'true'; renderSheet(); },
   marry: id => { sheetArg = { marry: id }; renderSheet(); $('#sheetBody').scrollTop = 0; }, courtBack: () => { sheetArg = null; renderSheet(); },
   propose: i => { const c = sheetArg.cands[+i]; const forId = sheetArg.marry; const target = forId === 'ruler' ? ruler() : S.chars[forId];
-    askConfirm({ title: `Propose marriage to ${c.name}?`, text: `${target.name} would marry ${c.name}${c.realm ? `. If they accept, you gain a dowry of ${c.dowry} gold and an alliance — and may be called into their wars` : `, of a great house of your own realm`}.${c.rel !== ME().rel ? ' A spouse of another faith upsets your clergy.' : ''}`, ok: 'Send the proposal', fn: () => { if (!c.realm) { proposeMarriage(forId, c); toast(`${c.name} accepts.`, 'good'); sheetArg = null; renderSheet(); return; } if (envoyPending(c.realm, 'marry')) { toast(`Envoys are already discussing a match with ${R(c.realm).n}.`, 'bad'); return; } const d = sendEnvoy(c.realm, 'marry', { forId, cand: c }); toast(`Envoys carry your proposal to ${R(c.realm).n}. An answer in about ${d} days.`, 'good'); sheetArg = null; renderSheet(); } }); },
+    askConfirm({ title: `Propose marriage to ${c.name}?`, text: `${target.name} would marry ${c.name}${c.realm ? `. If they accept: ${marriageBrings(forId, c, true).replace(/\.$/, '')}${marriageAllies(forId, c) ? ', and you may be called into their wars' : ''}` : `, of a great house of your own realm`}.${c.rel !== ME().rel ? ' A spouse of another faith upsets your clergy.' : ''}`, ok: 'Send the proposal', fn: () => { if (!c.realm) { proposeMarriage(forId, c); toast(`${c.name} accepts.`, 'good'); sheetArg = null; renderSheet(); return; } if (envoyPending(c.realm, 'marry')) { toast(`Envoys are already discussing a match with ${R(c.realm).n}.`, 'bad'); return; } const d = sendEnvoy(c.realm, 'marry', { forId, cand: c }); toast(`Envoys carry your proposal to ${R(c.realm).n}. An answer in about ${d} days.`, 'good'); sheetArg = null; renderSheet(); } }); },
   famOpen: () => openSheet('family'),
   setHeir: id => ACT.famHeir(id),
   setHeirOld: id => askConfirm({ title: `Name ${S.chars[id].name} as heir?`, text: heirCandidates().slice().sort((a, b) => a.born - b.born)[0].id !== id ? 'This child is not your eldest. Passing over the eldest will anger the nobility when the crown passes, and an ambitious elder child may rise against the new ruler.' : 'The eldest child: the nobility will accept this choice.', ok: 'Name heir', fn: () => { ME().heir = id; toast(`${S.chars[id].name} is named heir.`, 'good'); renderSheet(); } }),
@@ -10576,7 +10620,8 @@ EVENTS.newReign.choices = () => { const g = incCost(100, 3); return [
 const PREROG = {
   tourney: { tr: ['martial', 'brave'], n: 'Hold a great tournament', d: 'Prestige +10, nobles +8 for five years; your heir may joust and win renown', cost: () => incCost(120, 1.5), go: () => { ME().prestige += 10; mod({ m: 60, nob: 8, label: 'A great tournament' }); const h = namedHeir() || rightfulHeir(); if (h && ageOf(h) >= 16) { if (rnd() < 0.02) { h.alive = false; h.died = S.day; h.how = 'killed in the lists'; if (ME().heir === h.id) ME().heir = null; return `Disaster: ${h.name} is unhorsed and killed in the lists.`; } const r = 4 + Math.round(rnd() * 6); h.renown = (h.renown || 0) + r; return `The lists ring for a week. ${h.name} jousts and wins renown (+${r}).`; } return 'The lists ring for a week, and the nobles talk of nothing else.'; } },
   order: { tr: ['zealous'], n: 'Found a monastic order', d: 'Clergy +12 and stability +3 for twenty years', cost: () => incCost(150, 2.5), go: () => { mod({ m: 240, cle: 12, stab: 3, label: 'A royal order of monks' }); return 'Your order takes its first vows, and the abbeys pray for the crown.'; } },
-  congress: { tr: ['diplomat', 'charismatic'], n: 'Call a peace congress', d: 'Every realm near you thinks better of you (+15), and your threat falls by 15', cost: () => incCost(80, 1), go: () => { const me = ME(); for (const r of Object.values(S.realms)) if (r.alive && !r.player && !r.rebel && r.cap != null && kmBetween(r.cap, me.cap) < 1500) addRel(S.player, r.id, 15); S.threat = Math.max(0, (S.threat || 0) - 15); return 'Envoys from a dozen courts feast in your hall and swear friendship.'; } },
+  // (v134) the more a realm is feared the more its congress costs, and no court comes to one within a year of its last conquest (for 80 gold it took threat from 23 to 8 two months after a realm had been destroyed: H28, 10)
+  congress: { tr: ['diplomat', 'charismatic'], n: 'Call a peace congress', d: 'Every realm near you thinks better of you (+15), and your threat falls by 15. The more you are feared, the more it costs', cost: () => Math.round(incCost(80, 1) * (1 + (S.threat || 0) / 15)), wait: () => S.lastConq != null && S.day - S.lastConq < 360 ? 'No court will come within a year of your last conquest' : '', go: () => { const me = ME(); for (const r of Object.values(S.realms)) if (r.alive && !r.player && !r.rebel && r.cap != null && kmBetween(r.cap, me.cap) < 1500) addRel(S.player, r.id, 15); S.threat = Math.max(0, (S.threat || 0) - 15); return 'Envoys from a dozen courts feast in your hall and swear friendship.'; } },
   homage: { tr: ['ambitious'], n: 'Demand homage from a small neighbour', d: 'A much smaller neighbour may agree to pay you tribute for twenty years; if they refuse, you gain a claim on them', cost: () => 0, ok: () => !!homageTarget(), go: () => { const t = homageTarget(); if (!t) return 'No neighbour is small enough to bow.'; const p = clamp(0.35 + (realmStrength(S.player) / Math.max(1, realmStrength(t)) - 3) * 0.05 + rel(t, S.player) / 200, 0.1, 0.85); if (rnd() < p) { R(t).tributeTo = S.player; R(t).tributeUntil = S.day + 360 * 20; ME().prestige += 10; return `${R(t).n} bows and agrees to pay you tribute for twenty years.`; } ME().claims[t] = true; addRel(S.player, t, -20); return `${R(t).n} refuses to bow. You now hold a claim on them: a just cause for war.`; } },
   university: { tr: ['scholar'], n: 'Found a university', d: 'Research +2 a month for ever; clergy +5 and commons +5 for ten years', cost: () => incCost(200, 3), once: true, go: () => { const me = ME(); me.researchBonus = (me.researchBonus || 0) + 2; mod({ m: 120, cle: 5, bur: 5, label: 'A royal university' }); return 'Masters and students gather from far away. Your university opens its doors.'; } },
   assizes: { tr: ['just'], n: 'Hold royal assizes', d: 'Unrest −20 in every province; commons +6 for five years', cost: () => incCost(60, 1), go: () => { for (const p of myProvs()) S.prov[p].unrest = Math.max(0, S.prov[p].unrest - 20); mod({ m: 60, bur: 6, label: 'Royal justice' }); return 'Your judges ride the circuits, and wrongs are put right.'; } },
@@ -10587,7 +10632,7 @@ const PREROG = {
 };
 function homageTarget() { const myS = realmStrength(S.player); return neighbours(S.player).filter(n => R(n) && R(n).alive && !R(n).rebel && !R(n).tributeTo && !treaty(S.player, n).ally && !atWar(n, S.player) && realmStrength(n) * 3 < myS && provsOf(n).length <= 6).sort((a, b) => realmDev(b) - realmDev(a))[0] || null; }
 function prerogList() { const tr = ruler().traits || []; const L = Object.entries(PREROG).filter(([, p]) => p.tr.some(t => tr.includes(t))); if (L.length) return L; const sk = ruler().sk || {}; const best = ['mar', 'adm', 'dip', 'ste'].sort((a, b) => (sk[b] || 0) - (sk[a] || 0))[0]; const k = { mar: 'tourney', adm: 'assizes', dip: 'congress', ste: 'audit' }[best]; return [[k, PREROG[k]]]; }
-function prerogState(k) { const p = PREROG[k]; const me = ME(); const used = (me.prerog || {})[k]; if (p.once && used) return 'Done in this reign'; if (used && S.day - used < 360 * 5) return `Again in ${Math.ceil((used + 360 * 5 - S.day) / 360)} years`; if (p.ok && !p.ok()) return 'No one to ask'; if (me.gold < p.cost()) return `Needs ${fmt(p.cost())} gold`; return ''; }
+function prerogState(k) { const p = PREROG[k]; const me = ME(); const used = (me.prerog || {})[k]; if (p.once && used) return 'Done in this reign'; if (used && S.day - used < 360 * 5) return `Again in ${Math.ceil((used + 360 * 5 - S.day) / 360)} years`; if (p.ok && !p.ok()) return 'No one to ask'; if (p.wait && p.wait()) return p.wait(); if (me.gold < p.cost()) return `Needs ${fmt(p.cost())} gold`; return ''; }
 function prerogHtml() {
   const L = prerogList(); if (!L.length) return '';
   return `<div class="sec"><h3>Royal prerogatives</h3><div class="note">What ${esc(ruler().name)}'s character makes possible (or, with no marked trait, their best skill). Each can be used once every five years.</div><div class="choices">${L.map(([k, p]) => { const st = prerogState(k); return `<button class="choice" data-act="prerog" data-arg="${k}" ${st ? 'disabled' : ''}><b>${esc(p.n)}${p.cost() ? ` · ${fmt(p.cost())} gold` : ''}</b><small>${esc(p.d)} (${esc(p.tr.map(t => TRAITS[t].n).join(' or '))})${st ? ' · ' + esc(st) : ''}</small></button>`; }).join('')}</div></div>`;
@@ -10793,7 +10838,9 @@ function rivalPick() {
   const ok = (r, km) => r.alive && !r.player && !r.rebel && !r.vassal && !r.kin && r.kind !== 'R' && r.id !== 'PAP' && provsOf(r.id).length >= (nb.has(r.id) ? 2 : 3) && r.cap != null && me.cap != null && (nb.has(r.id) || near(r) < km) && !treaty(S.player, r.id).ally;
   let L = Object.values(S.realms).filter(r => ok(r, 900)); if (!L.length) L = Object.values(S.realms).filter(r => ok(r, 1600));
   // a rival is someone you can reach and who can reach you: a neighbour counts for much, distance against
-  return L.map(r => ({ id: r.id, d: Math.abs(Math.log((realmStrength(r.id) + realmDev(r.id) * 5 + 1) / (myS + 1))) + near(r) / 900 - (nb.has(r.id) ? 0.8 : 0) })).sort((a, b) => a.d - b.d)[0]?.id || null;
+  // (v134) and not the friend of your friends: a realm allied to your own allies is an unlikely enemy (Toulouse, no neighbour and allied to both France and Aragon, was named the rival of their ally)
+  const mine = Object.keys(me.tr).filter(o => me.tr[o].ally && R(o) && R(o).alive); const friendly = r => mine.filter(o => treaty(r.id, o).ally).length;
+  return L.map(r => ({ id: r.id, d: Math.abs(Math.log((realmStrength(r.id) + realmDev(r.id) * 5 + 1) / (myS + 1))) + near(r) / 900 - (nb.has(r.id) ? 0.8 : 0) + friendly(r) * 0.9 })).sort((a, b) => a.d - b.d)[0]?.id || null;
 }
 // ---------- the great rival: the balance of power ----------
 // From 1240, a realm that stands far above every other finds the world gathering behind one great power. That power grows
@@ -13382,7 +13429,7 @@ function weakestTarget() {
   const dry = typeof shipsToReach === 'function' ? c.filter(x => !shipsToReach(x[0])) : c; const best = dry[0] && (dry[0] === c[0] || dry[0][1] < myS) ? dry[0] : c[0];
   return best ? { id: best[0], ratio: best[1] / myS, overall: best === c[0], ships: best !== dry[0] && typeof shipsToReach === 'function' ? shipsToReach(best[0]) : null } : null;
 }
-function bestTradePartner() { const me = ME(); const c = neighbours(S.player).filter(n => R(n) && !R(n).rebel && !(me.tr[n] && me.tr[n].trade)).sort((a, b) => (typeof dealValue === 'function' ? dealValue(b, 'fair') - dealValue(a, 'fair') : 0)); return c[0] || null; }
+function bestTradePartner() { const me = ME(); const c = neighbours(S.player).filter(n => R(n) && !R(n).rebel && !(me.tr[n] && me.tr[n].trade) && (typeof diploAccept !== 'function' || diploAccept(n, 'trade').ok))   /* (v134) one who would say yes: the chancellor named the Almohads, who refused */.sort((a, b) => (typeof dealValue === 'function' ? dealValue(b, 'fair') - dealValue(a, 'fair') : 0)); return c[0] || null; }
 const PLAN = [
   { k: 'build', t: 'Raise a market', d: () => `Your steward wants a market in ${SITES[ME().cap].n}. Open the city (or the province), choose a building and tap Build twice.`, ok: () => !!S.flags.planBuilt, go: () => openCity(ME().cap), tier: 's', reward: [0, 0], hook: 'build' },
   { k: 'trade', t: 'Open a trade road', d: () => { const n = bestTradePartner(); return `Your chancellor suggests a trade agreement${n ? ` with ${R(n).n}` : ''}. Open their realm in Diplomacy and send envoys.`; }, ok: () => S.flags.planTrade || Object.values(ME().tr).some(t => t.trade), go: () => { const n = bestTradePartner(); if (n) openSheet('realmView', n); else openSheet('diplo'); }, tier: 's', reward: [0, 0] },
@@ -13421,7 +13468,7 @@ EVENTS.firstCouncil = {
     const lines = [
       ['chancellor', `Our neighbours are ${nb.length > 4 ? nb.slice(0, 4).map(n => R(n).n).join(', ') + ' and others' : nb.map(n => R(n).n).and()}. ${tp ? `${R(tp).n} would welcome a trade agreement: it is the quickest gold we can find.` : 'We should seek trade wherever we can.'}`],
       ['steward', `The treasury holds ${fmt(Math.round(me.gold))} gold and takes in about ${Math.max(1, Math.round(me.last.net || 12))} a month after costs. A market in ${SITES[me.cap].n} would repay itself in a few years.`],
-      ['marshal', `We have ${fmt(men)} men under arms. ${strongest ? `${R(strongest).n} fields far more.` : ''} ${w ? `${R(w.id).n} is the one we could hope to beat${w.ratio > 1 ? ', but not yet: we need more troops first' : ''}.` : ''}${S.opt && S.opt.gentle ? ' No neighbour is likely to attack us before 1190: we have time to grow.' : ' Keep the army close to home until we are ready.'}`],
+      ['marshal', `We have ${fmt(men)} men under arms. ${strongest && !(w && w.id === strongest) ? `${R(strongest).n} fields far more.` : ''} ${w ? (w.id === strongest ? `${R(w.id).n}, our only neighbour of note, fields ${w.ratio > 1 ? 'far more: we cannot hope to beat it yet' : 'no more than we do'}.` : `${R(w.id).n} is the one we could hope to beat${w.ratio > 1 ? ', but not yet: we need more troops first' : ''}.`) : ''}${S.opt && S.opt.gentle ? ' No neighbour is likely to attack us before 1190: we have time to grow.' : ' Keep the army close to home until we are ready.'}`],
       ['spymaster', `${cold ? `${R(cold).n} mislikes us (opinion ${Math.round(rel(cold, S.player))}). ` : ''}${w ? `Give me six months and I can forge a claim on ${R(w.id).n}: a just cause for war.` : 'I will keep my ears open.'}`],
       ['chaplain', `${kids === 1 ? 'You have one child, majesty: pray for more, and name your heir.' : kids ? `You have ${kids} children. Name your heir.` : 'You have no child yet. The realm prays for one.'} The people will be calmer with a house of worship in every town.`],
     ];
@@ -14335,6 +14382,7 @@ function ransomCap(of) { const r = R(of); if (!r) return 15; const inc = Math.ma
 function captureGeneral(a, by) {
   if (!a || !a.gen || !by || !S.realms[by]) return;
   const g = a.gen; const of = a.o; if (!isPlayer(of) && !isPlayer(by)) return;
+  if (g.freed != null && S.day - g.freed < 360) return;   // (v134) a man lately ransomed keeps well back from the press for a year (one general was taken three times in three months, at 112 gold each)
   if (!isPlayer(of) && R(of).raider) return;   // an outlaw captain has no court to ransom him
   S.prisoners = S.prisoners || [];
   const pr = { id: 'P' + (S.nid++), kind: 'gen', gen: g, name: g.name, of, by, army: a.id, day: S.day, price: isPlayer(of) ? genValue(g) : Math.min(genValue(g), ransomCap(of)) };
@@ -14350,6 +14398,7 @@ function freePrisoner(pr, how) {
   // he returns to the army he led, or to the army with the weakest commander
   const own = S.armies[pr.army] && S.armies[pr.army].o === S.player ? S.armies[pr.army] : null;
   const tgt = own || Object.values(S.armies).filter(x => x.o === S.player && !x.leader).sort((x, y) => (x.gen ? x.gen.mar : 0) - (y.gen ? y.gen.mar : 0))[0];
+  pr.gen.freed = S.day;
   if (tgt && !tgt.leader && (!tgt.gen || genScore(tgt.gen) <= genScore(pr.gen) || tgt === own)) { tgt.gen = pr.gen; log(`${pr.name} is home ${how}, and takes command again.`, 'good', tgt.loc, 'me'); }
   else { ME().prestige += 2; log(`${pr.name} is home ${how}. With no army to lead, he retires with honour.`, 'good', null, 'me'); }
 }
@@ -14537,7 +14586,9 @@ function pilgrimStops(tmp, cap, dest, name) {
   let best = null;
   for (const road of PILGRIM_ROADS[name] || []) { const ps = road.map(n => PID(n)).filter(p => p != null && p !== dest);
     for (let i = 0; i < ps.length; i++) { const tail = ps.slice(i).filter(p => p !== cap && kmBetween(p, cap) > 60 && kmBetween(p, dest) < D * 1.15 + 50 && !pilgrimBeyond(cap, dest, p)); if (!tail.length) continue;   // a town on the way, not past the shrine
-      const len = kmBetween(cap, tail[0]) + along(tail); const sc = Math.min(tail.length, 6) * 150 - (len - D) * 0.5; if (!best || sc > best.sc) best = { sc, tail, len }; } }
+      // (v134) the way round counts 0.75 against the towns gained (it was 0.5: more towns do not make up for a long way round), and a road is joined where it lies on the way: not by going far round to reach it (from Salamanca the road to Rome was joined at Innsbruck, over the Alps from Germany)
+      if (kmBetween(cap, tail[0]) + kmBetween(tail[0], dest) > D * 1.45 + 100 || kmBetween(tail[0], dest) >= D) continue;   // nor by turning its back on the shrine
+      const len = kmBetween(cap, tail[0]) + along(tail); const sc = Math.min(tail.length, 6) * 150 - (len - D) * 0.75; if (!best || sc > best.sc) best = { sc, tail, len }; } }
   let L, len;
   if (best && best.sc > 0) { L = best.tail; len = best.len; }
   else { // no old road fits: the towns of the way itself, evenly spread
@@ -14609,6 +14660,7 @@ function pilgrimStart(m, d, data) {
 // on to the next town (or the shrine); at the town already, it is reached
 function pilgrimMarchOn(m) {
   if (!m || !S.msn.active.includes(m) || m.reached) return; const a = S.armies[m.ph]; if (!a) return; const nx = pilgrimNext(m); m.held = false;
+  if (typeof centerOn === 'function' && typeof view !== 'undefined' && !a.atSea) { try { centerOn(a.loc); } catch (e) { } }   // (v134) the map follows the company from town to town (once over the sea it was off the screen)
   if (a.loc === nx && !a.atSea) { pilgrimReach(m, a); return; }
   if (a.path.length && a.path[a.path.length - 1] === nx) return;
   if (orderMove(a, nx) < 0) log(`The pilgrims find no road from ${SITES[a.loc].n} to ${SITES[nx].n}.`, 'bad', a.loc, 'me');
@@ -15067,13 +15119,13 @@ const GUIDE = [
 <li><b>Gift:</b> +15 opinion.</li>
 <li><b>Trade agreement:</b> more trade income, and the burghers are pleased.</li>
 <li><b>Non-aggression pact:</b> neither of you may attack the other.</li>
-<li><b>Alliance:</b> each defends the other, and allies may march through each other's land. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and each may send it an army, never their whole might, and the chronicle tells you who came and who stayed at home. A realm with a pact of non-aggression with you stays out of the wars you start. Two realms that fear you may swear to defend each other against you: attack one and the other is sure to send an army, a large one, whatever it thinks of you. The declare-war screen and the realm page say who is sworn to whom.</li>
+<li><b>Alliance:</b> each defends the other, and allies may march through each other's land. You can keep faith with <b>two allies</b> at a time, as every other realm does (kin of your own house on a foreign throne are not counted, and a marriage made when you have two allies brings the tie and the dowry but no alliance). An alliance is a heavy commitment: a good envoy is not enough, they must think well of you, and a great realm sees little to gain from a much smaller one. When you are attacked, an ally sends <b>one army</b> to help: sized to the invasion, bigger and more certain the better they like you, and never more than they can spare. It guards your lands, breaks sieges and attacks invaders on your soil where the odds are fair, counting your own armies close by; it does not march into the enemy's land. When outmatched it camps in a castle town beside your largest army, where you feed it as one of your own, and if beaten it falls back into your lands, not its own. It goes home when the war ends. The ally's own lands stay out of the war. An ally that dislikes you, or is busy with its own war, may refuse. Each refusal costs their goodwill, and a second refusal ends the alliance. Allies do <b>not</b> join wars you start. Once you are at war you can offer an ally a <b>war subsidy</b> (about a quarter of a gold piece for every man, from the ally's page in Diplomacy). If they like you (opinion 25 or more) and do not prefer your enemy, they send an army to fight beside you. Other realms' alliances work the same way: attack a kingdom with allies and each may send it an army, never their whole might, and the chronicle tells you who came and who stayed at home. A realm with a pact of non-aggression with you stays out of the wars you start. Two realms that fear you may swear to defend each other against you: attack one and the other is sure to send an army, a large one, whatever it thinks of you. The declare-war screen and the realm page say who is sworn to whom.</li>
 <li><b>Military access:</b> your armies may pass through their land.</li>
 <li><b>Demand tribute:</b> a much weaker realm pays you 15% of its income. Few agree for the asking: it takes several times their strength, and an ally at their back stiffens them. A refusal is remembered. Tribute is more surely won at the peace table.</li>
 <li><b>Fabricate a claim:</b> gold (half a month of your income, at least 60) and about six months of your spymaster's time give you a just cause for war. A war for a mission needs no claim.</li>
 </ul>
 <h4>A living world</h4>
-<p>Other realms do all of this too. They sign trade agreements, swear defensive alliances when a strong neighbour threatens them, marry into each other's houses, embargo their rivals, send grain to hungry friends, and train scholars of their own. Before you attack, open the target's realm page: <b>Allies</b> shows who may march to their aid, and <b>Trades with</b> shows whose goods you would cut off. The chronicle reports the big alliances, weddings and embargoes as they happen.</p>
+<p>Other realms do all of this too. They sign trade agreements (weighing faith as they weigh it in yours), swear defensive alliances when a strong neighbour threatens them, marry into each other's houses, embargo their rivals, send grain to hungry friends, and train scholars of their own. When they go to war with each other it is for a province and for tribute, not to wipe a neighbour off the map: the winner takes one province at a peace (two from a large realm) and the beaten realm pays tribute and is then left in peace; a realm falls for good only when its last province does, or to history's great conquerors. Land lost is not forgotten: for ten years the realm that gave it up thinks the worse of the taker, and weighs it against his envoys. Trade ends between realms at war. Before you attack, open the target's realm page: <b>Allies</b> shows who may march to their aid, and <b>Trades with</b> shows whose goods you would cut off. The chronicle reports the big alliances, weddings and embargoes as they happen.</p>
 <h4>Threat and leagues</h4>
 <p>Every conquest raises your <b>threat</b>. It fades by about three points a year, but never below the level your <b>size alone</b> keeps alive: once you hold 12 provinces and more than 1.3 times as many as the largest realm within your reach, the gap itself is feared (Diplomacy shows the number). At twice their size it rests near 35; at two and a half times it passes 55.</p>
 <p>Above 55 a letter warns you that the courts are talking, and six months later a <b>league</b> may be sworn against you. Its members are the strongest unfriendly realms anywhere your borders reach (a shared border, or land within 500 km of yours), added until together they are a match for you. A realm stays out if it is your ally, has a pact of non-aggression or a truce with you, or thinks well of you (opinion 10 or more).</p>
@@ -15081,7 +15133,7 @@ const GUIDE = [
 <li><b>The league host:</b> the league puts one great host in the field under its leader, large enough that the league outnumbers you. It waits six weeks for the members' own armies to join it, and they march at its side from then on. Together they avoid a stronger army and fall on anything weaker, so keep your armies together and bring the host to battle before the league has gathered.</li>
 <li><b>Dividing the league:</b> when it forms you may pay a month's income to buy out the member that likes you best: peace and a five-year truce with them.</li>
 <li><b>If the league wins:</b> it demands at least two of the provinces it holds, more the worse the war has gone, and each member keeps what it took. A humbled realm is feared less (threat −25).</li>
-<li>A peace congress lowers threat at once, and your allies are called to send help when a league attacks.</li>
+<li>A peace congress lowers threat at once, but it costs more the more you are feared, and no court will come within a year of your last conquest. Your allies are called to send help when a league attacks.</li>
 </ul>
 <h4>Great powers</h4>
 <p>The ten largest realms are the <b>great powers</b> of the age, counted afresh each year. They attack weaker neighbours more readily than other realms, take more land in each peace, and spend their treasure on their own lands instead of hoarding it, so over the decades they grow in land, wealth and name. A great power within your reach that you overshadow <b>arms against you</b> while your threat is 30 or more: it keeps an army well above what it would normally pay for, up to six tenths of yours. Diplomacy names the powers that are arming.</p>
