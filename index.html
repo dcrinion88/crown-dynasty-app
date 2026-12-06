@@ -952,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v136, 2026-12-06';
+const BUILD_ID = 'v137, 2026-12-06';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -1863,6 +1863,10 @@ function armyPower(a) {
   return p * (0.5 + a.mor * 0.5) / 10 * vetMult(a) * traitMul(a, 'atk');
 }
 // mercenaries cost two and a half times the pay of your own men, whether they march alone or within one of your armies
+// (v137) On Standard and Hard that is the price a rich crown pays. A small realm pays far more beside what it has: five times its own
+// men's pay up to an income of 40 a month (twice what it was), easing to two and a half times at 200, and the hire rises with it. (In the owner's own game a company of 800
+// professionals, larger than any neighbour's whole army, cost 150 gold and under 5 a month in the first year.) Gentle is as it was.
+function mercRate() { if (typeof levelKey !== 'function' || levelKey() === 'gentle') return 2.5; const me = S && S.realms ? S.realms[S.player] : null; const inc = me ? Math.max(0, me.incAvg ?? (me.last && me.last.income) ?? 0) : 0; return 2.5 + 2.5 * clamp(1 - (inc - 40) / 160, 0, 1); }
 function mercFrac(a, k) { return a.merc ? 1 : (a.mercF && a.mercF[k]) || 0; }
 function mercMen(a) { let n = 0; for (const k in a.units) n += a.units[k] * mercFrac(a, k); return n; }
 // THE COST OF EMPIRE (v112). Two things keep gold a choice to the end:
@@ -1878,7 +1882,7 @@ function hostAfford(T) { const k = costRamp(); return k < 0.01 ? T : (Math.sqrt(
 function adminShare(n) { return clamp((n - 20) / 500, 0, 0.16) * levelK() * costRamp(); }
 // soldiers' wages follow the wealth of the land: nothing extra in a poor realm, up to double in a rich one
 function wageLevel(r) { const n = provsOf(r.id).length; return n ? clamp(1 + (realmDev(r.id) / n - 4) * 0.12, 1, 2) : 1; }
-function armyUpkeep(a) { const realm = R(a.o); const horses = realm && stratAccess(realm.id).horses; let c = 0; for (const k in a.units) { const u = unitDef(a.mil || realm, k); const base = a.units[k] / u.men * u.upk; const f = mercFrac(a, k); c += base * (1 - f) * (horses && u.cls === 'cav' ? 0.85 : 1) + base * f * 2.5; } return a.garrison ? c * 0.6 : c; }
+function armyUpkeep(a) { const realm = R(a.o); const horses = realm && stratAccess(realm.id).horses; let c = 0; for (const k in a.units) { const u = unitDef(a.mil || realm, k); const base = a.units[k] / u.men * u.upk; const f = mercFrac(a, k); c += base * (1 - f) * (horses && u.cls === 'cav' ? 0.85 : 1) + base * f * (f ? mercRate() : 2.5); } return a.garrison ? c * 0.6 : c; }
 // one army takes in another; hired companies keep their hired pay inside it
 function absorbArmy(host, b) {
   for (const k in b.units) { const hm = (host.units[k] || 0) * mercFrac(host, k), bm = b.units[k] * mercFrac(b, k); const tot = (host.units[k] || 0) + b.units[k];
@@ -2056,6 +2060,30 @@ function assignColors() {
 // A realm at least two and a half times the player's strength does not attack without a word: its envoys come first with
 // a demand that gold or tribute can answer. Refuse once and for ten years it does not ask again.
 // provinces the player has gained over the last ten years: what makes a stronger neighbour decide it has watched long enough
+// (v137) Standard and Hard: does this realm have cause to fear the player, and how does it measure itself against him? The answer is the
+// share of his fighting strength it means to field: nothing without cause, or on Gentle, or for a friend, a tributary or a horde.
+// Cause: he is at war with it, holds or is forging a claim on it, or has taken land by the sword in ten years and is its neighbour
+// (a pact of non-aggression sets that last fear at rest). It fades with size: in full for a realm of his own size or more, nothing
+// for one under a third of it, so a great realm still rolls over a small one.
+// (v137) a host's worth on the field, reckoned as the battle screen reckons "fighting strength": the head count times the square root of the
+// average man's worth, so that numbers count twice over. The mood of the week is left out on purpose: a muster is measured against men.
+function fieldWorth(armies) {
+  let men = 0, w = 0;
+  for (const a of armies) { const realm = R(a.o); const mil = a.mil || (realm ? milOf(realm) : 'west'); const vm = vetMult(a), vmor = typeof vetMor === 'function' ? vetMor(a) : 1;
+    for (const k in a.units) { const n = a.units[k]; if (n < 5) continue; const u = unitDef(mil, k); const atk = u.atk * u.mult * vm, def = u.def * u.mult * vm; const q = u.cls === 'rng' ? Math.sqrt((atk + (u.ra || 0) * u.mult * 0.6) * (def + 1)) : Math.sqrt(atk * def); men += n; w += n * q * clamp((u.mor / 8) * vmor, 0.25, 1.25); } }
+  return men < 1 ? 0 : men * Math.sqrt(Math.max(0.05, w / men));
+}
+function capThe(n) { const t = typeof theN === 'function' ? theN(n) : String(n); return t.charAt(0).toUpperCase() + t.slice(1); }
+const FEAR = { std: 1.25, hard: 1.45, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 0.8 };
+function standsAgainst(id) {
+  if (typeof levelKey !== 'function' || levelKey() === 'gentle') return 0; const me = S.realms[S.player]; const r = S.realms[id];
+  if (!me || !me.alive || !r || !r.alive || isPlayer(id) || r.rebel || r.raider || r.vassal || r.kin || (typeof MONGOLS !== 'undefined' && MONGOLS.includes(id))) return 0;
+  const t = treaty(id, S.player); if (t.ally || r.tributeTo === S.player || me.tributeTo === id) return 0;
+  const close = atWar(id, S.player) || !!(me.claims && me.claims[id]) || !!(me.fabricating && me.fabricating.on === id);
+  if (!close && !(!t.nap && playerGrowth() > 0 && playerNb().has(id))) return 0;
+  const fade = clamp((provsOf(id).length / Math.max(1, provsOf(S.player).length) - FEAR.fade0) / FEAR.fadeW, 0, 1);
+  return fade * (levelKey() === 'hard' ? FEAR.hard : FEAR.std) * (close ? 1 : FEAR.wary);
+}
 function playerGrowth() {
   const G = S.growLog || (S.growLog = []); const y = yearOf(S.day); const n = myProvs().length;
   if (!G.length || G[G.length - 1][0] !== y) { G.push([y, n]); if (G.length > 11) G.shift(); }
@@ -2783,7 +2811,7 @@ function dailyTick() {
       }
     } else {
       const base = nearOwnCastle(a.o, a.loc) === 'in' ? 0.03 : S.prov[a.loc].o === a.o ? 0.012 : 0.005; // a castle is a place to rest and refit
-      const ro = R(a.o); a.mor = Math.min(isPlayer(a.o) ? Math.max(a.mor, armyMoraleCap(ro)) : 1, a.mor + base * (ro && ro.veteran ? 1.6 : 1) * (isPlayer(a.o) ? armyMoraleRate(ro) : 1));   // (v132) the army's mood
+      const ro = R(a.o); a.mor = Math.min(isPlayer(a.o) ? Math.max(a.mor, armyMoraleCap(ro)) : 1, a.mor + base * (ro && ro.veteran ? 1.6 : 1) * (isPlayer(a.o) ? armyMoraleRate(ro) : ro && ro.standDay > S.day - 45 && S.prov[a.loc].o === a.o ? 3 : 1));   /* (v137) men who fight for their own hearths take heart again quickly on their own soil */   // (v132) the army's mood
       if (!a.siege) checkSiegeStart(a);
     }
   }
@@ -3169,7 +3197,8 @@ function shade(hex, amt) { const n = parseInt(hex.slice(1), 16); let r = (n >> 1
 // realms within reach of the player's lands: a shared border, or land within 500 km of any province of yours
 function milShare(p, r) { const st = S.prov[p]; if (p === r.cap) return 1; return (st.cul === r.cul ? 1 : 0.55) * (st.conq > 0 ? 0.4 : 1) * (r.cap != null && kmBetween(r.cap, p) > 1200 ? 0.7 : 1); }
 // ---------- how hard the world pushes back ----------
-const LEVELS = { gentle: { n: 'Gentle', k: 0.6, d: 'Leagues are smaller, great powers arm less, and a wide realm strains less' }, standard: { n: 'Standard', k: 1, d: 'The world as designed: a leading realm is feared and must work to hold together' }, hard: { n: 'Hard', k: 1.35, d: 'Larger leagues, rivals that keep pace, and lords quick to turn' } };
+// (v137) the first lines are new: on Standard and Hard a realm with cause to fear the player arms to meet him (standsAgainst); Gentle is as the game was
+const LEVELS = { gentle: { n: 'Gentle', k: 0.6, d: 'Your neighbours do not arm against you, and a small realm falls easily. Leagues are smaller, great powers arm less, and a wide realm strains less. A good first game' }, standard: { n: 'Standard', k: 1, d: 'A realm of your own size gives you an even fight, and comes back for its towns. A leading realm is feared and must work to hold together' }, hard: { n: 'Hard', k: 1.35, d: 'Neighbours who fear you put more men in the field than you. Larger leagues, rivals that keep pace, and lords quick to turn' } };
 function levelKey() { return S.opt && LEVELS[S.opt.level] ? S.opt.level : 'standard'; }
 function levelK() { return LEVELS[levelKey()].k; }
 // the largest realm within the player's reach, and the fear the player's size alone keeps alive
@@ -3233,7 +3262,9 @@ function fearPact() {
   const t = S.threat || 0;
   // a pact sworn in fear lapses when the fear has gone: five years on at the least, and only once the player is little feared
   if (S.fearPacts && S.fearPacts.length && t < 15) { const keep = []; for (const x of S.fearPacts) { const a = S.realms[x.a], b = S.realms[x.b]; if (!a || !b || !a.alive || !b.alive || !treaty(x.a, x.b).ally) continue; if (S.day - x.day < 1800 || atWar(x.a, S.player) || atWar(x.b, S.player)) { keep.push(x); continue; } setTreaty(x.a, x.b, 'ally', false); log(`${a.n} and ${b.n} let their pact against you lapse: you are no longer feared.`, 'info', a.cap ?? null, 'me'); } S.fearPacts = keep; }
-  if (t < 30 || myProvs().length >= 12 || (S.pactDay != null && S.day - S.pactDay < 720)) return;
+  // (v137) on Standard and Hard the neighbours of a conqueror draw together sooner: after his first kingdom, not his third, and a new pair may swear each year
+  const lvl = typeof levelKey === 'function' ? levelKey() : 'standard';
+  if (t < (lvl === 'gentle' ? 30 : lvl === 'hard' ? 8 : 12) || myProvs().length >= 12 || (S.pactDay != null && S.day - S.pactDay < (lvl === 'gentle' ? 720 : 360))) return;
   const mine = myProvs(), nb = new Set(neighbours(S.player)); const free = r => !r.tributeTo && !r.vassal && !Object.keys(r.tr || {}).some(o => r.tr[o].ally && S.realms[o] && S.realms[o].alive);
   const c = Object.values(S.realms).filter(r => r.alive && !r.player && !r.rebel && !r.kin && provsOf(r.id).length && provsOf(r.id).length <= Math.max(6, mine.length) && (nb.has(r.id) || provsOf(r.id).some(p => mine.some(q => kmBetween(p, q) < 350)))
     && free(r) && rel(r.id, S.player) < 10 && !atWar(r.id, S.player) && !treaty(r.id, S.player).ally && !treaty(r.id, S.player).nap).sort((a, b) => rel(a.id, S.player) - rel(b.id, S.player));
@@ -3299,24 +3330,47 @@ function aiMonthly() {
     const gp = !horde && isGreatPower(id);
     const great = S.rival && S.rival.great && S.rival.id === id;   // the great rival keeps nine men in the field for every ten of yours, as far as its lands can bear
     if (great || (gp && (S.arming || []).includes(id))) { const want = great ? Math.min(menOf(S.player) * 0.9 * levelK(), target * (1.6 + 0.8 * levelK())) : Math.min(menOf(S.player) * 0.6 * levelK(), target * (1.3 + 0.5 * levelK())); if (want > target) { r.gold += (want - target) * 0.0042 * hostFactor(want) * 1.25; r.mp = Math.max(r.mp, 5000); target = want; r.arming = S.day; } }
+    // (v137) Standard and Hard: a realm with cause to fear the player (standsAgainst) keeps men enough to face him, as far as its own
+    // land can give them: its lords bring their men, and the towns pay for them. Measured in fighting strength, not heads.
+    const fearK = !horde && !great && typeof standsAgainst === 'function' ? standsAgainst(id) : 0; let fearWant = 0;
+    if (fearK > 0 && r.mpAll > 0) {
+      const field = o => Object.values(S.armies).filter(a => a.o === o && !a.atSea && !a.league && !a.pilgrim);
+      const pA = field(S.player), xA = field(id); const pm = Math.max(1, sum(pA, armyMen)), pW = fieldWorth(pA), xm = sum(xA, armyMen);
+      const perMan = clamp(xm >= 200 ? fieldWorth(xA) / xm : pW / pm * 0.85, pW / pm * 0.6, pW / pm * 1.3);   // what one of its men is worth beside one of his
+      const want = Math.min(fearK * pW / Math.max(0.05, perMan), r.mpAll * FEAR.land);
+      if (want > target * 1.1) { fearWant = want; r.fearDay = S.day; r.gold += (want - target) * 0.0042 * hostFactor(want) * 1.25; target = want;
+        if (!(r.fearTold > S.day - 720)) { r.fearTold = S.day; const me0 = S.realms[S.player]; log(atWar(id, S.player) ? `The lords of ${typeof theN === 'function' ? theN(r.n) : r.n} call out every man who can bear a spear.` : (me0.claims && me0.claims[id]) || (me0.fabricating && me0.fabricating.on === id) ? `${capThe(r.n)} has heard of your claim, and its lords are calling out their men.` : `${capThe(r.n)}, wary of your conquests, keeps more men under arms.`, 'war', r.cap, 'me'); } }
+    }
     // a realm worn by defeats fields fewer men (up to a third fewer at the worst), and fills its ranks at a fourteenth of its
     // host a month: before v119 a great power that had lost 22,000 men in five battles stood at full strength a season later
     target *= 1 - Math.min(0.35, (r.warEx || 0) / 170);
     const cur = sum(Object.values(S.armies).filter(a => a.o === id && !a.league), a => armyMen(a));
-    const refill = Math.max(1000, target * 0.07);
-    if (cur < target && r.gold > 25 && r.mp > 300 && ps.length) {
+    let refill = Math.max(1000, target * 0.07);
+    // (v137) a realm that fights the player for its life does not feed its men to him a handful at a time: beaten, it gathers its whole
+    // strength again and takes the field as one host, while its land still has the men (two such musters, seldom three); when it
+    // has not, it keeps to its walls.
+    const stand = fearWant > 0 && atWar(id, S.player); let spent0 = false; if (stand) r.standDay = S.day;
+    // and, once in the war, it hires a company of sellswords if it has the silver
+    if (stand && typeof hireCompanyFor === 'function') { const w0 = warBetween(id, S.player); if (w0 && !w0.hiredCo) { w0.hiredCo = 1; hireCompanyFor(id); } }
+    // its towns set a watch (v136: a town without walls that is watched holds for weeks, not days)
+    if (fearWant > 0) for (const q of ps) { const sq = S.prov[q]; if (!sq.ctrl && !sq.siege && sq.b && !sq.b.tower && sq.fort < 2 && !canBuild(q, 'tower', r)) { r.gold = Math.max(r.gold, buildCost(q, 'tower') + 30); startBuild(q, 'tower'); break; } }
+    if (stand && cur < target * 0.8) { const can = Math.min(Math.max(0, r.mp - 300), target - cur); if (cur + can < target * 0.6) spent0 = true; else refill = target - cur; }
+    if (!spent0 && cur < target && r.gold > 25 && r.mp > 300 && ps.length) {
       const roster = rosterOf(r); const safe = p => S.prov[p].o === id && !S.prov[p].ctrl && !S.prov[p].siege && !armiesAt(p).some(b => atWar(id, b.o)); const loc = r.cap != null && safe(r.cap) ? r.cap : ps.find(safe); if (loc == null) continue;
+      if (fearWant) r.gold = Math.max(r.gold, Math.min(target - cur, refill) / 100 * 25 / 0.6 + 30);   // (v137) the lords come at their own cost
+      const guardMax = stand && refill > 1000 ? 40 : 12;
       const budget = Math.min(r.gold * 0.6, Math.min(target - cur, refill) / 100 * 25);
       let spent = 0, guard = 0, added = 0;
       // the steppe fights on horseback: nine picks in ten are riders, most of them horse archers (by head count, about two in three men ride)
       const pool = roster.filter(x => !x.req || unitAllowed(r, x)); const steppe = milOf(r) === 'steppe' || MONGOLS.includes(id); const riders = pool.filter(x => x.cls === 'cav'); const archers = riders.filter(x => x.base === 'harch');
-      while (spent < budget && added < Math.min(target - cur, refill) && guard++ < 12) { const u = steppe && riders.length && rnd() < 0.92 ? (archers.length && rnd() < 0.7 ? pick(archers) : pick(riders)) : pick(pool); const n = Math.max(1, Math.min(Math.round((budget - spent) / u.cost / 3), Math.ceil((Math.min(target - cur, refill) - added) / u.men))); if (recruit(id, loc, u.id, n)) break; spent += u.cost * n; added += u.men * n; }
+      while (spent < budget && added < Math.min(target - cur, refill) && guard++ < guardMax) { const u = steppe && riders.length && rnd() < 0.92 ? (archers.length && rnd() < 0.7 ? pick(archers) : pick(riders)) : pick(pool); const n = Math.max(1, Math.min(Math.round((budget - spent) / u.cost / 3), Math.ceil((Math.min(target - cur, refill) - added) / u.men))); if (recruit(id, loc, u.id, n)) break; spent += u.cost * n; added += u.men * n; }
       // merge mustered units into one army
+      if (stand) { const m = Object.values(S.armies).find(x => x.o === id && x.loc === loc && x.must > 0); if (m) m.must = Math.min(m.must, 10); }   // (v137) the lords bring their own retinues: ten days, not thirty
     }
     // more men than the realm can pay: send some home (faster when the treasury is empty)
     else if (cur > target * 1.2 && !r.rebel) aiDemob(id, (cur - target) * (r.gold < 0 ? 0.25 : 0.12));
     // declare wars
-    if (!atw && !r.rebel && !r.vassal && ps.length && r.stab > 35 && rnd() < r.ai.aggr * 0.01 * (gp ? 1.6 : 1) && activeWars < 14 + (yr - 1180) / 6) {
+    if (!atw && !r.rebel && !r.vassal && ps.length && r.stab > 35 && !(r.fearDay > S.day - 120) && rnd() < r.ai.aggr * 0.01 * (gp ? 1.6 : 1) && activeWars < 14 + (yr - 1180) / 6) {   /* (v137) men called out in fear of the player are not for adventures elsewhere */
       const myS = realmStrength(id);
       const cands = neighbours(id).filter(n => { const t = treaty(id, n); return !(t.truce > S.day) && !t.ally && !t.nap && !R(n).rebel && rel(id, n) < 15; });
       let best = null, bestV = 0;
@@ -7700,16 +7754,26 @@ const MERC_BANDS = {
   india: [['Afghan Horse', 'pers', { ghulam: 300, turkmen: 400 }], ['Rajput Sellswords', 'indian', { rajput: 400, spear: 400 }], ['Bhil Archers', 'indian', { archer: 700 }]],
   east_asia: [['Khitan Exiles', 'steppe', { harch: 600, hcav: 150 }], ['Jurchen Deserters', 'jur', { harch: 400, iron: 100 }], ['Akutō Band', 'jap', { yumi: 300, sohei: 300, bushi: 100 }], ['Southern Crossbow Militia', 'chin', { xbow: 700, spear: 200 }]],
 };
-function mercRegion() {
-  const s = SITES[ME().cap];
+function mercRegion(id) {
+  const r = id ? S.realms[id] : ME(); const s = SITES[r.cap ?? provsOf(r.id)[0]];
   if (s.lon > 95) return 'east_asia'; if (s.lon > 62 && s.lat < 36) return 'india'; if (s.lat > 54 && s.lon < 30) return 'north';
-  if (relFam(ME().rel) === 'isl' || (s.lat < 37 && s.lon > -10)) return 'islam'; if (s.lon > 20) return 'east'; return 'west';
+  if (relFam(r.rel) === 'isl' || (s.lat < 37 && s.lon > -10)) return 'islam'; if (s.lon > 20) return 'east'; return 'west';
+}
+// (v137) Standard and Hard: a realm that fights the player for its life hires one company for the war, if its treasury holds 150 gold:
+// seasoned men under a captain, about a third as many as the player has in the field (300 to 900). It pays 120 for them.
+function hireCompanyFor(id) {
+  const r = S.realms[id]; if (!r || !r.alive || r.gold < 150 || r.cap == null) return null; const ps = provsOf(id); const safe = p => S.prov[p].o === id && !S.prov[p].ctrl && !S.prov[p].siege && !armiesAt(p).some(b => atWar(id, b.o));
+  const loc = safe(r.cap) ? r.cap : ps.find(safe); if (loc == null) return null; const pool = MERC_BANDS[mercRegion(id)]; if (!pool || !pool.length) return null;
+  const [n, mil, units] = pool[(rnd() * pool.length) | 0]; const base = sum(Object.values(units)); const want = clamp(sum(Object.values(S.armies).filter(a => a.o === S.player && !a.atSea), armyMen) * 0.33, 300, 900);
+  const u = {}; for (const k in units) u[k] = Math.max(50, Math.round(units[k] * want / base / 50) * 50); const men = sum(Object.values(u));
+  r.gold -= 120; const a = newArmy(id, loc); a.units = u; a.mil = mil; a.mor = 0.9; a.xp = 45; a.gen = { name: 'Captain of the ' + n, mar: 5 + (rnd() * 4 | 0), traits: [pick(GOOD_TRAITS)], wins: 3 }; a.path = []; a.hired = n;
+  log(`${capThe(r.n)} hires the ${n} (${fmt(men)} men) against you.`, 'war', loc, 'me'); return a;
 }
 function genMercs() {
   S.mercsDay = S.day; const pool = MERC_BANDS[mercRegion()].slice(); S.mercs = [];
-  for (let i = 0; i < 2 && pool.length; i++) { const k = (rnd() * pool.length) | 0; const [n, mil, units] = pool.splice(k, 1)[0]; const scale = 0.7 + rnd() * 0.7; const u = {}; for (const id in units) u[id] = Math.round(units[id] * scale / 50) * 50; const men = sum(Object.values(u)); S.mercs.push({ n, mil, units: u, men, cost: hp(Math.round(men / 100 * 14 + 40)) }); }
+  for (let i = 0; i < 2 && pool.length; i++) { const k = (rnd() * pool.length) | 0; const [n, mil, units] = pool.splice(k, 1)[0]; const scale = 0.7 + rnd() * 0.7; const u = {}; for (const id in units) u[id] = Math.round(units[id] * scale / 50) * 50; const men = sum(Object.values(u)); S.mercs.push({ n, mil, units: u, men, cost: hp(Math.round((men / 100 * 14 + 40) * (typeof mercRate === 'function' ? mercRate() / 2.5 : 1))) }); }   /* (v137) the hire rises with the pay */
 }
-function mercUpkeep(m) { let c = 0; for (const k in m.units) { const u = unitDef(m.mil, k); c += m.units[k] / u.men * u.upk; } return c * 2.5; }
+function mercUpkeep(m) { let c = 0; for (const k in m.units) { const u = unitDef(m.mil, k); c += m.units[k] / u.men * u.upk; } return c * (typeof mercRate === 'function' ? mercRate() : 2.5); }
 function hireMerc(i) {
   const m = S.mercs[i]; const me = ME(); if (!m || me.gold < m.cost) return false;
   const loc = myProvs().includes(me.cap) && !S.prov[me.cap].ctrl ? me.cap : myProvs().find(p => !S.prov[p].ctrl); if (loc == null) return false;
@@ -13636,8 +13700,8 @@ const PLAN = [
   { k: 'research', t: 'Set your scholars to work', d: () => 'Choose a field of study under Realm → Research. Your scholars are idle.', ok: () => !!ME().research || Object.keys(ME().tech).length > 4, go: () => openSheet('realm', 'research'), tier: 's', reward: [0, 0] },
   { k: 'city', t: 'Visit your city', d: () => `Enter ${SITES[ME().cap].n} and see it for yourself. Check that the city guard is at full strength.`, ok: () => S.flags.planCity, go: () => openCity(ME().cap), tier: 's', reward: [0, 5] },
   { k: 'troops', t: 'Raise troops', d: () => 'Your marshal asks for more men. In the Armies tab, choose some companies and recruit them. Spearmen hold the line; archers win the skirmish.', ok: () => S.flags.planRecruit, go: () => openSheet('army'), tier: 's', reward: [0, 0] },
-  { k: 'target', t: 'Choose your first target', d: () => { const w = weakestTarget(); return w ? `${R(w.id).n} is the ${w.overall ? 'weakest of your neighbours' : 'weakest of the neighbours your army can march on'} (${w.ratio < 0.8 ? 'weaker than you' : w.ratio < 1.2 ? 'about as strong as you' : 'still stronger than you: grow first'}). Ask your spymaster to forge a claim on them: it gives you a just cause for war.${w.ships ? ` ${w.ships.land ? 'The realms between give your armies no passage, so they can be reached only by sea' : 'They lie across the sea'}, and your nearer neighbours are all stronger than you: you will need about ${w.ships.need} more squadron${w.ships.need > 1 ? 's' : ''} of ships (Armies → Fleet, to build or to hire) before your army can reach them.` : ''}` : 'Look at your neighbours in Diplomacy and choose a target.'; }, ok: () => !!ME().fabricating || Object.keys(ME().claims || {}).length > 0 || warsOf(S.player).some(w => w.a.includes(S.player) && !R(w.d[0]).rebel), go: () => { const w = weakestTarget(); if (w) openSheet('realmView', w.id); else openSheet('diplo'); }, tier: 's', reward: [0, 5] },
-  { k: 'win', t: 'Win your first war', d: () => { const f = ME().fabricating; const wait = f && !warsOf(S.player).length ? `Your claim on ${R(f.on).n} will be ready in about ${Math.max(1, Math.round((f.until - S.day) / 30))} month${Math.round((f.until - S.day) / 30) > 1 ? 's' : ''}. Until then let time pass: the speed buttons are at the top right. ` : ''; return wait + 'When your claim is ready, raise more men in the Armies tab before you declare war: a castle holds a garrison of its own, and a host smaller than the garrison will not take it. Then take their castle, win the battles, and offer peace terms from Diplomacy. Keep an army near home: your capital must not fall.'; }, ok: () => myProvs().length > (S.plan.startProvs || 2) || !!S.flags.warWon, go: () => { const a = Object.values(S.armies).find(a => a.o === S.player); if (a) ACT.selArmy(a.id); else openSheet('army'); }, tier: 'm', reward: [0, 10] },
+  { k: 'target', t: 'Choose your first target', d: () => { const w = weakestTarget(); return w ? `${R(w.id).n} is the ${w.overall ? 'weakest of your neighbours' : 'weakest of the neighbours your army can march on'} (${w.ratio < 0.8 ? 'weaker than you' : w.ratio < 1.2 ? 'about as strong as you' : 'still stronger than you: grow first'}). Ask your spymaster to forge a claim on them: it gives you a just cause for war.${typeof levelKey === 'function' && levelKey() !== 'gentle' ? ' They will hear of it and call out their men, so expect a real fight.' : ''}${w.ships ? ` ${w.ships.land ? 'The realms between give your armies no passage, so they can be reached only by sea' : 'They lie across the sea'}, and your nearer neighbours are all stronger than you: you will need about ${w.ships.need} more squadron${w.ships.need > 1 ? 's' : ''} of ships (Armies → Fleet, to build or to hire) before your army can reach them.` : ''}` : 'Look at your neighbours in Diplomacy and choose a target.'; }, ok: () => !!ME().fabricating || Object.keys(ME().claims || {}).length > 0 || warsOf(S.player).some(w => w.a.includes(S.player) && !R(w.d[0]).rebel), go: () => { const w = weakestTarget(); if (w) openSheet('realmView', w.id); else openSheet('diplo'); }, tier: 's', reward: [0, 5] },
+  { k: 'win', t: 'Win your first war', d: () => { const f = ME().fabricating; const wait = f && !warsOf(S.player).length ? `Your claim on ${R(f.on).n} will be ready in about ${Math.max(1, Math.round((f.until - S.day) / 30))} month${Math.round((f.until - S.day) / 30) > 1 ? 's' : ''}. Until then let time pass: the speed buttons are at the top right. ` : ''; const tgt = (f && f.on) || Object.keys(ME().claims || {})[0]; const fear = tgt && R(tgt) && R(tgt).alive && typeof standsAgainst === 'function' && standsAgainst(tgt) > 0 ? `${typeof capThe === 'function' ? capThe(R(tgt).n) : R(tgt).n} has heard of your claim and is calling out its men: count them against yours before you declare (their realm's page in Diplomacy shows their army), and do not march at even odds if you can wait or hire. ` : ''; return wait + fear + 'When your claim is ready, raise more men in the Armies tab before you declare war: a castle holds a garrison of its own, and a host smaller than the garrison will not take it. Then take their castle, win the battles, and offer peace terms from Diplomacy. Keep an army near home: your capital must not fall.'; }, ok: () => myProvs().length > (S.plan.startProvs || 2) || !!S.flags.warWon, go: () => { const a = Object.values(S.armies).find(a => a.o === S.player); if (a) ACT.selArmy(a.id); else openSheet('army'); }, tier: 'm', reward: [0, 10] },
   { k: 'heir', t: 'Secure your line', d: () => 'Name your heir in the Court. Later, when a child turns 16, you can send them to govern a province and learn to rule. A dynasty with one child hangs by a thread.', ok: () => !!ME().heir || heirCandidates().some(c => c.gov != null), go: () => openSheet('court'), tier: 's', reward: [0, 8] },
 ];
 function planStep() { return S.plan && S.plan.on ? PLAN[S.plan.step] || null : null; }
@@ -15342,6 +15406,7 @@ const GUIDE = [
 <p><b>A union of crowns.</b> While you hold 1.8 times the land of any neighbour, two of the larger realms within your reach may join their crowns and become one, not more than once in twelve years. This is how a rival of your own size grows: out of the realms you have not made your friends. Realms that are your allies or bound to you by a pact take no part, so alliances with the strongest of your neighbours matter more as you grow.</p>
 <h4>How hard the world pushes back</h4>
 <p>Three levels, chosen when you begin and changed at any time in the Save tab. <b>Standard</b> is the world as designed. <b>Gentle</b> makes leagues smaller, the arms race slower and the strain of a wide realm lighter (about six tenths of standard). <b>Hard</b> makes them about a third stronger. This is separate from a <i>gentle start</i>, which only decides where you begin.</p>
+<p><b>Neighbours who fear you.</b> On Standard and Hard a realm that has cause to fear you does not wait to be conquered. Cause is a war with you, a claim you hold or are forging on it (it hears of your clerks at work), or land you have taken by the sword in the last ten years, if it is your neighbour and has no pact of non-aggression with you. Such a realm calls out its lords and keeps men enough to meet you in the field, as far as its own land can give them: on Standard about an even fight, on Hard rather more. The chronicle tells you when it begins. At war with you it hires a company of sellswords if it has the silver, sets a watch in its open towns, and, when it is beaten, gathers its whole strength again and comes back as one host, twice or even three times, to win back its towns while your army is elsewhere. So a kingdom of your own size is a real war: count their men before you declare, expect to lose a battle, and take a good peace when one is offered. It fades with size: a realm half as large as yours fields half as much, and one under a fifth of your size does nothing, so a great realm still rolls over a small one. Their neighbours also swear to defend each other sooner (after your first conquests, not your third kingdom). On Gentle none of this happens: small neighbours keep a few hundred men and fall easily, which makes it the level for a first game.</p>
 <h4>Prices that grow with you</h4>
 <p>The prices of decisions are counted in months of your income, with a floor for a small realm: a coronation or a university is three months, an estate for a relative two, a spy's poison three, a gift to a foreign court a quarter of a month. A rich realm cannot simply buy its way out of every choice.</p>` },
   { id: 'army', t: 'Armies and movement', b: `
@@ -15351,7 +15416,7 @@ const GUIDE = [
 <li><b>Weariness of war</b> grows every month you are at war (twice as fast while an enemy holds or besieges land of yours) and with every costly battle (one that kills a tenth of your soldiers is felt at home, won or lost). It raises unrest in every province and sours the army and the common people. A battle won eases it a little and a war won eases it a good deal; it fades in peace. A reserve under a fifth of its size also troubles the commons: the land is drained of men.</li>
 <li><b>Enemy armies gather.</b> Armies standing together weigh a fight as one host, they judge your whole stack and not one banner in it, and an army that cannot face you alone marches to join the nearest stronger friend.</li>
 <li><b>Upkeep</b> is paid every month. A standing army in peacetime is expensive, and <b>on campaign</b> (whenever you are at war) every army outside a garrison costs half as much again. <b>Wages follow the wealth of the land</b>: as your provinces develop, soldiers expect more, up to double in a rich realm. The Treasury shows both.</li>
-<li><b>Mercenaries</b> are ready at once, but cost a lot each month.</li>
+<li><b>Mercenaries</b> are ready at once, but cost a lot each month: two and a half times the pay of your own men for a rich crown. On Standard and Hard a small realm pays far more beside what it has: five times your own men's pay up to an income of 40 a month, easing to two and a half times at 200, and the hire rises with it. A company is for a campaign, not for keeping.</li>
 <li><b>Borders matter.</b> You cannot march through another realm's land unless you are at war with them, allied with them, or have military access. Otherwise go around, or <b>by sea</b>.</li>
 <li><b>Sailing:</b> there is no separate boarding step. Tap your army, then the place across the water you want it to go: if your fleet can carry the whole army (each squadron carries 500 men; see Armies → Fleet), it marches to a port, embarks, sails along the coasts and lands. Ships sail past any shore, but you can only <b>land</b> in your own lands, an ally's, a realm that grants you access, or an enemy's. Too big for your ships? Build more squadrons, or split off a smaller army that fits.</li>
 <li><b>Attrition:</b> wild lands, northern winters, summer deserts and crowding too many men into one province all cost men.</li>
