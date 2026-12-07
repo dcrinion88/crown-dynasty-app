@@ -952,7 +952,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v138, 2026-12-07';
+const BUILD_ID = 'v139, 2026-12-07';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2076,7 +2076,8 @@ function fieldWorth(armies) {
 function capThe(n) { const t = typeof theN === 'function' ? theN(n) : String(n); return t.charAt(0).toUpperCase() + t.slice(1); }
 // (v138) the figures are its own host's worth beside the player's before its hired company joins (the company adds about a third):
 // with a proper host and the company there on the first day, 0.66 gives the owner's own first war about three chances in five, 0.82 two in five.
-const FEAR = { std: 0.66, hard: 0.82, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
+// (v139) raised a little (0.66 and 0.82 before): the attacker's general now keeps his horse in hand, which is worth about seven points to him.
+const FEAR = { std: 0.69, hard: 0.86, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
 function standsAgainst(id) {
   if (typeof levelKey !== 'function' || levelKey() === 'gentle') return 0; const me = S.realms[S.player]; const r = S.realms[id];
   if (!me || !me.alive || !r || !r.alive || isPlayer(id) || r.rebel || r.raider || r.vassal || r.kin || (typeof MONGOLS !== 'undefined' && MONGOLS.includes(id))) return 0;
@@ -2825,6 +2826,7 @@ function dailyTick() {
   if (typeof pilgrimDaily === 'function') pilgrimDaily();   // (v130) the pilgrims' deadline and homecoming
   // sieges
   for (let p = 0; p < NS; p++) if (S.prov[p].siege) siegeDay(p);
+  if (S.wars.length && S.realms[S.player] && S.realms[S.player].alive) try { totalVictoryCheck(); } catch (e) { if (typeof errCaught === 'function') errCaught('totalVictory', e); }   // (v139) the day the last town falls, not at the month's end
   // monthly
   if (S.day % 30 === 0) monthly();
   if (S.day % 360 === 0) yearly();
@@ -3626,15 +3628,22 @@ function nearestEnemyArmy(a, maxDays) {
   for (const k in S.armies) { const b = S.armies[k]; if (!en.has(b.o) || b.garrison || !hostileArmies(a, b)) continue; const d = kmBetween(a.loc, b.loc) / 22; if (d < maxDays && d < bd) { bd = d; best = b; } }
   return best;
 }
+// (v139) once every province of an enemy realm is in the hands of the player's side, the realm is his: its lords submit that day,
+// whatever men it still has in the field. Until now a realm with a fifth of his numbers under arms "fought on", so Thomond's
+// last 640 men besieged Limerick and cut his supply in lands that were already his (Diarmuid, 7 Dec: "this should never
+// happen. Once you have taken all provinces the kingdom is yours."). The old test still holds for the khans, for raiders
+// and in the wars that history ends, where a host without land is still a host.
 function totalVictoryCheck() {
   for (const w of [...S.wars]) {
-    const side = sideOf(w, S.player); if (!side) continue; const lead = side === 'a' ? w.d[0] : w.a[0]; const r = R(lead); if (!r || r.rebel) continue;
+    const side = sideOf(w, S.player); if (!side) continue; const lead = side === 'a' ? w.d[0] : w.a[0]; const r = R(lead); if (!r || !r.alive || r.rebel) continue;
     if (!allLandsTaken(w)) continue;
-    const theirMen = sum(Object.values(S.armies).filter(a => a.o === lead), armyMen), ourMen = sum(Object.values(S.armies).filter(a => (side === 'a' ? w.a : w.d).includes(a.o)), armyMen);
-    if (theirMen >= 150 && theirMen > ourMen * 0.2) continue; // a real army still in the field fights on
+    const theirs = Object.values(S.armies).filter(a => a.o === lead); const theirMen = sum(theirs, armyMen), ourMen = sum(Object.values(S.armies).filter(a => (side === 'a' ? w.a : w.d).includes(a.o)), armyMen);
+    const host = w.locked || w.cb === 'coalition' || r.raider || (typeof MONGOLS !== 'undefined' && MONGOLS.includes(lead));
+    if (host && theirMen >= 150 && theirMen > ourMen * 0.2) continue; // a real army still in the field fights on
+    if ((S.pendingBattles || []).some(pb => [...(pb.A || []), ...(pb.B || [])].some(id => S.armies[id] && S.armies[id].o === lead))) continue;   // a battle with its men is still to be fought: tomorrow
     const us = side === 'a' ? w.a : w.d; const cede = occupiedBy(us, [lead]); const name = r.n;
     endWar(w, { winner: side, cede, to: S.player });
-    queueEvent('totalVictory', { name, lands: cede.map(p => SITES[p].n) });
+    queueEvent('totalVictory', { name, lands: cede.map(p => SITES[p].n), men: Math.round(theirMen) });
   }
 }
 function peaceChecks() {
@@ -4756,7 +4765,7 @@ function momentum(bt, sd) { const men = k => Math.max(1, bt.start[k] - bt.losses
 // ---------- the tactical battle: blocks of men on a living field ----------
 // The field is 200 paces wide and 300 deep. Your army deploys at the bottom, the enemy at the top.
 // Each block is one kind of troop. Blocks march, wheel, charge, shoot, fight, waver and run.
-const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
+const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot' }; // a line standing its ground against an attack: the flat bonus, and the extra per height
 const TF = { W: 200, H: 300, NX: 40, NY: 60, Y0: 45, Y1: 255 }; // the fighting band shown on screen is Y0..Y1
 const TROLE = {
   levy: { sp: 1.6, run: 2.7, kind: 'foot', light: 1, imp: 0.25 },
@@ -5040,7 +5049,8 @@ function tMove(T, b, dt) {
       // march on what is in front: an enemy screened by his own line is not a target until the line is broken
       const screened = e => { const de = tDist(b, e); if (de < 1) return false; const ux = (e.x - b.x) / de, uy = (e.y - b.y) / de; return T.blocks.some(f => f.sd === e.sd && f !== e && tAlive(f) && f.st === 'ok' && f.cls !== 'rng' && tDist(b, f) < de - 4 && ((f.x - b.x) * ux + (f.y - b.y) * uy) / Math.max(1, tDist(b, f)) > 0.8); };
       const [e, d] = nearest(e => e.st !== 'rout' && Math.abs(e.x - b.x) < 45 + tDist(b, e) / 4 && !screened(e)); if (e && d < 38) { tx = e.x; ty = e.y; run = d < 22; } else if (e && d < 90) { tx = b.x + clamp(e.x - b.x, -8, 8); ty = b.y + fwd * 20; } else { tx = b.x; ty = b.y + fwd * 20; } break; }
-    case 'attack': { let e = T.blocks.find(x => x.id === o.tgt); if (!e || !tAlive(e) || e.st === 'rout') { const [n] = nearest(x => x.st !== 'rout'); e = n; if (e) o.tgt = e.id; } if (e && o.shoot && tBowman(b)) {
+    case 'attack': { let e = T.blocks.find(x => x.id === o.tgt); if (b.held && (!e || !tAlive(e) || e.st === 'rout')) { tx = b.x; ty = b.y; break; }   /* (v139) held horse wait for the general's word, not for the nearest foe */
+      if (!e || !tAlive(e) || e.st === 'rout') { const [n] = nearest(x => x.st !== 'rout' && !(TBAL.cavWall && tSpearWall(b, x))); e = n; if (e) o.tgt = e.id; }   /* (v139) their quarry gone, horse do not ride on into the front of steady spears */ if (e && o.shoot && tBowman(b)) {
         if (b.ammo <= 0) { [tx, ty] = tBowSpent(T, b, fwd); break; }
         const d = tDist(b, e), R_ = tBowReach(T, b); b.falling = false;
         if (d <= R_ * (o.inR ? 0.97 : 0.8)) { o.inR = true; tx = b.x; ty = b.y; face = e; } else { o.inR = false; tx = e.x; ty = e.y; }
@@ -5056,9 +5066,11 @@ function tMove(T, b, dt) {
     case 'guardL': case 'guardR': {
       const left = o.k === 'guardL'; const px = left ? 22 : 178; const line = T.blocks.filter(x => x.sd === b.sd && tAlive(x) && x.cls === 'inf'); const py = line.length ? sum(line, x => x.y) / line.length : (myTop ? 95 : 205);
       const ours = T.blocks.filter(f => f.sd === b.sd && tAlive(f) && f !== b);
-      const [e, d] = nearest(x => x.st !== 'rout' && (Math.hypot(x.x - px, x.y - py) < 60 || (tIsHorse(x) && ours.some(f => tDist(f, x) < 45)))); if (e) { tx = e.x; ty = e.y; run = d < 40; } else { tx = px; ty = py; face = nearest()[0]; } break; }
+      const meet = x => !b.held || TBAL.cavMeet === 'all' || tIsHorse(x) || (TBAL.cavMeet === 'noSpear' && !x.anticav);   /* (v139) horse held in hand do not throw themselves on a hedge of spears */
+      const [e, d] = nearest(x => x.st !== 'rout' && meet(x) && (Math.hypot(x.x - px, x.y - py) < 60 || (tIsHorse(x) && ours.some(f => tDist(f, x) < 45)))); if (e) { tx = e.x; ty = e.y; run = d < 40; } else { tx = px; ty = b.held ? py - fwd * TBAL.cavBack : py; face = nearest()[0]; } break; }
     case 'reserve': {
       const line = T.blocks.filter(x => x.sd === b.sd && tAlive(x) && x !== b && x.cls !== 'cav'); const lx = line.length ? sum(line, x => x.x) / line.length : 100, ly = line.length ? sum(line, x => x.y) / line.length : (myTop ? 95 : 205);
+      if (b.held && TBAL.cavPost === 'reserve') { tx = clamp(lx + (b.held === 'L' ? -1 : 1) * TBAL.cavOut, 12, 188); ty = clamp(ly - fwd * TBAL.cavBack, TF.Y0 + 6, TF.Y1 - 6); face = nearest()[0]; break; }   /* (v139) horse held in hand keep behind the ends of the line, out of bowshot, and wait for the word */
       const [e, d] = nearest(x => x.st !== 'rout' && Math.hypot(x.x - lx, x.y - (ly - fwd * 30)) < 45); if (e) { tx = e.x; ty = e.y; run = d < 30; } else { tx = lx; ty = ly - fwd * 30; face = nearest()[0]; } break; }
     case 'range': {
       // out of arrows: fall back behind the nearest friendly foot, out of the way of the line
@@ -5174,6 +5186,8 @@ function tImpact(T, a, o, asp) {
   imp = Math.min(imp, o.men * 0.35); tKill(T, o, imp, a); o.mor -= 0.06 + imp / Math.max(1, o.men) * 1.2;
   T.fx.push({ t: T.t, x: (a.x + o.x) / 2, y: (a.y + o.y) / 2, k: 'clash' });
 }
+// (v139) steady spears met from the front: what horse should not ride at of their own accord
+function tSpearWall(b, e) { return tIsHorse(b) && !tIsRanged(b) && e.anticav && e.st === 'ok' && e.loose !== true && tAspect(e, b) === 'front'; }
 function tKill(T, b, n, by) { if (n <= 0 || !tAlive(b)) return; b._pend = (b._pend || 0) + n; b.hitT = T.t; }
 function tApply(T) { for (const b of T.blocks) { const n = Math.min(b._pend || 0, b.men); if (n > 0) { b.men -= n; b.lost += n; b._dmg = (b._dmg || 0) + n; } b._pend = 0; } }
 // a unit's name inside a sentence: "your horse archers", but "your Hungarian horse archers" (a people keeps its capital)
@@ -5299,15 +5313,21 @@ function tacAIOrders(T, sd, initial) {
   const mine = sum(bl, b => b.men * b.atk), theirs = sum(T.blocks.filter(b => b.sd !== sd && tAlive(b)), b => b.men * b.atk);
   const bold = !def || mine > theirs * 1.35;
   const hasRng = bl.some(b => b.cls === 'rng');
+  // (v139) a general who attacks keeps his horse in hand unless they plainly outmatch the enemy's: they guard the ends of his line
+  // while the foot decide the day, and are loosed when the enemy's foot begin to break or his horse are beaten (tacAIThink).
+  // Until now they rode round at the first trumpet into the enemy's horse, spears and bowmen, and half of them were lost in
+  // the first minute of a battle the foot would win anyway (Diarmuid's first war: 450 horse at the start, 37 at the end).
+  const tHorseP = L => sum(L.filter(b => b.cls === 'cav' && !tIsRanged(b) && b.st === 'ok'), b => b.men * b.atk * b.def);
+  const thHorse = tHorseP(T.blocks.filter(b => b.sd !== sd && tAlive(b))); const myFoot = sum(bl.filter(b => b.cls === 'inf'), b => b.men); const cavHeld = !!TBAL.cavHold && bold && thHorse > 0 && tHorseP(bl) < thHorse * TBAL.cavEdge && myFoot >= sum(bl, b => b.men) * 0.4;   // an army of horse fights as horse
   for (const b of bl) {
     if (b.cls === 'rng') tGive(T, b, 'range');
-    else if (b.cls === 'cav') { const left = b.x < 100; if (tIsRanged(b)) tGive(T, b, 'range'); else if (bold) tGive(T, b, left ? 'flankL' : 'flankR'); else tGive(T, b, left ? 'guardL' : 'guardR'); }
+    else if (b.cls === 'cav') { const left = b.x < 100; if (tIsRanged(b)) tGive(T, b, 'range'); else if (bold && !cavHeld) tGive(T, b, left ? 'flankL' : 'flankR'); else if (cavHeld && TBAL.cavPost === 'reserve') { tGive(T, b, 'reserve'); b.held = left ? 'L' : 'R'; } else { tGive(T, b, left ? 'guardL' : 'guardR'); if (cavHeld) b.held = left ? 'L' : 'R'; } }
     else { tGive(T, b, bold && !(hasRng && initial && def) ? 'advance' : 'hold'); if (initial && def && !bold && b.order.k === 'hold' && rnd() < TBAL.digP) tStance(T, b, 'dig'); }
   }
   // far the larger host: its outer blocks swing round to take the enemy in the flanks
   if (initial && sum(bl, b => b.men) > sum(T.blocks.filter(b => b.sd !== sd && tAlive(b)), b => b.men) * 2.2) { const foot = bl.filter(b => b.cls === 'inf').sort((a, b) => a.x - b.x); if (foot.length >= 3) { tGive(T, foot[0], 'flankL'); tGive(T, foot[foot.length - 1], 'flankR'); } }
   // light horse of a cautious side tempts the enemy out of his ranks
-  if (initial) for (const b of bl) if (b.cls === 'cav' && b.base !== 'hcav' && b.base !== 'elephant' && !tIsRanged(b) && (def ? rnd() < 0.35 : rnd() < 0.5)) tGive(T, b, 'skirmish');
+  if (initial && !(cavHeld && !TBAL.cavSkirm)) for (const b of bl) if (b.cls === 'cav' && b.base !== 'hcav' && b.base !== 'elephant' && !tIsRanged(b) && (def ? rnd() < 0.35 : rnd() < 0.5)) tGive(T, b, 'skirmish');
   // an attacker facing a line on a hill lets his archers work first
   const myH = bl.length ? sum(bl, b => tH(T, b.x, b.y)) / bl.length : 0, en0 = T.blocks.filter(b => b.sd !== sd && tAlive(b)); const thH = en0.length ? sum(en0, b => tH(T, b.x, b.y)) / en0.length : 0;
   const shooters = sum(bl.filter(b => b.cls === 'rng'), b => b.men) / Math.max(1, sum(bl, b => b.men));
@@ -5315,7 +5335,7 @@ function tacAIOrders(T, sd, initial) {
   const myShoot = sum(bl.filter(b => b.cls === 'rng'), b => b.men), theirShoot = sum(en0.filter(b => b.cls === 'rng'), b => b.men);
   const wait = initial && !def && shooters > 0.12 && (thH > myH + 0.15 || (shooters > 0.2 && myShoot > theirShoot * 1.1));
   if (wait) for (const b of bl) if (b.cls === 'inf' && b.order.k === 'advance') tGive(T, b, 'hold');
-  T.aiPlan = T.aiPlan || {}; T.aiPlan[sd] = { bold, t: 0, wait };
+  T.aiPlan = T.aiPlan || {}; T.aiPlan[sd] = { bold, t: 0, wait, cavHeld: initial ? cavHeld : !!(T.aiPlan[sd] && T.aiPlan[sd].cavHeld) };
 }
 // (v127) drill: with drill set, only what drilled men do of themselves (face a foe behind them, brace against horse, raise and
 // lower shields, square the line to the enemy, a reserve filling a gap), never the general's decisions. The player's
@@ -5326,6 +5346,11 @@ function tacAIThink(T, sd, drill) {
   const bl = T.blocks.filter(b => b.sd === sd && tAlive(b) && b.st === 'ok'); const en = T.blocks.filter(b => b.sd !== sd && tAlive(b));
   const plan = T.aiPlan[sd] || { bold: true };
   if (drill) { for (const b of bl) tacDrill(T, b, sd, en); return; }
+  // (v139) the horse held in hand are loosed when the enemy's foot begin to break, or when his horse are beaten
+  if (plan.cavHeld) { const ef = T.blocks.filter(b => b.sd !== sd && b.cls === 'inf' && b.men0 > 0); const broke = sum(ef.filter(b => b.st !== 'ok' || !tAlive(b)), b => b.men0) / Math.max(1, sum(ef, b => b.men0));
+    const mineH = sum(bl.filter(b => b.cls === 'cav' && !tIsRanged(b)), b => b.men * b.atk * b.def), thH = sum(en.filter(b => b.cls === 'cav' && !tIsRanged(b) && b.st === 'ok'), b => b.men * b.atk * b.def);
+    if (broke >= TBAL.cavBreak || (TBAL.cavLoose === 'either' && thH < mineH / TBAL.cavEdge) || !ef.length || T.t > 150 || !bl.some(b => b.cls === 'inf')) { plan.cavHeld = false; let n = 0; for (const b of bl) if (b.held) { const hd = b.held; b.held = null; if (!b.eng.length && (b.order.k === 'reserve' || b.order.k === 'guardL' || b.order.k === 'guardR')) { tGive(T, b, hd === 'L' ? 'flankL' : 'flankR'); n++; } }
+      if (n) tacLog(T, sd === T.ps ? (broke >= TBAL.cavBreak ? 'Their foot are breaking: your general looses the horse.' : 'Your general looses the horse.') : 'The enemy looses his horse.', sd === T.ps ? 'good' : 'bad'); } }
   if (plan.wait) { const arch = bl.filter(b => b.cls === 'rng'); const ammo = arch.length ? sum(arch, b => b.ammo) / arch.length : 0; if (T.t > 90 || ammo < 30) { plan.wait = false; for (const b of bl) if (b.cls === 'inf' && b.order.k === 'hold') tGive(T, b, 'advance'); } }
   // a commander who sees the day is lost saves what he can
   if (T.t > 60 && !T.over) { const mine = sum(bl, b => b.men), theirs = sum(T.blocks.filter(b => b.sd !== sd && tAlive(b) && b.st === 'ok'), b => b.men); const mor = bl.length ? sum(bl, b => clamp(b.mor / Math.max(0.2, b.mor0), 0, 1)) / bl.length : 0;
@@ -5350,9 +5375,12 @@ function tacAIThink(T, sd, drill) {
     if (b.cls === 'cav' && !tIsRanged(b)) {
       const raider = en.filter(e => e.st === 'ok' && tIsHorse(e) && T.blocks.some(f => f.sd === sd && tAlive(f) && f !== b && tDist(f, e) < 40)).sort((x, y) => tDist(b, x) - tDist(b, y))[0];
       if (raider && tDist(b, raider) < 110 && b.order.tgt !== raider.id) { tGive(T, b, 'attack', { tgt: raider.id }); continue; }
-      const prey = en.filter(e => e.st === 'ok' && trole(e).light && !tIsHorse(e) && tDist(b, e) < 120 && !tWood(T, e.x, e.y) && !en.some(f => f !== e && f.anticav && tDist(f, e) < 25 && f.st === 'ok'));
+      const prey = b.held && !TBAL.cavPrey ? [] : en.filter(e => e.st === 'ok' && trole(e).light && !tIsHorse(e) && tDist(b, e) < 120 && !tWood(T, e.x, e.y) && !en.some(f => f !== e && f.anticav && tDist(f, e) < 25 && f.st === 'ok'));
       const loose = en.filter(e => e.st === 'rout' && tDist(b, e) < 90);
       if (b.order.k === 'skirmish') continue; // skirmishers keep at it until someone takes the bait
+      // (v139) horse whose quarry is gone do not stand before the spears: they swing round for the flank
+      if (b.held && b.order.k === 'attack') { const tg = T.blocks.find(x => x.id === b.order.tgt); if (!tg || !tAlive(tg) || tg.st === 'rout') { tGive(T, b, b.held === 'L' ? 'guardL' : 'guardR'); continue; } }   // held horse that have driven off what came round go back to their post
+      if (TBAL.cavWall && b.order.k === 'attack' && !b.held) { const tg = T.blocks.find(x => x.id === b.order.tgt); if ((!tg || !tAlive(tg) || tg.st === 'rout') && !en.some(e => e.st === 'ok' && !tSpearWall(b, e) && tDist(b, e) < 150)) { tGive(T, b, b.x < 100 ? 'flankL' : 'flankR'); continue; } }
       if (prey.length && (b.order.k !== 'attack')) { tGive(T, b, 'attack', { tgt: prey.sort((x, y) => tDist(b, x) - tDist(b, y))[0].id }); continue; }
       if (!prey.length && loose.length && b.order.k !== 'attack' && rnd() < 0.5) { tGive(T, b, 'attack', { tgt: loose[0].id }); continue; }
     }
@@ -5745,7 +5773,7 @@ function suePeaceCost(d) {
   return bits.length ? `\n\nThey offer no land. If you accept, ${bits.join('; ')}. A truce of five years follows.` : '';
 }
 const EVENTS = {
-  totalVictory: { title: 'Total Victory', scene: 'banner', text: d => `${d.name} has nothing left: every castle has fallen and no army remains to defend it. Its lords kneel and swear fealty to you.\n\n${d.lands.and()} ${d.lands.length > 1 ? 'are' : 'is'} now yours, without the need for any treaty.`, choices: () => [['Show them mercy', 'Unrest in the new lands −10; prestige +5', () => { ME().prestige += 5; for (const p of myProvs()) if (S.prov[p].conq > 100) S.prov[p].unrest = Math.max(0, S.prov[p].unrest - 10); }], ['Hold a victory parade', '−' + gp(40) + ' gold; prestige +15, army +5', () => { ME().gold -= gp(40); ME().prestige += 15; mod({ m: 12, arm: 5, label: 'Victory parade' }); }]] },
+  totalVictory: { title: 'Total Victory', scene: 'banner', text: d => `${typeof capThe === 'function' ? capThe(d.name) : d.name} has nothing left: ${d.men >= 150 ? `every town has fallen, and its last ${fmt(d.men)} men have no land to fight for. They lay down their arms and go home` : 'every castle has fallen and no army remains to defend it'}. Its lords kneel and swear fealty to you.\n\n${d.lands.and()} ${d.lands.length > 1 ? 'are' : 'is'} now yours, without the need for any treaty.`, choices: () => [['Show them mercy', 'Unrest in the new lands −10; prestige +5', () => { ME().prestige += 5; for (const p of myProvs()) if (S.prov[p].conq > 100) S.prov[p].unrest = Math.max(0, S.prov[p].unrest - 10); }], ['Hold a victory parade', '−' + gp(40) + ' gold; prestige +15, army +5', () => { ME().gold -= gp(40); ME().prestige += 15; mod({ m: 12, arm: 5, label: 'Victory parade' }); }]] },
   intro: {
     title: 'The Crown Passes to You', scene: 'throne',
     text: d => `${relFam(ME().rel) === 'chr' ? 'The bishop sets the crown upon your head' : relFam(ME().rel) === 'isl' ? 'The great men of the realm swear their allegiance to you, one by one' : 'The elders set the crown upon your head'}, and the hall falls silent. You are ${ruler().name}, thirty years old, ruler of the ${ME().n}: ${myProvs().length} provinces wedged between greater powers. Beside you stands your ${spouseWord(ruler())}, ${ruler().spouse ? ruler().spouse.name : ''}, and your young child watches from the gallery.\n\nYour line has until the year 1340 to become the greatest realm in the world, and to hold that place with an heir ready to carry it on. Rulers die by seventy, and often sooner: in battle, of fever, or by the knife. Guard your family as you guard your borders.`,
@@ -15577,7 +15605,7 @@ const GUIDE = [
   { id: 'peace', t: 'Winning the peace', b: `
 <p>Provinces your army takes are <b>occupied</b> (striped on the map). They become yours at the peace table, or at once by total victory.</p>
 <ul>
-<li><b>Total victory:</b> take every one of a realm's provinces and leave it no real army, and it surrenders everything to you without any treaty.</li>
+<li><b>Total victory:</b> take every one of a realm's provinces and it is yours that day, without any treaty: its lords swear to you, and whatever men it still has in the field go home. (The khans, and the wars that history ends, such as a crusade, are the exception: there a host without land fights on.)</li>
 <li><b>Demanding the lands you hold:</b> if you have beaten the army they sent against you, they will cede the provinces you occupy. They refuse while they still have a strong army in the field, or allies fighting beside them. Then you must win more battles.</li>
 <li>The war card in Diplomacy tells you, before you send envoys, whether they should agree, and why.</li>
 <li>Gold and tribute still depend on the war score: win battles and take castles.</li>
