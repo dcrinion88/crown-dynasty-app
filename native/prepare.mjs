@@ -40,6 +40,7 @@ async function main() {
     } catch (e) { console.log(`::warning::fonts could not be packed in (${e.message}); the app will fetch them when online`); }
   }
   // the app must ask nothing of the network: refuse a page that still points at an outside address
+  // (one address is allowed as a link the player may tap, which the phone's own browser opens: the privacy policy, Version 140)
   const out = (html.match(/(?:src|href)="https?:\/\/[^"]+"/g) || []);
   if (out.length) { console.log(`::error::the page still points outside the app: ${out.slice(0, 3).join(' ')}`); process.exit(1); }
   // TOUR=1 (the workflow's "tour" box): add the screen tour, a test aid for the simulator. upload.sh refuses such a page.
