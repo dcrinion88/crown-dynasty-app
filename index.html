@@ -953,7 +953,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v142, 2026-12-08';
+const BUILD_ID = 'v143, 2026-12-08';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2081,6 +2081,13 @@ function fieldWorth(armies) {
     for (const k in a.units) { const n = a.units[k]; if (n < 5) continue; w += n * unitWorth(unitDef(mil, k), vm, vmor, realm); } }
   return w;
 }
+// (v143) One measure of strength for every screen the player reads: what a host is worth in seasoned spearmen. It is fieldWorth
+// (each kind of man as the battle engine values him, with his experience), lowered by low spirits and moved by the commander's war
+// skill about as far as each moves a battle (half spirit costs an eighth; a point of war skill is worth a fiftieth). The warning
+// before a war and the battle screen's "Fighting strength" both show it, so the same army reads the same in both. Until now the
+// warning showed armyPower times ten (19k for 1,900 men, the same whoever led them) and the battle screen a third scale (H33 A4).
+function hostStrength(a) { if (!a || !a.units) return 0; return fieldWorth([a]) * (0.75 + 0.25 * clamp(a.mor ?? 1, 0, 1)) * Math.pow(1.02, clamp((typeof genMar === 'function' && R(a.o) ? genMar(a) : 5) - 5, -5, 6)); }
+function realmHost(id) { let p = 0; for (const k in S.armies) { const a = S.armies[k]; if (a.o === id) p += hostStrength(a); } return p; }
 function capThe(n) { const t = typeof theN === 'function' ? theN(n) : String(n); return t.charAt(0).toUpperCase() + t.slice(1); }
 // (v138) the figures are its own host's worth beside the player's before its hired company joins (the company adds about a third):
 // with a proper host and the company there on the first day, 0.66 gives the owner's own first war about three chances in five, 0.82 two in five.
@@ -2091,7 +2098,7 @@ const SPIRIT = { lo: 0.05, hi: 0.35, home: 3 };
 function standsAgainst(id, asWar) {
   if (typeof levelKey !== 'function' || levelKey() === 'gentle') return 0; const me = S.realms[S.player]; const r = S.realms[id];
   if (!me || !me.alive || !r || !r.alive || isPlayer(id) || r.rebel || r.raider || r.vassal || r.kin || (typeof MONGOLS !== 'undefined' && MONGOLS.includes(id))) return 0;
-  const t = treaty(id, S.player); if (t.ally || r.tributeTo === S.player || me.tributeTo === id) return 0;
+  const t = treaty(id, S.player); if (t.ally || (!asWar && (r.tributeTo === S.player || me.tributeTo === id))) return 0;   // (v143) asWar: the declaration ends tribute between the two before the company is hired, so tribute does not excuse it (H33 A2: 650 Free Lances unannounced)
   const close = !!asWar || atWar(id, S.player) || !!(me.claims && me.claims[id]) || !!(me.fabricating && me.fabricating.on === id);   // asWar: as it will stand the day the player declares
   if (!close && !(!t.nap && playerGrowth() > 0 && playerNb().has(id))) return 0;
   const fade = clamp((provsOf(id).length / Math.max(1, provsOf(S.player).length) - FEAR.fade0) / FEAR.fadeW, 0, 1);
@@ -2322,7 +2329,13 @@ function shipsToReach(id) {
 function sendHome(a) {
   if (!provsOf(a.o).length) return false;
   // (v133) home is a province of its own where no enemy host is camped: a beaten army used to "go home" straight into the siege lines round its capital
-  const res = findPath(a, a.loc, u => S.prov[u].o === a.o && !S.prov[u].ctrl && !armiesAt(u).some(b => !b.garrison && atWar(a.o, b.o)), 400) || findPath(a, a.loc, u => S.prov[u].o === a.o && !S.prov[u].ctrl, 400) || findPath(a, a.loc, u => S.prov[u].o === a.o, 600, { free: true });
+  let res = findPath(a, a.loc, u => S.prov[u].o === a.o && !S.prov[u].ctrl && !armiesAt(u).some(b => !b.garrison && atWar(a.o, b.o)), 400);
+  // (v143) ...and when every province it has left holds an enemy host, a realm's army no longer walks back into that camp unless it
+  // could face it: it waits where it stands. The rule above still sent it "home" to a besieged capital when that was the realm's
+  // last free province: the remnant of Tír Eógain's host came back to Armagh four times in eighty days (1,050 men, then 900, 750
+  // and 650, against 2,400), each time a battle at "about 97%". (The business chat's final play, H33 A6: eight battles at one siege.)
+  if (!res) { res = findPath(a, a.loc, u => S.prov[u].o === a.o && !S.prov[u].ctrl, 400) || findPath(a, a.loc, u => S.prov[u].o === a.o, 600, { free: true });
+    if (res && !isPlayer(a.o) && typeof hostStrength === 'function') { const to = res.path[res.path.length - 1]; const camp = sum(armiesAt(to).filter(b => !b.garrison && !(b.rout > 0) && atWar(a.o, b.o)), hostStrength); if (camp > hostStrength(a) * 0.9) return false; } }
   if (!res) return false; a.path = res.path; a.prog = 0; a.siege = false; setEdge(a); return true;
 }
 function passageBlocker(a, to) {
@@ -2985,6 +2998,12 @@ function checkBattles() {
       // a hopeless scrap is settled without you: when you are the weaker, only a very small one; when you are the stronger, anything you outmatch four to one
       const lopsided = plStrong ? (ratio >= 4 && Math.min(mA, mB) < 800) || ratio >= 8 : ratio >= 6 && Math.min(mA, mB) < 400;
       if (playerIn && !lopsided) { const fl = enemyFlees(+loc, sideA, sideB); if (fl === 'fled') return; }
+      // (v143) all but certain against a small force: brushed aside as well (playerSureWin). The quick reckoning is tried on a copy of the
+      // men's numbers; in the rare case that it does not give the player the day, they are put back and the battle is fought as any other.
+      let sure = playerIn && !lopsided && plStrong && playerSureWin(+loc, sideA, sideB);
+      if (sure) { const keep = [...sideA, ...sideB].map(a => [a, JSON.stringify(a.units), a.mor]); const bt = setupBattle(+loc, sideA, sideB); autoResolve(bt);
+        if (bt.over === (plA ? 'A' : 'B')) { const res = finishBattle(bt); const t = `Battle of ${SITES[+loc].n}: your army brushes aside a far weaker force (losses ${fmtK(bt.losses[bt.over])} against ${fmtK(bt.losses[bt.over === 'A' ? 'B' : 'A'])}).`; if (typeof toast === 'function') toast(t, 'good'); return; }
+        for (const [a, u, m] of keep) { a.units = JSON.parse(u); a.mor = m; } sure = false; }
       if (playerIn && !S.opt.autoBattle && !lopsided) { (S.pendingBattles ||= []).push({ loc: +loc, A: sideA.map(x => x.id), B: sideB.map(x => x.id) }); return; }
       if (playerIn && lopsided) { const bt = setupBattle(+loc, sideA, sideB); autoResolve(bt); const res = finishBattle(bt); const won = res.w === S.player || sideAlly(res.w, S.player); const t = won ? `Battle of ${SITES[+loc].n}: your army brushes aside a far weaker force (losses ${fmtK(bt.losses[bt.over])} against ${fmtK(bt.losses[bt.over === 'A' ? 'B' : 'A'])}).` : `Battle of ${SITES[+loc].n}: your army is overwhelmed by a far larger host and flees.`; if (typeof toast === 'function') toast(t, won ? 'good' : 'bad'); return; }
       const bt = setupBattle(+loc, sideA, sideB);
@@ -2993,6 +3012,20 @@ function checkBattles() {
       return;
     }
   }
+}
+// (v143) A battle the player's general is all but certain to win against a small force is settled without the battle screen, as a
+// hopeless scrap already was: "your army brushes aside a far weaker force". It is the general's own estimate that decides, the
+// one the screen would have shown: twenty trial battles, every one of them won ("about 97%"), against fewer than 1,000 men with
+// under half the player's strength. In the business chat's final play eight such battles came at one siege in three months,
+// each a full screen (H33 A6), and fought out on the field each cost the victor more men than the beaten (his horse rode at their spears).
+function playerSureWin(loc, sideA, sideB) {
+  try { const plA = sideA.some(x => x.o === S.player); const mine = plA ? sideA : sideB, foe = plA ? sideB : sideA;
+    if ([...mine, ...foe].some(a => a.pilgrim || a.ambush) || typeof tacSetup !== 'function') return false;
+    if (sum(foe, armyMen) >= 1000 || sum(mine, hostStrength) < sum(foe, hostStrength) * 2) return false;
+    const ps = plA ? 'A' : 'B'; const T = tacSetup(setupBattle(loc, sideA, sideB), ps); const snap = JSON.stringify(T);
+    for (let i = 0; i < 20; i++) { const C = JSON.parse(snap); for (const b of C.blocks) b.eng = []; tacFortune(C); tacQuick(C); if (C.over !== ps) return false; }
+    return true;
+  } catch (e) { if (typeof errCaught === 'function') errCaught('sureWin', e); return false; }
 }
 // a hopelessly outnumbered enemy does not stand: it tries to slip away before you can bring it to battle
 function cavShare(arms) { let c = 0, n = 0; for (const a of arms) { const r = R(a.o); for (const k in a.units) { const m = a.units[k]; n += m; if (unitDef(a.mil || r, k).cls === 'cav') c += m; } } return n ? c / n : 0; }
@@ -3048,16 +3081,22 @@ function finishBattle(bt) {
   const w = bt.over || 'A', l = w === 'A' ? 'B' : 'A';
   const W = bt[w].map(id => S.armies[id]).filter(Boolean), L = bt[l].map(id => S.armies[id]).filter(Boolean);
   const wo = W[0] ? W[0].o : null, lo = L[0] ? L[0].o : null;
+  // (v143) A withdrawal before a blow is struck (the battle screen's "Withdraw instead") is what its button says: the army falls back
+  // in good order. It gives up the field and any siege there and loses a few stragglers, but it is no rout and no defeat: its spirit
+  // dips a little, it is on the road five days and not fourteen, and nothing is counted against it (no battle lost, no fame to
+  // the enemy, no general taken, at most one point of war score). Until now it was settled as a lost battle: "Routed" for 14 days
+  // at morale 35%, a defeat in the chronicle and two points of war score (the business chat's final play, H33 A1).
+  const soft = !!bt.unfought;
   // morale aftermath
-  for (const a of W) a.mor = clamp(bt.mor[w] + 0.15, 0.3, 1);
-  for (const a of L) { a.mor = clamp(bt.mor[l], SPIRIT.lo, SPIRIT.hi); }
+  for (const a of W) a.mor = soft ? clamp(a.mor + 0.05, 0.3, 1) : clamp(bt.mor[w] + 0.15, 0.3, 1);
+  for (const a of L) { a.mor = soft ? Math.max(Math.min(a.mor, 0.3), a.mor - 0.1) : clamp(bt.mor[l], SPIRIT.lo, SPIRIT.hi); a.orderly = soft; }
   // (v133) a scrap: a handful (under 250 men) caught by a host three times its size. It is no victory to boast of: no fame, no lesson for the general, no captive
-  const scrap = bt.scrap = Math.min(bt.start.A || 0, bt.start.B || 0) < 250 && Math.max(bt.start.A || 0, bt.start.B || 0) >= 3 * Math.min(bt.start.A || 0, bt.start.B || 0);
-  { const seen = new Set(); for (const a of L) if (!seen.has(a.o)) { seen.add(a.o); noteBeaten(a.o, bt.loc); } }   // the beaten remember the place
+  const scrap = bt.scrap = soft || (Math.min(bt.start.A || 0, bt.start.B || 0) < 250 && Math.max(bt.start.A || 0, bt.start.B || 0) >= 3 * Math.min(bt.start.A || 0, bt.start.B || 0));
+  if (!soft) { const seen = new Set(); for (const a of L) if (!seen.has(a.o)) { seen.add(a.o); noteBeaten(a.o, bt.loc); } }   // the beaten remember the place
   // score
   const war = wo && lo ? warBetween(wo, lo) : null;
   // a battle counts by what it cost the loser's whole army in the field: destroying a fifth of their men is worth a good province
-  if (war) { const sz = scrap ? Math.min(1, battleScoreGain(lo, bt.losses[l] || 0, bt.losses[w] || 0)) : battleScoreGain(lo, bt.losses[l] || 0, bt.losses[w] || 0); war.bs = (war.bs || 0) + (war.a.includes(wo) ? sz : -sz); war.bs = clamp(war.bs, -50, 50); war.battles++; war.score = warScore(war); if ((bt.losses[l] || 0) >= 100) { war.fw = war.fw || { a: 0, d: 0 }; war.fw[war.a.includes(wo) ? 'a' : 'd']++; } }   // fw: real victories in the field, by side
+  if (war) { const sz = scrap ? Math.min(1, battleScoreGain(lo, bt.losses[l] || 0, bt.losses[w] || 0)) : battleScoreGain(lo, bt.losses[l] || 0, bt.losses[w] || 0); war.bs = (war.bs || 0) + (war.a.includes(wo) ? sz : -sz); war.bs = clamp(war.bs, -50, 50); if (!soft) war.battles++; war.score = warScore(war); if ((bt.losses[l] || 0) >= 100) { war.fw = war.fw || { a: 0, d: 0 }; war.fw[war.a.includes(wo) ? 'a' : 'd']++; } }   // fw: real victories in the field, by side
   if (wo && R(wo)) R(wo).prestige += scrap ? 0 : clamp(bt.losses[l] / 800, 1, 8);
   if (lo && R(lo) && !scrap) { R(lo).prestige -= 2; R(lo).warEx = (R(lo).warEx || 0) + 3; }
   if (wo === S.player && R(wo)) R(wo).warEx = Math.max(0, (R(wo).warEx || 0) - 1);   // news of a victory
@@ -3066,7 +3105,7 @@ function finishBattle(bt) {
   // retreat losers
   for (const a of L) {
     if (armyMen(a) < 120) { delete S.armies[a.id]; continue; }
-    a.siege = false; a.rout = 14; const st = S.prov[a.loc]; if (st.siege && !armiesAt(a.loc).some(b => b.siege && b.o !== a.o)) st.siege = null;
+    a.siege = false; a.rout = soft ? 5 : 14; const st = S.prov[a.loc]; if (st.siege && !armiesAt(a.loc).some(b => b.siege && b.o !== a.o)) st.siege = null;
     const ho = a.aux && a.auxFor && R(a.auxFor) && R(a.auxFor).alive ? a.auxFor : a.o; // an ally's contingent falls back into the land it came to defend
     const res = findPath(a, a.loc, u => S.prov[u].o === ho && !S.prov[u].ctrl && S.prov[u].fort >= 2 && !armiesAt(u).some(b => atWar(a.o, b.o)), 25, { pass: ho !== a.o }) || findPath(a, a.loc, u => S.prov[u].o === ho && !S.prov[u].ctrl && !armiesAt(u).some(b => atWar(a.o, b.o)), 60, { pass: ho !== a.o }) || retreatAbroad(a, ho);
     if (res) { a.path = res.path.slice(0, 4); a.prog = 0; setEdge(a); }
@@ -3077,14 +3116,15 @@ function finishBattle(bt) {
   // rebels destroyed?
   for (const id of [lo]) { const r = R(id); if (r && r.rebel && !Object.values(S.armies).some(a => a.o === id) && provsOf(id).length === 0 && !hasOccupied(id)) { const wr = warsOf(id)[0]; if (wr) endWar(wr, { winner: wr.a.includes(id) ? 'd' : 'a' }); killRealm(id); if (r.of === S.player) { log('The rebellion is crushed.', 'good'); R(S.player).est.nob += 5; queueEvent('rebelLeader', { kind: r.claimant ? 'claimant' : 'peasant', name: r.claimant || pick(['Wat the Smith', 'Red Brian', 'John Ball', 'Ivo the Miller', 'Hugh Longbeard']) }); } } }
   veteransAfterBattle(bt, w, l);
-  battleRulerRisk(bt, w, l);
-  if (typeof heirBattle === 'function') heirBattle(W, L);
+  if (!soft) battleRulerRisk(bt, w, l);
+  if (typeof heirBattle === 'function' && !soft) heirBattle(W, L);
   const pl = W.some(a => a.o === S.player) ? 'won' : L.some(a => a.o === S.player) ? 'lost' : null;
   if (pl === 'won' && !scrap) { S.stats.battlesWon++; missionBattle(lo, bt, w, l); } if (pl === 'lost' && !scrap) { S.stats.battlesLost++; S.stats.lastLost = { day: S.day, at: bt.loc }; }
   if (pl && !bt.quiet && !scrap && typeof factionMark === 'function') { if (pl === 'lost') factionMark(ME(), 'Battles lost', { arm: -4, nob: -2 }, 18, 3); else factionMark(ME(), 'Battles won', { arm: 3 }, 12, 3); }   // (v132) felt at once, deepened by a run of them
   if (bt.captured && ((bt.captured === 'A' ? bt.A : bt.B).some(id => S.armies[id] && S.armies[id].o === S.player) || (bt.captured === l && lo === S.player))) { captureRuler(bt.captured === w ? lo : wo); }
   const where = SITES[bt.loc].n;
-  if (!bt.quiet && (pl || (bt.start.A + bt.start.B >= 6000 && ((wo && notable(wo)) || (lo && notable(lo)))))) log(`Battle of ${where}: ${R(wo) ? R(wo).n : '?'} defeats ${R(lo) ? R(lo).n : '?'} (losses ${fmtK(bt.losses[w])} vs ${fmtK(bt.losses[l])}).`, pl === 'won' ? 'good' : pl === 'lost' ? 'bad' : 'war', bt.loc);
+  if (soft) { if (pl) log(pl === 'lost' ? `Your army withdraws from ${where} before the host of ${typeof theN === 'function' ? theN(R(wo) ? R(wo).n : 'the enemy') : 'the enemy'}, without a battle (${fmtK(bt.losses[l])} stragglers lost).` : `${R(lo) ? capThe(R(lo).n) : 'The enemy'} withdraws from ${where} before your army, without a battle.`, 'info', bt.loc, 'me'); }
+  else if (!bt.quiet && (pl || (bt.start.A + bt.start.B >= 6000 && ((wo && notable(wo)) || (lo && notable(lo)))))) log(`Battle of ${where}: ${R(wo) ? R(wo).n : '?'} defeats ${R(lo) ? R(lo).n : '?'} (losses ${fmtK(bt.losses[w])} vs ${fmtK(bt.losses[l])}).`, pl === 'won' ? 'good' : pl === 'lost' ? 'bad' : 'war', bt.loc);
   return { w: wo, l: lo };
 }
 // (v133) A beaten army with no ground of its own to fall back on. First any land it may enter that no enemy holds (an ally's, a neutral's
@@ -3360,7 +3400,7 @@ function aiMonthly() {
       // as well: until now the rule woke only when the men wanted were a tenth more than its usual host, so two worlds in
       // six sent Tír Eógain out a third under strength and the others at full strength.
       const allNow = sum(Object.values(S.armies).filter(a => a.o === id && !a.league && !a.hired), armyMen); const short = want <= target * 1.1 && xm < want * 0.93 && allNow < want;   // (never when its men are only away at sea: a target set below what it has would send them home)
-      if (want > target * 1.1 || short) { fearWant = want; r.fearDay = S.day; r.gold += (short ? want - xm : want - target) * 0.0042 * hostFactor(want) * 1.25; target = want;
+      if (want > target * 1.1 || short) { fearWant = want; if (!(r.fearDay > S.day - 200)) r.fearFrom = Math.round(xm);   /* (v143) what it had before it began to arm, for the spymaster's report */ r.fearDay = S.day; r.gold += (short ? want - xm : want - target) * 0.0042 * hostFactor(want) * 1.25; target = want;
         if (!(r.fearTold > S.day - 720)) { r.fearTold = S.day; const me0 = S.realms[S.player]; log(atWar(id, S.player) ? `The lords of ${typeof theN === 'function' ? theN(r.n) : r.n} call out every man who can bear a spear.` : (me0.claims && me0.claims[id]) || (me0.fabricating && me0.fabricating.on === id) ? `${capThe(r.n)} has heard of your claim, and its lords are calling out their men.` : `${capThe(r.n)}, wary of your conquests, keeps more men under arms.`, 'war', r.cap, 'me'); } }
     }
     // a realm worn by defeats fields fewer men (up to a third fewer at the worst), and fills its ranks at a fourteenth of its
@@ -4909,7 +4949,7 @@ function tacFortune(T) {
 }
 function tacGenEdge(T) { const d = clamp(((T.cmd.A && T.cmd.A.mar) || 0) - ((T.cmd.B && T.cmd.B.mar) || 0), -(TBAL.genCap || 6), TBAL.genCap || 6) * (TBAL.gen || 0); T.gen = { A: Math.exp(d / 2), B: Math.exp(-d / 2) }; }
 // what the day's fortune did, in a line for the result (nothing when it was an ordinary day)
-function tacFortuneNote(T, sd) { if (!T.fort) return ''; const os = sd === 'A' ? 'B' : 'A'; const r = T.fort[sd] / T.fort[os]; return r >= 1.25 ? 'Fortune was with you today.' : r <= 0.8 ? 'Fortune ran against you today.' : ''; }
+function tacFortuneNote(T, sd, won) { if (!T.fort) return ''; const os = sd === 'A' ? 'B' : 'A'; const r = T.fort[sd] / T.fort[os]; return r >= 1.25 ? (won === false ? 'Fortune was with you today, and still it was not enough.' : 'Fortune was with you today.') : r <= 0.8 ? (won === true ? 'Fortune ran against you today, and you won all the same.' : 'Fortune ran against you today.') : ''; }   // (v143) said so that it cannot read as a mistake on a victory screen (H33 C4)
 function tEdge(T, sd) { return (T.fort ? Math.pow(T.fort[sd], TBAL.fortK ?? 1) : 1) * (T.gen ? T.gen[sd] : 1); }
 function tacSetup(bt, ps) {
   T_PS = ps;
@@ -4924,6 +4964,8 @@ function tacSetup(bt, ps) {
     if (sd !== ps) tacAICommander(T, sd); }
   T.men0 = { A: sum(T.blocks.filter(b => b.sd === 'A'), b => b.men), B: sum(T.blocks.filter(b => b.sd === 'B'), b => b.men) };
   tacFortune(T); tacGenEdge(T);
+  // (v143) each side's strength as the warning before a war reckons it (hostStrength), kept so the battle screen can show the same figure
+  T.str0 = { A: sum(sideArmies(bt, 'A'), hostStrength), B: sum(sideArmies(bt, 'B'), hostStrength) };
   return T;
 }
 function tacLog(T, t, k) { T.log.push({ t: T.t, s: t, k: k || 'info' }); if (T.log.length > 40) T.log.shift(); }
@@ -5318,10 +5360,10 @@ function tacFinish(T, bt) {
     bt.losses[b.sd] = (bt.losses[b.sd] || 0) + b.lost;
   }
   const morOf = sd => { const bl = T.blocks.filter(b => b.sd === sd && b.men0); return clamp(sum(bl, b => clamp(b.mor, 0, 1) * b.men0) / Math.max(1, sum(bl, b => b.men0)), 0.05, 1); };
-  bt.mor = { A: morOf('A'), B: morOf('B') }; bt.over = w; bt.tactical = true;
+  bt.mor = { A: morOf('A'), B: morOf('B') }; bt.over = w; bt.tactical = true; bt.unfought = !!T.unfought && T.why === 'withdraw';   // (v143) a withdrawal before a blow was struck
   bt.report = T.log.filter(x => x.k !== 'info').slice(-6).map(x => x.s);
   // the fate of the commanders
-  tacCommanderFate(T, bt, w, l);
+  if (!bt.unfought) tacCommanderFate(T, bt, w, l);
   return finishBattle(bt);
 }
 function tacCommanderFate(T, bt, w, l) {
@@ -9040,6 +9082,11 @@ function councilReports() {
   const threat = Math.round(S.threat || 0);
   const raid = S.lastRaid && S.day - S.lastRaid.day < 120 && R(S.lastRaid.from) && R(S.lastRaid.from).alive ? S.lastRaid.from : null;
   const rv = S.rival && R(S.rival.id) && R(S.rival.id).alive && S.day - (S.rival.since || 0) < 360 ? S.rival.id : null;
+  // (v143) the council does not call a season quiet while something is being done to the realm (the business chat's final play, H33 A5):
+  // the rival's silver or whispers within the last season; a neighbour calling out its lords against us; one of our towns under siege
+  const rvAct = S.rival && S.rival.act && S.day - S.rival.act.day < 120 && R(S.rival.id) && R(S.rival.id).alive && !atWar(S.rival.id, S.player) ? S.rival.act : null;
+  const arming = Object.values(S.realms).filter(r => r && r.alive && !isPlayer(r.id) && r.fearDay > S.day - 100 && !atWar(r.id, S.player) && typeof standsAgainst === 'function' && standsAgainst(r.id) > 0)
+    .map(r => [r, Math.round(sum(Object.values(S.armies).filter(a => a.o === r.id && !a.garrison && !a.local), armyMen))]).filter(x => x[1] >= 300).sort((a, b) => b[1] - a[1])[0] || null;
   const quiet = ['Our neighbours are quiet. A good moment to seek trade and alliances.', 'No court is moving against us this season. Let us make friends while it lasts.', 'The borders are calm and the courts are civil. A season for envoys, not armies.'][Math.floor(S.day / 90) % 3];
   // (v126) the chancellor speaks of what is true this season: a war first, then a raid still unanswered, then a peace just
   // made; only a realm at peace with nothing pending hears that the courts are quiet
@@ -9051,9 +9098,12 @@ function councilReports() {
   else if (wars.length && foes.length) chan = `While we fight ${foes.and()}, ${hates ? `${hates} as well. Guard against a second war.` : 'no other court is moving against us.'}`;
   else if (raid && !S.lastRaid.done) chan = `Riders from ${R(raid).n} burned our villages this season, and it has cost them nothing. Arm the border, or make them pay: they will come again.`;
   else if (lpWith.length) { const tr = treaty(S.player, lpWith[0]).truce; chan = `We have made peace with ${lpWith.map(x => R(x).n).and()}${lp.won ? ' on our terms' : lp.lost ? ' on theirs' : ''}.${tr > S.day ? ` The truce binds both sides until ${monthYear(tr)}.` : ''}${hates ? ` Meanwhile ${hates}.` : ''}`; }
+  else if (rvAct && rvAct.k === 'rebels' && SITES[rvAct.p]) chan = `${capThe(R(S.rival.id).n)}, our rival, is working against us: its silver stirred up trouble in ${SITES[rvAct.p].n} this season. Keep our friends close.`;
+  else if (rvAct && rvAct.k === 'ally' && R(rvAct.o)) chan = `Envoys of ${theN(R(S.rival.id).n)}, our rival, have been whispering against us at the court of ${theN(R(rvAct.o).n)}. A gift there would not be wasted.`;
   else if (rv) chan = `${R(rv).n} has made itself our rival. It will work against us at every court; keep our friends close and our walls strong.`;
   else if (hates) chan = aimed ? `${hates}, and our claim on them will not mend it. If we mean to press it, better before they find allies.` : `${hates}. A gift, a marriage or a strong alliance would be wise.`;
   else if ((S.envoys || []).some(e => R(e.to) && R(e.to).alive)) chan = `Our envoys are on the road to ${(S.envoys || []).filter(e => R(e.to) && R(e.to).alive).map(e => R(e.to).n).filter((n, k, a) => a.indexOf(n) === k).slice(0, 3).and()}.`;
+  else if (arming) chan = `${capThe(arming[0].n)} is calling out its lords against us. If we mean to fight them, they will not be taken unready; if we do not, a word of peace would send those men home.`;
   else chan = quiet;
   out.push(['chancellor', chan, 'diplo']);
   // marshal
@@ -9062,7 +9112,11 @@ function councilReports() {
   // (an ally, a truce, an enemy, or a giant who bears no grudge), and in between he reports on the realm's own men and walls
   const men = Math.round(sum(Object.values(S.armies).filter(a => a.o === S.player && !a.garrison), armyMen)); const restless = false; const turn = Math.floor(S.day / 90) % 3;
   let mar;
-  if (wars.length) mar = `We are at war with ${wars.map(w => { const t = sideOf(w, S.player) === 'a' ? w.d : w.a; return t.map(x => R(x) ? R(x).n : '?').join(', '); }).join(' and ')}. ${(() => { const L = S.stats.lastLost; const fresh = L && S.day - L.day < 90; return fresh ? `We were beaten at ${SITES[L.at].n}${restless ? ', and the men grumble about their pay' : ''}. The men need rest and fresh companies before they face the enemy again.` : restless ? 'The men grumble about their pay.' : 'The men are ready.'; })()}`;   // (v127) not 'ready' a week after a defeat
+  // (v143) a town of ours under siege, or held by the enemy, is the marshal's first word at war: "The men are ready." was all he said through four months of Aberffraw under siege with its walls breached
+  const besieged = myProvs().filter(p => S.prov[p].siege && atWar(S.prov[p].siege.by, S.player)).sort((a, b) => (a === me.cap ? -1 : 0) - (b === me.cap ? -1 : 0))[0];
+  const heldByFoe = myProvs().filter(p => S.prov[p].ctrl && atWar(S.prov[p].ctrl, S.player));
+  const siegeWord = besieged != null ? (() => { const sg = S.prov[besieged].siege; const by = R(sg.by) ? theN(R(sg.by).n) : 'the enemy'; const days = Math.max(1, S.day - (sg.start ?? S.day)); return `${SITES[besieged].n}${besieged === me.cap ? ', our capital,' : ''} is under siege by ${by}${days >= 30 ? `, ${days} days now` : ''}${sg.wall != null && sg.wall <= 10 && effFort(besieged) ? ', and its walls are breached' : ''}. It must be relieved before it falls.`; })() : heldByFoe.length ? `The enemy holds ${heldByFoe.slice(0, 3).map(p => SITES[p].n).and()}. Until we take ${heldByFoe.length > 1 ? 'them' : 'it'} back, the war goes their way.` : '';
+  if (wars.length) mar = `We are at war with ${[...new Set(wars.flatMap(w => (sideOf(w, S.player) === 'a' ? w.d : w.a).map(x => R(x) ? theN(R(x).n) : '?')))].and()}. ${(() => { const L = S.stats.lastLost; const fresh = L && S.day - L.day < 90; if (siegeWord) return fresh ? `We were beaten at ${SITES[L.at].n}. ${siegeWord}` : siegeWord; return fresh ? `We were beaten at ${SITES[L.at].n}${restless ? ', and the men grumble about their pay' : ''}. The men need rest and fresh companies before they face the enemy again.` : restless ? 'The men grumble about their pay.' : 'The men are ready.'; })()}`;   // (v127) not 'ready' a week after a defeat
   else if (big && big[1] > myS * 1.5) {
     const bn = R(big[0]).n, o = Math.round(rel(big[0], S.player)), t = treaty(S.player, big[0]); const cap = me.cap != null ? S.prov[me.cap].fort : null;
     const walls = cap == null ? '' : cap === 0 ? `${SITES[me.cap].n} stands open, without walls: one siege and we are lost.` : cap === 1 ? `${SITES[me.cap].n} has town walls and no castle. Stronger works there would let us sleep easier.` : `${SITES[me.cap].n} has a ${FORT_NAMES[cap].toLowerCase()}: it would hold while help came.`;
@@ -9082,7 +9136,9 @@ function councilReports() {
   const angry = FKEYS.filter(k => (me.anger || {})[k] >= 1);
   // (v126) what the watchmen saw within the last season, the largest host first; an old sighting is not news
   const sighted = Object.entries(S.seenArmies || {}).map(([id, v]) => [S.armies[id], v]).filter(([a, v]) => a && R(a.o) && R(a.o).alive && typeof v === 'object' && S.day - v.d < 90 && !a.atSea).map(x => x[0]).sort((a, b) => armyMen(b) - armyMen(a))[0];
-  out.push(['spymaster', S.plot && S.plot.warned ? `The plotters among the ${FACTIONS[S.plot.f].n.toLowerCase()} are still at large. Guard yourself.` : angry.length ? `The ${angry.map(k => FACTIONS[k].n.toLowerCase()).join(' and ')} are angry. Angry men plot.` : sighted ? `My watchmen count ${fmt(Math.round(armyMen(sighted)))} men of ${R(sighted.o).n} at ${SITES[sighted.loc].n}${S.prov[sighted.loc].o === S.player || S.prov[sighted.loc].ctrl === S.player ? ', on our own soil' : atWar(sighted.o, S.player) ? '' : ', close to our border'}.` : ['All is quiet, as far as my people can tell.', 'My people hear nothing worth your ear this season.', 'The taverns and the great halls are dull this season, majesty: no plots that I can find.'][Math.floor(S.day / 90) % 3], 'realm:estates']);
+  const armWord = arming ? `${capThe(arming[0].n)} is arming against us${me.claims[arming[0].id] || (me.fabricating && me.fabricating.on === arming[0].id) ? ': word of our claim has reached them' : ''}. My people count ${(Math.round(arming[1] / 50) * 50).toLocaleString('en')} men under its banners${arming[0].fearFrom != null && arming[0].fearFrom < arming[1] * 0.8 ? `, where it kept ${(Math.round(arming[0].fearFrom / 50) * 50).toLocaleString('en')}` : ''}${arming[0].gold >= 150 && !Object.values(S.armies).some(a => a.o === arming[0].id && a.hired) ? ', and it has silver enough to hire a company the day war comes' : ''}.` : '';
+  const silverWord = rvAct && rvAct.k === 'rebels' && SITES[rvAct.p] ? `Silver from ${theN(R(S.rival.id).n)} was at work in ${SITES[rvAct.p].n} this season, stirring up trouble. My people are watching for the men who carry it.` : '';
+  out.push(['spymaster', S.plot && S.plot.warned ? `The plotters among the ${FACTIONS[S.plot.f].n.toLowerCase()} are still at large. Guard yourself.` : armWord ? armWord : angry.length ? `The ${angry.map(k => FACTIONS[k].n.toLowerCase()).join(' and ')} are angry. Angry men plot.` : silverWord ? silverWord : sighted ? `My watchmen count ${fmt(Math.round(armyMen(sighted)))} men of ${R(sighted.o).n} at ${SITES[sighted.loc].n}${S.prov[sighted.loc].o === S.player || S.prov[sighted.loc].ctrl === S.player ? ', on our own soil' : atWar(sighted.o, S.player) ? '' : ', close to our border'}.` : ['All is quiet, as far as my people can tell.', 'My people hear nothing worth your ear this season.', 'The taverns and the great halls are dull this season, majesty: no plots that I can find.'][Math.floor(S.day / 90) % 3], 'realm:estates']);
   // chaplain
   const hot = myProvs().slice().sort((a, b) => S.prov[b].unrest - S.prov[a].unrest)[0];
   const other = myProvs().filter(p => S.prov[p].rel !== me.rel).length;
@@ -9624,7 +9680,7 @@ function armyInView(id) { const a = S.armies[id]; const ob = $('#orderBar'); if 
 function hideOrder() { $('#orderBar').hidden = true; lastOrderHtml = ''; updateFeedVisibility(); }
 function armyStatus(a) {
   if (a.must > 0) return `Mustering at ${SITES[a.loc].n} — ready in ${a.must} days`;
-  if (a.rout > 0) return `Routed — falling back to regroup (${a.rout} days)`;
+  if (a.rout > 0) return a.orderly ? `Falling back in good order (${a.rout} day${a.rout > 1 ? 's' : ''} before it takes orders)` : `Routed — falling back to regroup (${a.rout} days)`;
   if (a.garrison) return `Garrisoned in the ${FORT_NAMES[S.prov[a.loc].fort].toLowerCase()} of ${SITES[a.loc].n}${S.prov[a.loc].siege ? ' · under siege' : ''}`;
   if (a.chase && S.armies[a.chase]) { const t = S.armies[a.chase]; return `Hunting the army of ${R(t.o).n} (${fmtK(armyMen(t))} men)${a.path.length ? ' · heading for ' + SITES[a.path[a.path.length - 1]].n : ' · lying in wait at ' + SITES[a.loc].n}`; }
   if (a.path.length) { const days = a.edge - a.prog + sum(a.path.slice(1).map((p, i) => { const e = SITES[a.path[i]].adj.find(x => x[0] === p); return e ? edgeDays(a, a.path[i], p, e[1], e[2]) : 3; })); return `${a.atSea || a.edgeSea ? 'Sailing' : 'Marching'} to ${SITES[a.path[a.path.length - 1]].n} — ${days} days`; }
@@ -10089,12 +10145,16 @@ function warOdds(id) {
   // (v142) the company of sellswords they will hire the day war is declared (Standard and Hard): named and counted here, so the verdict holds
   // on the first day of the war. (In the owner's game the panel said the odds favoured him, and 700 gallowglass were hired within the hour.)
   let company = null; { const rr = R(id); if (rr && typeof standsAgainst === 'function' && typeof companyPlan === 'function' && !atWar(id, S.player) && !rr.rebel && standsAgainst(id, true) > 0 && (rr.gold >= 150 || rr.fearDay > S.day - 120) && !Object.values(S.armies).some(a => a.o === id && a.hired)) company = companyPlan(id); }
-  const coS = company ? armyPower({ o: id, mil: company.mil, units: company.units, mor: 0.9, xp: 45, gen: null }) : 0;
-  const theirS = realmStrength(id) + coS + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
+  // (v143) strength is hostStrength, the measure the battle screen shows, and the verdict's steps follow what battles between hosts
+  // of such strength really bring (half as strong again wins nearly nine in ten; a sixth more, about two in three). On the old
+  // measure "You are stronger, but not by much" came before two battles at "about 97%" (H33 A4).
+  const coS = company ? hostStrength({ o: id, mil: company.mil, units: company.units, mor: 0.9, xp: 45, gen: { mar: 6, traits: [] } }) : 0;
+  const theirOwn = realmHost(id) + coS;
+  const theirS = theirOwn + sum(theirAllies, o => realmHost(o) * allyW(o)), myS = realmHost(S.player);
   const ratio = myS / Math.max(1, theirS);
-  const v = ratio >= 1.6 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger.'] : ratio >= 1.1 ? ['The odds favour you', 'var(--good)', 'You are stronger, but not by much: a lost battle could turn it.'] : ratio >= 0.85 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.55 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
+  const v = ratio >= 1.5 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger: it should win the field, if it meets them together.'] : ratio >= 1.15 ? ['The odds favour you', 'var(--good)', 'You are the stronger, and should win more battles than you lose; a lost battle could still turn it.'] : ratio >= 0.87 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.65 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
   { const both = theirAllies.filter(o => treaty(o, S.player).ally && allyChoice(o, S.player, id) !== id); if (both.length) v[2] += ` ${both.map(o => R(o).n).join(' and ')} ${both.length > 1 ? 'are' : 'is'} sworn to both of you and will stand aside.`; }
-  if (ratio < 0.85 && myS / Math.max(1, realmStrength(id)) >= 1.1) v[2] = `Alone they are no match for you. The danger is their friends (${theirAllies.filter(o => allyW(o) > 0).map(o => R(o).n).and()}): if they march, expect the worst; if they stay at home, the war is yours.`;
+  if (ratio < 0.87 && myS / Math.max(1, theirOwn) >= 1.15) v[2] = `Alone they are no match for you. The danger is their friends (${theirAllies.filter(o => allyW(o) > 0).map(o => R(o).n).and()}): if they march, expect the worst; if they stay at home, the war is yours.`;
   // men, and how many of them stand within reach of the other side's lands: a month's march or less (horsemen ride half as far again)
   const myLand = myProvs(), theirLand = provsOf(id);
   const near = (a, land) => { const km = armySpeed(a) * REACH_DAYS; return land.some(p => kmBetween(a.loc, p) < km); };
@@ -10115,12 +10175,14 @@ function warWarningHtml(id) {
   const me = ME(); const r = R(id); const t = treaty(S.player, id); const o = warOdds(id);
   const cb = warCause(id);
   const capThreat = Object.values(S.armies).filter(a => a.o === id || o.theirAllies.includes(a.o)).some(a => kmBetween(a.loc, me.cap) < 700);
-  const sideBox = (n, s, list, men, nearMen, whose, extra) => `<div class="side"><div class="nm">${esc(n)}</div><div class="men">${fmtK(Math.round(s * 10))}<small> strength</small></div><div class="note"><b>${fmtK(Math.round(men))} men</b>, ${fmtK(Math.round(nearMen))} of them within reach of ${whose} lands${extra ? `<br>+ about ${fmtK(Math.round(extra))} men from allies` : ''}</div><div class="note">${list.length ? 'With ' + list.map(x => esc(R(x).n)).and() : 'No allies'}</div></div>`;
+  const sideBox = (n, s, list, men, nearMen, whose, extra) => `<div class="side"><div class="nm">${esc(n)}</div><div class="men">${fmtK(Math.round(s))}<small> strength</small></div><div class="note"><b>${fmtK(Math.round(men))} men</b>, ${fmtK(Math.round(nearMen))} of them within reach of ${whose} lands${extra ? `<br>+ about ${fmtK(Math.round(extra))} men from allies` : ''}</div><div class="note">${list.length ? 'With ' + list.map(x => esc(R(x).n)).and() : 'No allies'}</div></div>`;
   let h = `<div class="warVerdict" style="border-color:${o.v[1]}"><b style="color:${o.v[1]}">${o.v[0]}</b><span>${o.v[2]}</span></div>`;
   h += `<div class="bf" style="margin:8px 0">${sideBox('You', o.myS, [], o.myMen, o.myNear, 'their')}${sideBox(r.n, o.theirS, o.theirAllies, o.theirMen, o.theirNear, 'your', o.allyMen)}</div>`;
-  h += `<div class="note">Strength weighs every army by its troops (armoured men and knights count for far more than levies), morale, experience and general, so it is not a head count. "Within reach" means within about ${REACH_DAYS} days' march: about ${fmt(22 * REACH_DAYS)} km for an army on foot, ${fmt(36 * REACH_DAYS)} km for horsemen.</div>`;
+  h += `<div class="note">Strength is what a host is worth in seasoned spearmen, the same figure the battle screen shows. A levy or a bowman counts for about two fifths of one, a man-at-arms or a knight for well over one; experience, spirits and the general's war skill move it. It counts every army, wherever it stands, and does not know the ground: whoever defends has the better of an even fight. "Within reach" means within about ${REACH_DAYS} days' march: about ${fmt(22 * REACH_DAYS)} km for an army on foot, ${fmt(36 * REACH_DAYS)} km for horsemen.</div>`;
   const notes = [];
   if (o.ratio >= 1.1 && o.myNear < o.myMen * 0.6 && o.myNear < (o.theirNear + o.allyMen) * 0.9) notes.push(`⚠ Most of your army is far from the fighting: near their lands you have ${fmtK(Math.round(o.myNear))} men against their ${fmtK(Math.round(o.theirNear + o.allyMen))}. Bring your armies home before you strike.`);
+  // (v143) the count of strength cannot see the ground: a host of this size lost three battles in four attacking Aberffraw in its hills, and won two in three on open ground
+  { const tc = r.cap != null ? SITES[r.cap].t : null; if ((tc === 'h' || tc === 'm') && o.ratio < 1.6 && !t.ally) notes.push(`⚠ ${SITES[r.cap].n}, their capital, stands in ${tc === 'm' ? 'the mountains' : 'hill country'}: a host that defends there fights well above its strength. Meet them on open ground if you can, or bring more men than an even count asks.`); }
   if (o.company) notes.push(`⚠ ${capThe(r.n)} has the silver to hire the ${o.company.n} (${fmt(o.company.men)} men) the day you declare. They are counted above.`);
   if (t.ally) notes.push('⚠ They are your ALLY. Breaking an alliance: stability −15, nobles −10, prestige −25, and no one will trust you.');
   else if (t.nap) notes.push(`⚠ You have a pact of non-aggression with ${r.n}. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less.`);
@@ -10392,7 +10454,7 @@ const ACT = {
     askConfirm({ title: kind === 'surrender' ? 'Accept their price?' : 'Send peace terms?', text: txt + (kind === 'surrender' ? '' : ` Your envoys need about ${envoyDays(them[0])} days to reach them; the answer depends on the war at that time.`), ok: kind === 'surrender' ? (enemyPrice(w).gold > 0 ? 'Pay it and make peace' : 'Accept and make peace') : 'Send the envoys', danger: kind === 'surrender', fn: () => { if (kind === 'surrender') { offerPeace(w, terms); toast('You pay their price. Peace is signed.', 'bad'); staticDirty = true; renderSheet(); return; } if (envoyPending(them[0], 'peace')) { toast('Your envoys are already negotiating.', 'bad'); return; } const d = sendEnvoy(them[0], 'peace', { war: w.id, terms, desc: kind === 'white' ? 'Both sides keep what they held before the war.' : kind === 'take' ? `${terms.cede.map(p => SITES[p].n).and()} ${terms.cede.length > 1 ? 'are' : 'is'} yours.` : kind === 'gold' ? `They pay ${terms.gold} gold.` : 'They will pay you tribute.' }); toast(`Envoys carry your terms to ${R(them[0]).n}. An answer in about ${d} days.`, 'good'); renderSheet(); } }); },
   diplo: arg => { const [id, k, terms] = arg.split(':'); if (k === 'trade' && tradeFull()) { toast('Your merchants are fully committed. End an agreement under Realm → Trade first.', 'bad'); return; } const [title, text] = DIPLO_TEXT[k](id); const envoy = ENVOY_WHAT[k];
     const html = envoy ? `${esc(text)}${k === 'trade' ? `<div class="note">Worth about <b>${dealValue(id, terms || 'fair').toFixed(1)} gold a month</b>.</div>` : ''}${factorsHtml(diploFactors(id, k, { terms }), id)}<div class="note">Your envoys need about ${envoyDays(id)} days to reach ${esc(R(id).n)}. Their answer will come back to you.</div>` : (k === 'war' ? warWarningHtml(id) : esc(text).replace(/\n/g, '<br>'));
-    askConfirm({ title, text: html, html: true, ok: k === 'war' ? (warOdds(id).ratio < 0.85 || treaty(S.player, id).ally ? 'Declare war anyway' : 'Declare war') : k === 'embargo' ? 'Declare the embargo' : k === 'freedom' ? 'Refuse the tribute' : envoy ? 'Send the envoys' : k === 'gift' ? 'Send the gift' : 'Confirm', danger: k === 'war' || k === 'breakAlly' || k === 'freedom' || k === 'embargo', fn: () => diploAction(id, k, terms) }); },
+    askConfirm({ title, text: html, html: true, ok: k === 'war' ? (warOdds(id).ratio < 0.87 || treaty(S.player, id).ally ? 'Declare war anyway' : 'Declare war') : k === 'embargo' ? 'Declare the embargo' : k === 'freedom' ? 'Refuse the tribute' : envoy ? 'Send the envoys' : k === 'gift' ? 'Send the gift' : 'Confirm', danger: k === 'war' || k === 'breakAlly' || k === 'freedom' || k === 'embargo', fn: () => diploAction(id, k, terms) }); },
   askAid: arg => { const [id, wid] = arg.split(':'); const w = S.wars.find(x => x.id === wid); if (!w) return; const g = aidCost(id, w); const foe = (sideOf(w, S.player) === 'a' ? w.d : w.a)[0];
     askConfirm({ title: `Ask ${R(id).n} for an army?`, text: `Your envoys carry ${g} gold as a war subsidy, paid only if they agree. If they do, one army marches to fight ${R(foe).n} beside you, sized to the war and to how much they like you; their own lands stay out of the war. Your envoys need about ${envoyDays(id)} days.`, ok: 'Send the envoys', fn: () => { const d = sendEnvoy(id, 'aid', { war: wid, gold: g }); toast(d < 0 ? 'Your envoys are already on their way.' : `Envoys ride for ${R(id).n}.`, d < 0 ? 'bad' : 'good'); renderSheet(); } }); },
   cancelDeal: id => askConfirm({ title: `End the trade agreement with ${R(id).n}?`, text: 'You lose its income and they will be offended (opinion −10).', ok: 'End the agreement', danger: true, fn: () => { setTreaty(S.player, id, 'trade', false); addRel(S.player, id, -10); toast(`Trade with ${R(id).n} ends.`); renderSheet(); } }),
@@ -11220,8 +11282,8 @@ function rivalMonthly() {
   if (S.day < rv.next || atWar(S.player, rv.id)) return;
   rv.next = S.day + 360 + Math.round(rnd() * 360);
   const k = rnd() < 0.15 ? 'insult' : pick(['ally', 'rebels', 'race']);
-  if (k === 'ally') { const al = Object.keys(me.tr).filter(o => me.tr[o].ally && R(o) && R(o).alive && o !== rv.id); if (al.length) { const o = pick(al); addRel(S.player, o, -12); log(`Envoys from ${r.n} have been seen at the court of ${R(o).n}, your ally, whispering against you. ${R(o).n}'s opinion of you falls.`, 'warn', R(o).cap, 'me'); return; } }
-  if (k === 'rebels') { const ps = myProvs().filter(p => SITES[p].adj.some(x => S.prov[x[0]] && S.prov[x[0]].o === rv.id)); const p = (ps.length ? ps : myProvs())[0]; if (p != null) { S.prov[p].unrest += 15; log(`Silver from ${r.n} is stirring up trouble in ${SITES[p].n} (unrest +15).`, 'warn', p, 'me'); return; } }
+  if (k === 'ally') { const al = Object.keys(me.tr).filter(o => me.tr[o].ally && R(o) && R(o).alive && o !== rv.id); if (al.length) { const o = pick(al); addRel(S.player, o, -12); rv.act = { day: S.day, k: 'ally', o }; log(`Envoys from ${r.n} have been seen at the court of ${R(o).n}, your ally, whispering against you. ${R(o).n}'s opinion of you falls.`, 'warn', R(o).cap, 'me'); return; } }
+  if (k === 'rebels') { const ps = myProvs().filter(p => SITES[p].adj.some(x => S.prov[x[0]] && S.prov[x[0]].o === rv.id)); const p = (ps.length ? ps : myProvs())[0]; if (p != null) { S.prov[p].unrest += 15; rv.act = { day: S.day, k: 'rebels', p };   /* (v143) remembered, so the council does not call the season quiet (H33 A5) */ log(`Silver from ${r.n} is stirring up trouble in ${SITES[p].n} (unrest +15).`, 'warn', p, 'me'); return; } }
   if (k === 'insult') { queueEvent('rivalInsult', { id: rv.id }); return; }
   const mine = reignRank(), theirs = (S.rank || []).findIndex(x => x.id === rv.id) + 1;
   if (theirs && theirs < mine) log(`${r.n}, your rival, stands ${ordinal(theirs)} among the realms of the world. You are ${ordinal(mine)}.`, 'warn', null, 'me');
@@ -13165,7 +13227,7 @@ function tvPanel(force) {
   else if (TV.more && sb && tAlive(sb)) body = tvBlockCard(sb, T.phase === 'deploy') + '<div class="btnrow"><button class="btn sm" data-act="tvLess">Done</button></div>';
   else if (T.phase === 'deploy') {
     const cmd = T.cmd[ps]; const oc = T.cmd[os];
-    if (TV.cmp) { body += tvCompareHtml() + `<div class="btnrow"><button class="btn sm" data-act="tvCmp">Back</button><button class="btn primary sm" data-act="tvBegin">Begin the battle</button></div>`; }
+    if (TV.cmp) { const amb = typeof pilgrimAmbushOf === 'function' ? pilgrimAmbushOf(TV.bt) : null; body += tvCompareHtml() + `<div class="btnrow"><button class="btn sm" data-act="tvCmp">Back</button><button class="btn primary sm" data-act="tvBegin">Begin the battle</button><button class="btn sm" data-act="tvAuto">${amb ? `Leave it to ${esc(amb.a.gen ? amb.a.gen.name : 'the captain')}` : 'General fights it'}</button></div>`; }
     else {
     body += tvOddsHtml().replace('</div>', ` <button class="lnk" data-act="tvCmp">Compare forces</button></div>`);
     body += `<div class="btnrow tBegin"><button class="btn primary" data-act="tvBegin">Begin the battle</button><button class="btn" data-act="tvAuto">${(() => { const amb = typeof pilgrimAmbushOf === 'function' ? pilgrimAmbushOf(TV.bt) : null; return amb ? `Leave it to ${esc(amb.a.gen ? amb.a.gen.name : 'the captain')}` : 'General fights it'; })()}</button>${undo}</div>`;
@@ -13215,8 +13277,8 @@ function tvResult() {
   const fate = sd => { const c = T.cmd[sd]; return c.fate ? `${sd === ps ? 'Your' : 'Their'} ${c.ruler ? (sd === ps ? 'sovereign' : 'ruler') : 'general'}, ${esc(c.name)}, ${c.fate === 'killed' ? 'was killed in the fighting' : 'was taken prisoner'}.` : ''; };
   const moments = T.log.filter(x => x.k !== 'info').slice(-5);
   // what the day is worth in the war: shown, so a victory in the field is felt as one
-  const ws = (() => { try { const foe = sideRealm(bt, os); const war = foe && warBetween(S.player, foe.id); if (!war) return ''; const g = Math.round(won ? battleScoreGain(foe.id, lost(os), lost(ps)) : battleScoreGain(S.player, lost(ps), lost(os))); return `<div class="note"><b>War score ${won ? '+' : '−'}${g}</b> for this battle${won && g >= 10 ? ': a heavy blow to their army' : ''}.</div>`; } catch (e) { return ''; } })();
-  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${tacFortuneNote(T, ps) ? `<div class="note">${tacFortuneNote(T, ps)}</div>` : ''}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
+  const ws = (() => { try { const foe = sideRealm(bt, os); const war = foe && warBetween(S.player, foe.id); if (!war) return ''; const g = Math.round(won ? battleScoreGain(foe.id, lost(os), lost(ps)) : battleScoreGain(S.player, lost(ps), lost(os))); if (T.unfought) return `<div class="note">No battle was fought: your army falls back in good order${Math.min(1, g) ? ' (<b>war score −1</b>)' : ''}. It is not counted as a defeat.</div>`; return `<div class="note"><b>War score ${won ? '+' : '−'}${g}</b> for this battle${won && g >= 10 ? ': a heavy blow to their army' : ''}.</div>`; } catch (e) { return ''; } })();
+  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${!T.unfought && tacFortuneNote(T, ps, won) ? `<div class="note">${tacFortuneNote(T, ps, won)}</div>` : ''}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
 }
 // ---- how strong is a block, really: numbers × quality × spirit ----
 function tvQual(b) { return tIsRanged(b) ? Math.sqrt((b.atk + (b.ra || 0) * 0.6) * (b.def + 1)) : Math.sqrt(b.atk * b.def); }
@@ -13231,12 +13293,14 @@ function tvSidePow(sd) {
   let worth = sum(bl, tvPow) / TV_LEVY / men;
   if (!T._defSet) { const other = sum(T.blocks.filter(b => b.sd !== sd && tAlive(b) && b.st === 'ok'), b => b.men); worth *= clamp(Math.pow(men / Math.max(1, other), 0.3), 0.7, 1.4); if (T.defender === sd) worth *= TBAL.defMor; }
   return men * Math.sqrt(Math.max(0.05, worth)); }
+// (v143) the figure shown as "Fighting strength": the host's worth in seasoned spearmen as the warning before a war gives it, by the men still in the ranks
+function tvSideStr(sd) { const T = TV.T; if (!T.str0 || !T.men0 || !T.men0[sd]) return tvSidePow(sd); const men = sum(T.blocks.filter(b => b.sd === sd && tAlive(b) && b.st === 'ok'), b => b.men); return T.str0[sd] * men / T.men0[sd]; }
 function tvWordQ(q) { return q >= 6 ? 'elite' : q >= 4.6 ? 'good' : q >= 3.4 ? 'regular' : 'raw levies'; }
 function tvWordM(m) { return m >= 0.8 ? 'very steady' : m >= 0.6 ? 'steady' : m >= 0.42 ? 'shaky' : 'brittle'; }
 function tvSideStats(sd) {
   const bl = TV.T.blocks.filter(b => b.sd === sd && tAlive(b) && b.st !== 'gone'); const men = sum(bl, b => b.men) || 1;
   const w = f => sum(bl, b => f(b) * b.men) / men;
-  return { men: sum(bl, b => b.men), q: w(tvQual), mor: w(b => b.mor0), xp: w(b => b.xp || 0), horse: sum(bl.filter(b => b.cls === 'cav'), b => b.men), bows: sum(bl.filter(b => tIsRanged(b)), b => b.men), pow: tvSidePow(sd) };
+  return { men: sum(bl, b => b.men), q: w(tvQual), mor: w(b => b.mor0), xp: w(b => b.xp || 0), horse: sum(bl.filter(b => b.cls === 'cav'), b => b.men), bows: sum(bl.filter(b => tIsRanged(b)), b => b.men), pow: tvSidePow(sd), str: tvSideStr(sd) };
 }
 function tvGeneralSays() {
   const T = TV.T; const me = tvSideStats(TV.ps), th = tvSideStats(T.os); const L = [];
@@ -13244,12 +13308,16 @@ function tvGeneralSays() {
   if (outnum >= 2.2 && better >= 1.6) L.push('Their men will break easily, but if they get round our flanks we are lost. Keep our back to woods or high ground.');
   else if (outnum >= 1.4 && better < 1.3) L.push('They have the numbers. Hold good ground and make them come to us.');
   else if (outnum <= 0.6 && better <= 0.8) L.push('We have the numbers, but theirs are the better men. Wrap round them before they cut through our line.');
-  if (pr >= 1.6) L.push('We have the better of them: strike before they find their courage.');
-  else if (pr <= 0.6) L.push('This is a fight we should not be in. If we must, choose the ground with care.');
+  // (v143) his verdict follows his own estimate once he has weighed the odds: "An even match" stood beside "about 90%" and beside "about 25%" (H33 A3)
+  const od = TV.odds && TV.odds.T === T && TV.odds.n >= TV.odds.N && T.phase === 'deploy' && !(typeof pilgrimAmbushOf === 'function' && pilgrimAmbushOf(TV.bt)) ? TV.odds.w / TV.odds.n : null; let verdict = '';
+  if (od != null) verdict = od >= 0.78 ? 'We have the better of them: strike before they find their courage.' : od >= 0.62 ? 'The day should be ours, if the line holds.' : od >= 0.4 ? 'An even match. The ground and the plan will decide it.' : od >= 0.2 ? 'The odds are against us. If we must fight, choose the ground with care.' : 'This is a fight we should not be in.';
+  else if (pr >= 1.6) verdict = 'We have the better of them: strike before they find their courage.';
+  else if (pr <= 0.6) verdict = 'This is a fight we should not be in. If we must, choose the ground with care.';
+  if (verdict) L.unshift(verdict);
   if (me.horse > th.horse * 2 && me.horse > 150) L.push('Our horse can ride round them.');
   else if (th.horse > me.horse * 2 && th.horse > 150) L.push('Watch their horse: keep spearmen on our flanks.');
   if (me.bows > th.bows * 2 && me.bows > 200) L.push('Our archers can bleed them before the lines meet.');
-  if (!L.length) L.push('An even match. The ground and the plan will decide it.');
+  if (!L.length) L.push(od == null ? 'I am still weighing them.' : 'An even match. The ground and the plan will decide it.');
   return L.slice(0, 2).join(' ');
 }
 function tvCompareHtml() {
@@ -13263,8 +13331,8 @@ function tvCompareHtml() {
     ${row('Experience', me.xp >= 30 ? 'veterans' : me.xp >= 10 ? 'seasoned' : 'green', th.xp >= 30 ? 'veterans' : th.xp >= 10 ? 'seasoned' : 'green', cmp(me.xp + 5, th.xp + 5, 1.5))}
     ${row('Horse', fmt(Math.round(me.horse)), fmt(Math.round(th.horse)), cmp(me.horse + 1, th.horse + 1, 1.3))}
     ${row('Archers', fmt(Math.round(me.bows)), fmt(Math.round(th.bows)), cmp(me.bows + 1, th.bows + 1, 1.3))}
-    ${row('<b>Fighting strength</b>', `<b>${fmtK(Math.round(me.pow))}</b>`, `<b>${fmtK(Math.round(th.pow))}</b>`, cmp(me.pow, th.pow))}</table>
-    <div class="note">Fighting strength weighs each man by his quality and spirit (a fresh levy is worth one, a knight four or more), and counts numbers for more than they seem: a bigger host can wrap round a smaller one, and its men take heart.</div>
+    ${row('<b>Fighting strength</b>', `<b>${fmtK(Math.round(me.str))}</b>`, `<b>${fmtK(Math.round(th.str))}</b>`, cmp(me.str, th.str))}</table>
+    <div class="note">Fighting strength is what a host is worth in seasoned spearmen, the same figure the warning before a war shows. A levy or a bowman counts for about two fifths of one, a man-at-arms or a knight for well over one; experience, spirits and the commander's war skill move it. The ground, who defends and the fortune of the day are in the general's estimate, not here.</div>
     <div class="tSays">“${esc(tvGeneralSays())}”</div></div>`;
 }
 ACT.tvCmp = () => { if (!TV) return; TV.cmp = !TV.cmp; tvPanel(true); };
@@ -13334,7 +13402,7 @@ function tvApplyPlan(k) {
 }
 ACT.tvPlan = k => { if (!TV || TV.T.phase !== 'deploy') return; tvApplyPlan(k); };
 const tvPilgrims = () => !!(TV && [...TV.bt.A, ...TV.bt.B].some(id => S.armies[id] && S.armies[id].pilgrim));   // (v130) the outlaws on the pilgrims' road: there is nowhere to run
-ACT.tvWithdraw = () => { if (!TV) return; askConfirm({ title: 'Withdraw before the battle?', text: tvPilgrims() ? `There is nowhere to run: if your men give way, the outlaws carry off ${ME().ruler.name}.` : 'Your army falls back without a fight. You lose the field, but very few men.', ok: 'Withdraw', fn: () => { const T = TV.T; T.phase = 'battle'; T.over = T.os; T.why = 'withdraw'; } }); };
+ACT.tvWithdraw = () => { if (!TV) return; askConfirm({ title: 'Withdraw before the battle?', text: tvPilgrims() ? `There is nowhere to run: if your men give way, the outlaws carry off ${ME().ruler.name}.` : 'Your army falls back in good order, without a fight. You give up the field, and any siege of yours here is lifted; a few stragglers are lost, and the men need some days on the road before they will take orders again. It is not counted as a defeat.', ok: 'Withdraw', fn: () => { const T = TV.T; T.phase = 'battle'; T.over = T.os; T.why = 'withdraw'; T.unfought = !tvPilgrims(); } }); };
 // ---- actions ----
 ACT.tvSpeed = v => { if (!TV) return; TV.T.speed = +v; tvPanel(true); };
 ACT.tvGroup = k => { if (!TV) return; const g = tvGroups().find(x => x[0] === k); if (!g) return; const same = TV.group === k && (TV.selSet || []).length === g[2].length; tvSetSel(same ? [] : g[2].map(b => b.id), same ? null : k); };
@@ -15557,14 +15625,14 @@ const GUIDE = [
 <ul>
 <li><b>Look at the ground.</b> Lighter, contoured ground is higher. Dark clumps are woods. If there is a hill near the defender, he will stand on it.</li>
 <li><b>The defender has an edge:</b> he chose the field, so his men stand a little firmer. Between even armies he wins about three times in five, and more often from a hill or in a small battle. Bring more men, better troops or a cleverer plan when you attack.</li>
-<li><b>Your general's estimate</b> sits at the top: how likely he thinks victory is. Against hopeless odds you can <b>withdraw</b> before a blow is struck and lose very few men.</li>
+<li><b>Your general's estimate</b> sits at the top: how likely he thinks victory is. Against poor odds you can <b>withdraw</b> before a blow is struck: the army falls back in good order towards home, gives up the field and any siege there, loses a few stragglers and takes no orders for five days. It is not counted as a defeat.</li>
 <li><b>Fortune has its say.</b> No battle is certain. On the day one side's men fight above themselves and the other's below, and the estimate allows for it. Against a like army, a quarter more men wins about three battles in four, half as many again about seven in eight, and twice as many almost always. When fortune decided the day, the result tells you so.</li>
-<li><b>Outnumbered enemies run.</b> An army far weaker than yours rarely stands: it tries to slip away before battle, leaving stragglers. Horsemen help them escape and help you catch them. Caught, they fight with their spirit low.</li>
+<li><b>Outnumbered enemies run.</b> An army far weaker than yours rarely stands: it tries to slip away before battle, leaving stragglers. Horsemen help them escape and help you catch them. Caught, they fight with their spirit low. A small force your general is all but certain to beat is brushed aside without a battle screen: the chronicle tells you of it.</li>
 <li><b>Pick a plan</b> and your army forms up in one tap: a solid line, holding the hill (digging in), a strong left or right wing that attacks while the other holds, hammer and anvil (the foot hold while the horse sweep round), archers forward, or an all-out attack. Adjust anything afterwards.</li>
 <li><b>Deploy:</b> drag blocks anywhere inside the gold area. Tap a group (left wing, centre, right wing, horse, archers, foot, all) and drag one of its blocks to move the whole group.</li>
 <li>A skilled general (war skill 6 or more) <b>reads the enemy's plan</b> before the battle.</li>
 <li><b>Your commander</b> can command from the rear (safe, a little steadier everywhere) or fight in the front rank with a block of your choice: the men around him fight harder and hold far longer, a king most of all. But if the battle is lost, a commander in the front rank is taken prisoner (70%) or killed (30%). From the rear he is in danger only if your whole army is destroyed.</li>
-<li>Or tap <b>Let the general fight it</b>, and the battle is decided in an instant by your general, with the same rules.</li>
+<li>Or tap <b>General fights it</b>, and the battle is decided in an instant by your general, with the same rules.</li>
 </ul>
 <h4>During the battle</h4>
 <ul>
