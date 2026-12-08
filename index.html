@@ -955,7 +955,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v144, 2026-12-08';
+const BUILD_ID = 'v145, 2026-12-08';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2075,7 +2075,7 @@ function assignColors() {
 // defence times spirit) counted an archer at 0.80 of a spearman and a light horseman at 0.89 where the engine gives 0.40 and
 // 0.48, and a man-at-arms at 1.41 where it gives 1.60: so a host of kerns and bowmen was reckoned a third stronger than it
 // was, a company of gallowglass a third weaker, and the neighbour that armed "to face him" came out far the stronger.
-const WORTH = { spear: 1, levy: 0.41, maa: 1.6, archer: 0.4, xbow: 0.54, longbow: 0.68, lcav: 0.48, hcav: 1.73, harch: 0.66, camel: 0.67, elephant: 1.99, firelance: 1.14 };
+const WORTH = { spear: 1, levy: 0.41, maa: 1.65, archer: 0.5, xbow: 0.65, longbow: 0.87, lcav: 0.64, hcav: 2.27, harch: 0.83, camel: 0.78, elephant: 2.64, firelance: 1.11 }   /* (v145) fitted again from 13,000 battles under the new rules for horse and bowmen (142: maa 1.6, archer 0.4, xbow 0.54, longbow 0.68, lcav 0.48, hcav 1.73, harch 0.66, camel 0.67, elephant 1.99, firelance 1.14) */;
 function unitWorth(u, vm, vmor, realm) { let m = u.mult * (vm || 1); if (realm && realm.tech) { if (u.base === 'hcav' && realm.tech.lance) m *= 1.07; if (u.cls === 'inf' && realm.tech.plate) m *= 1.07; } return (WORTH[u.base] || 1) * m * Math.pow(vmor || 1, 0.3); }
 function fieldWorth(armies) {
   let w = 0;
@@ -2094,7 +2094,7 @@ function capThe(n) { const t = typeof theN === 'function' ? theN(n) : String(n);
 // (v138) the figures are its own host's worth beside the player's before its hired company joins (the company adds about a third):
 // with a proper host and the company there on the first day, 0.66 gives the owner's own first war about three chances in five, 0.82 two in five.
 // (v139) raised a little (0.66 and 0.82 before): the attacker's general now keeps his horse in hand, which is worth about seven points to him.
-const FEAR = { std: 0.6, hard: 0.85, co: 0.25, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
+const FEAR = { std: 0.64, hard: 0.9, co: 0.25, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
 // (v142) a beaten army: how low its spirit falls, and how fast the player's men take heart again on their own soil when the war has come home
 const SPIRIT = { lo: 0.05, hi: 0.35, home: 3 };
 function standsAgainst(id, asWar) {
@@ -2901,6 +2901,7 @@ function sideAlly(x, y) { for (const w of S.wars) { const sx = sideOf(w, x), sy 
 function checkSiegeStart(a) {
   const p = a.loc, st = S.prov[p];
   if (a.siege || a.must > 0 || a.path.length || a.atSea || a.rout > 0) return;
+  if (!isPlayer(a.o) && a.hungry >= 20) return;   // (v145) men starved out of one siege do not pitch another camp the next morning
   // an enemy troop that is marching away, routed or embarking does not keep the camp from being pitched
   if (armiesAt(p).some(b => hostileArmies(a, b) && !b.garrison && !b.path.length && !(b.rout > 0) && !b.atSea)) return;
   if (hostileProv(a, p) || liberates(a, p)) {
@@ -3544,8 +3545,11 @@ function aiArmies() {
       const cap = realm.cap; const capSg = cap != null && S.prov[cap].siege && S.prov[cap].siege.by !== a.o && atWar(a.o, S.prov[cap].siege.by);
       if (capSg && sum(armiesAt(cap).filter(x => x.siege), armyPower) < armyPower(a) * 1.2) { leaveSiege(a); const res = findPath(a, a.loc, u => u === cap, 90); if (res) { a.path = res.path; a.prog = 0; setEdge(a); } continue; }
       if (a.sup && !a.sup.ok && a.food < 15) { const blk = supplyBlock(a); if (blk && armyPower(blk.army) < armyPower(a) * 0.9) { leaveSiege(a); const res = findPath(a, a.loc, u => u === blk.p, 30); if (res) { a.path = res.path; a.prog = 0; setEdge(a); continue; } } }
-      const threat = nearestEnemyArmy(a, 6);
-      if (!threat || armyPower(threat) < armyPower(a) * 1.2) continue;
+      // (v145) ...a much stronger enemy who is free to come. One who sits in a siege camp of his own is no reason to strike the tents:
+      // in Diarmuid's war Tír Eógain's host opened a siege of Trim and left it at once, because his army lay before Armagh six
+      // days away, went to Kilkenny, came back, and took nothing ("they kept jumping around"). It leaves when he marches.
+      let threat = null; { const myP6 = armyPower(a) * 1.2; for (const k2 in S.armies) { const b = S.armies[k2]; if (b.garrison || b.atSea || b.rout > 0 || !enemies.has(b.o) || !hostileArmies(a, b) || kmBetween(a.loc, b.loc) / 22 >= 6) continue; if (b.siege && !b.path.length && b.loc !== a.loc) continue; if (armyPower(b) >= myP6) { threat = b; break; } } }
+      if (!threat) continue;
       leaveSiege(a);
     }
     const homeHere = S.prov[a.loc].o === a.o || (a.aux && a.auxFor && S.prov[a.loc].o === a.auxFor && !S.prov[a.loc].ctrl);
@@ -4847,12 +4851,12 @@ function momentum(bt, sd) { const men = k => Math.max(1, bt.start[k] - bt.losses
 // ---------- the tactical battle: blocks of men on a living field ----------
 // The field is 200 paces wide and 300 deep. Your army deploys at the bottom, the enemy at the top.
 // Each block is one kind of troop. Blocks march, wheel, charge, shoot, fight, waver and run.
-const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot', cavHoldDef: 1, cavRein: 1, fort: 0.2, fortK: 1, fortM: 0, fortH: 1, gen: 0.02, genCap: 6, morK: 0.4 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
+const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot', cavHoldDef: 1, cavRein: 1, cavPlain: 1, cavImp: 2, cavAgain: 1, cavCycle: 1, cavMeleeT: 6, cavOutT: 5, spearHit: 0.11, spearHitB: 0.2, bow: 1.25, fort: 0.2, fortK: 1, fortM: 0, fortH: 1, gen: 0.02, genCap: 6, morK: 0.4 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
 const TF = { W: 200, H: 300, NX: 40, NY: 60, Y0: 45, Y1: 255 }; // the fighting band shown on screen is Y0..Y1
 const TROLE = {
   levy: { sp: 1.6, run: 2.7, kind: 'foot', light: 1, imp: 0.25 },
-  spear: { sp: 1.5, run: 2.5, kind: 'foot', spear: 1, imp: 0.3 },
-  maa: { sp: 1.5, run: 2.5, kind: 'foot', heavy: 1, imp: 0.45 },
+  spear: { sp: 1.6, run: 2.7, kind: 'foot', spear: 1, imp: 0.3 },   /* (v145) spearmen and men-at-arms keep pace with the levies (they were 1.5 and 2.5) */
+  maa: { sp: 1.6, run: 2.7, kind: 'foot', heavy: 1, imp: 0.45 },
   archer: { sp: 1.8, run: 2.9, kind: 'foot', light: 1, range: 70, rate: 1, imp: 0.15 },
   xbow: { sp: 1.6, run: 2.6, kind: 'foot', light: 1, range: 62, rate: 0.75, pierce: 1.35, imp: 0.15 },
   longbow: { sp: 1.8, run: 2.9, kind: 'foot', light: 1, range: 88, rate: 1.15, imp: 0.15 },
@@ -5103,6 +5107,7 @@ function tacStep(T, dt) {
     if (tContactGap(a, b) <= 1.2) { a.eng.push(b); b.eng.push(a); }
   }
   // movement
+  if (TBAL.cavAgain) for (const b of live) { if (!tIsHorse(b) || !(b.eng0 && b.eng0.length)) continue; if (b.eng.length) { b.freeT = 0; continue; } b.freeT = (b.freeT || 0) + dt; if (b.freeT >= 2.5) { b.eng0 = []; b.freeT = 0; } }   /* (v145) horse that have broken off can charge again (a block could charge each enemy once in a battle) */
   for (const b of live) tMove(T, b, dt);
   // keep friends from standing in each other; stop enemies passing through each other
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
@@ -5139,8 +5144,16 @@ function tMove(T, b, dt) {
     if (!front && b.order.k !== 'withdraw') { b.tTurn += dt; const need = b.anticav ? 99 : 2.8 - b.xp * 0.02; if (b.tTurn > need) tFace(b, b.eng[0].x, b.eng[0].y, 1.2, dt); }
     else b.tTurn = 0;
     if (b.order.k === 'chase') { const o = b.order; b.order = { k: 'hold', x: b.x, y: b.y, fx: b.fx, fy: b.fy }; b.loose = 'returning'; b.looseT = T.t; }
+    // (v145) horse fight by the charge: after a few moments in a melee with foot they ride clear, wheel and charge again, as long
+    // as their order stands (not against the front of spearmen, where a second charge would only be thrown back, nor while they
+    // are fighting other horse, nor when the enemy is already running). A block told to hold or to fall back does as it is told.
+    if (TBAL.cavCycle && tIsHorse(b) && !tIsRanged(b) && b.st === 'ok' && b.order.k !== 'withdraw' && b.order.k !== 'hold') {
+      if (!b.cyc) { b.engT = (b.engT || 0) + dt; if (b.engT >= TBAL.cavMeleeT && b.eng.every(e => !tIsHorse(e) && e.st !== 'rout' && !(e.anticav && tAspect(e, b) === 'front'))) { b.cyc = T.t + TBAL.cavOutT; b.engT = 0; if (!b._cycSaid) { b._cycSaid = 1; tacLog(T, `${tName(T, b)} ride clear of the fight, to wheel and charge again.`, 'info'); } } }
+      if (b.cyc && T.t < b.cyc) { tRideClear(T, b, dt); return; }
+    }
     if (b.order.k !== 'withdraw') { b.moving = false; return; }
-  }
+  } else b.engT = 0;
+  if (b.cyc) { if (T.t < b.cyc && b.order.k !== 'withdraw' && b.order.k !== 'hold') { tRideClear(T, b, dt); return; } b.cyc = null; }
   const o = b.order; let tx = null, ty = null, run = false, face = null, rw = null;
   const en = tEnemies(T, b).filter(e => e.st !== 'gone');
   const nearest = (f) => { let best = null, bd = 1e9; for (const e of en) { if (f && !f(e)) continue; const d = tDist(b, e); if (d < bd) { bd = d; best = e; } } return [best, bd]; };
@@ -5249,13 +5262,16 @@ function tFactors(T, a, o) {
   if (tIsHorse(a) && rough) m *= rough === 1 ? 0.6 : 0.5;
   if (rough === 2) m *= 0.85;
   if (rough === 1 && !tIsHorse(o) && tIsHorse(a)) m *= 0.7; // foot among trees fend off horse
-  if (tIsHorse(a) && o.anticav && asp === 'front') m *= 0.45;
+  // (v145) Diarmuid, 8 Dec: the charge is what horse have; "in normal combat with no charge the spearmen and horsemen have no
+  // advantage/disadvantage other than their stats". Until now horse struck at 0.45 against the front of spearmen, who killed
+  // them 2.3 times as fast, and horse had 1.3 and 1.25 against light foot, all of it for as long as the melee lasted.
+  if (!TBAL.cavPlain) { if (tIsHorse(a) && o.anticav && asp === 'front') m *= 0.45;
   if (tIsHorse(a) && trole(o).light && asp !== 'front') m *= 1.3;
-  if (tIsHorse(a) && trole(a).heavy && trole(o).light) m *= 1.25;
+  if (tIsHorse(a) && trole(a).heavy && trole(o).light) m *= 1.25; }
   if (tIsRanged(a) && a.cls === 'rng') m *= 0.7;
   if (trole(a).scare && tIsHorse(o) && o.base !== a.base) m *= 1.2;
-  if (o.braced && tIsHorse(a) && asp === 'front') m *= 0.75;
-  if (o.dug && asp === 'front') m *= tIsHorse(a) ? 0.6 : TBAL.dugM;
+  if (o.braced && tIsHorse(a) && asp === 'front' && !TBAL.cavPlain) m *= 0.75;
+  if (o.dug && asp === 'front') m *= tIsHorse(a) && !TBAL.cavPlain ? 0.6 : TBAL.dugM;
   if (a.shields) m *= 0.75;
   if (o.loose === true || (o.loose && T.t - (o.looseT || 0) < 8)) m *= 1.35; // a block that broke ranks to chase is a rabble
   if (o.turnT && T.t - o.turnT < 3) m *= 1.25; // caught turning
@@ -5271,7 +5287,7 @@ function tMelee(T, a, o, dt) {
   const cmd = T.cmd[a.sd]; const lead = cmd.front && !cmd.down && cmd.block && (cmd.block === a.id || (() => { const k = T.blocks.find(x => x.id === cmd.block); return k && tDist(k, a) < 50; })());
   let kills = 0.008 * engaged * (a.atk / Math.max(1, o.def * defMul)) * m * (a.luck || 1) * (lead ? (cmd.ruler ? 1.15 : 1.1) : 1) * (0.8 + rnd() * 0.4) * dt;
   if (o.st === 'rout') kills *= 2.2;
-  if (a.anticav && tIsHorse(o) && tAspect(a, o) === 'front') kills *= 2.3;
+  if (!TBAL.cavPlain && a.anticav && tIsHorse(o) && tAspect(a, o) === 'front') kills *= 2.3;
   tKill(T, o, kills, a);
   // the first moment of a charge
   if (!(a.eng0 || []).includes(o.id)) { (a.eng0 = a.eng0 || []).push(o.id); if (a.charging) tImpact(T, a, o, aspO); else if (tIsHorse(a) && tRough(T, a, o) && a.order.k !== 'hold') { const rg = tRough(T, a, o); tacLog(T, `${tName(T, a)} cannot charge in the ${rg === 1 ? 'trees' : 'marsh'}: the charge founders.`, a.sd === T.ps ? 'bad' : 'good'); } }
@@ -5283,11 +5299,13 @@ function tImpact(T, a, o, asp) {
   if (rough && (tIsHorse(a) || rough === 2)) { if (tIsHorse(a)) tacLog(T, `${tName(T, a)} cannot charge in the ${rough === 1 ? 'trees' : 'marsh'}: the charge founders.`, a.sd === T.ps ? 'bad' : 'good'); return; }
   // spears braced against a charge from the front
   if (tIsHorse(a) && o.anticav && asp === 'front' && o.st !== 'rout') {
-    const lost = a.men * (o.braced ? 0.2 : 0.11); tKill(T, a, lost, o); tKill(T, o, o.men * 0.02, a); a.mor -= 0.14; a.rec = 2.2; a.charging = false;
+    if (TBAL.cavPlain && a.spearT != null && T.t - a.spearT < 25) return;   /* (v145) thrown back once, they come on again at a walk and fight man to man: no second ride onto the points */
+    a.spearT = T.t; const lost = a.men * (o.braced ? TBAL.spearHitB : TBAL.spearHit); tKill(T, a, lost, o); tKill(T, o, o.men * 0.02, a); a.mor -= 0.14; a.rec = 2.2; a.charging = false;
     tacLog(T, `${tName(T, a)} charge${a.men > 1 ? '' : 's'} into a hedge of spears and recoil${o.sd === T.ps ? '' : ''}.`, a.sd === T.ps ? 'bad' : 'good'); T.fx.push({ t: T.t, x: o.x, y: o.y, k: 'spears' }); return;
   }
   const dh = tH(T, a.x, a.y) - tH(T, o.x, o.y);
   let imp = a.men * r.imp * 0.028 * (a.atk / Math.max(1, o.def)) * spd * (asp === 'front' ? 1 : asp === 'flank' ? 1.6 : 2.3) * (1 + clamp(dh, 0, 0.6) * 0.5);
+  if (tIsHorse(a) && !tIsHorse(o)) imp *= TBAL.cavImp;   /* (v145) the charge is the horse's weapon against every kind of foot and bowman */
   if (o.dug && asp === 'front') imp *= 0.4;
   if (o.loose === true || (o.loose && T.t - (o.looseT || 0) < 8)) imp *= 1.5;
   // heavy horse riding down light foot
@@ -5304,6 +5322,11 @@ function tSpearWall(b, e) { return tIsHorse(b) && !tIsRanged(b) && e.anticav && 
 // turned to face them, or led through a line of dug-in spears after bowmen who had stepped behind it. Now such horse rein in a
 // short way off and the report says so; the order given again sends them in (order.insist). This touches only blocks the
 // player commands in a battle he fights himself: a battle the general fights (and his estimate) is as it was.
+// horse riding clear of a melee: away from the nearest enemy, at the gallop, to wheel and come again
+function tRideClear(T, b, dt) { let o = null, od = 1e9; for (const e of T.blocks) { if (e.sd === b.sd || !tAlive(e) || e.st === 'gone') continue; const d = tDist(b, e); if (d < od) { od = d; o = e; } } if (!o) { b.cyc = null; return; }
+  const d = od || 1; let ux = (b.x - o.x) / d, uy = (b.y - o.y) / d; const v = tSpeed(T, b, true);
+  if ((b.x < 10 && ux < 0) || (b.x > 190 && ux > 0)) ux = 0; if ((b.y < TF.Y0 + 6 && uy < 0) || (b.y > TF.Y1 - 6 && uy > 0)) uy = 0; if (!ux && !uy) { b.cyc = null; return; }
+  tFace(b, b.x + ux * 20, b.y + uy * 20, 2.6, dt); b.x = clamp(b.x + ux * v * dt, 6, 194); b.y = clamp(b.y + uy * v * dt, TF.Y0 + 4, TF.Y1 - 4); b.moving = true; b.charging = false; b.runT = 0; b.falling = false; }
 function tMineHorse(T, b) { return !!TBAL.cavRein && !T.auto && !!T.ps && b.sd === T.ps && tIsHorse(b) && !tIsRanged(b) && !(b.order && b.order.insist); }
 // steady spearmen with horse b anywhere before their front: riding at them from there ends on the points, even when it starts
 // from the side (a charge at the end of a long line counts as frontal once the horse are level with it)
@@ -5352,7 +5375,7 @@ function tShoot(T, b, dt) {
   if (!best) return;
   b._fireT = (b._fireT || 0) + dt; if (b._fireT < 1) return; b._fireT = 0;
   const d = tDist(b, best); const fall = clamp(1.25 - d / range * 0.6, 0.55, 1.15);
-  let dmg = b.men * b.ra * 0.003 * r.rate * fall * (r.pierce || 1) / Math.max(2, best.def * (best.shields ? 2.6 : 1)) * (tWood(T, best.x, best.y) === 1 ? 0.5 : 1) * (tIsHorse(best) ? 1.15 : 1);
+  let dmg = b.men * b.ra * 0.003 * TBAL.bow * r.rate * fall * (r.pierce || 1) / Math.max(2, best.def * (best.shields ? 2.6 : 1)) * (tWood(T, best.x, best.y) === 1 ? 0.5 : 1) * (tIsHorse(best) ? 1.15 : 1);
   tKill(T, best, dmg, b); best.mor -= 0.0012 + dmg / Math.max(1, best.men) * 0.6; best.arrowT = T.t;
   b.ammo -= 1.6; if (b.ammo <= 0 && !b._outLog) { b._outLog = 1; tacLog(T, `${tName(T, b)} ${b.sd === T.ps ? 'have' : 'have'} shot their last arrows.`, 'info'); }
   T.arrows.push({ t: T.t, x0: b.x, y0: b.y, x1: best.x, y1: best.y, sd: b.sd });
@@ -5836,6 +5859,7 @@ function supplyBlockRaw(a) {
   for (const p of r.path) { if (p === a.loc) continue; const b = hostileFieldArmy(a.o, p); if (b) return { p, army: b, path: r.path }; }
   return null;
 }
+function noFreeHome(o) { const ps = provsOf(o); if (!ps.length) return false; if (S._nfh && S._nfh.day === S.day && o in S._nfh.v) return S._nfh.v[o]; const v = ps.every(p => { const st = S.prov[p]; return (st.ctrl && st.ctrl !== o) || (st.siege && st.siege.by !== o && atWar(o, st.siege.by)); }); if (!S._nfh || S._nfh.day !== S.day) Object.defineProperty(S, '_nfh', { value: { day: S.day, v: {} }, writable: true, enumerable: false, configurable: true }); S._nfh.v[o] = v; return v; }
 function supplyDaily() {
   const check = S.day % 3 === 0;
   for (const id in S.armies) {
@@ -5843,7 +5867,9 @@ function supplyDaily() {
     if (a.food == null) a.food = foodMax(a);
     if (a.garrison) { a.food = foodMax(a); a.hungry = 0; continue; }
     // a host with no homeland (raiders, robber lords, rebels in the field) lives on plunder: it cannot be starved out, only beaten
-    if ((!isPlayer(a.o) && !provsOf(a.o).length) || a.pilgrim) { a.food = foodMax(a); a.hungry = 0; continue; }   // (v130) pilgrims live on the hospitality of the road
+    // (v145) ...and so does the host of a realm with no free land left to feed it (every province of it taken or under siege): it
+    // lives on the country it stands in and holds its siege until it is beaten, where it used to starve before the player's walls
+    if ((!isPlayer(a.o) && !provsOf(a.o).length) || a.pilgrim || noFreeHome(a.o)) { a.food = foodMax(a); a.hungry = 0; continue; }   // (v130) pilgrims live on the hospitality of the road
     if (check || !a.sup) { const was = a.sup ? a.sup.ok : true; const r = supplyRoute(a); a.sup = { ok: r.ok, path: r.path, sea: r.sea, home: r.home };
       if (isPlayer(a.o) && was && !r.ok) { const blk = supplyBlock(a); const t = `Your army at ${SITES[a.loc].n} is cut off from supply${blk ? ` by an enemy army at ${SITES[blk.p].n}` : ''}. It carries food for about ${Math.round(a.food)} days.`; log(t, 'bad', a.loc, 'me'); (S.alerts = S.alerts || []).push({ id: 'sup_' + a.id + '_' + S.day, k: 'bad', t, army: a.id }); } }
     const max = foodMax(a);
@@ -5861,7 +5887,7 @@ function supplyDaily() {
     if (a.siege && a.hungry >= 20) { // starved out: the siege is abandoned
       const where = SITES[a.loc].n; leaveSiege(a); sendHome(a);
       if (isPlayer(a.o)) log(`Starving and cut off, your army abandons the siege of ${where} and marches for home.`, 'bad', a.loc, 'me');
-      else if (S.prov[a.loc].o === S.player || S.prov[a.loc].ctrl === S.player) log(`Starved of supplies, the army of ${R(a.o).n} abandons the siege of ${where}!`, 'good', a.loc, 'me');
+      else if ((S.prov[a.loc].o === S.player || S.prov[a.loc].ctrl === S.player) && !(S.log[0] && S.log[0].d === S.day && S.log[0].t === `Starved of supplies, the army of ${R(a.o).n} abandons the siege of ${where}!`)) log(`Starved of supplies, the army of ${R(a.o).n} abandons the siege of ${where}!`, 'good', a.loc, 'me');   // (v145) once, however many banners march away
     } else if (!isPlayer(a.o) && a.hungry >= 40 && !a.path.length) sendHome(a);
   }
 }
@@ -6366,7 +6392,7 @@ function whispers() {
   if (!me.ruler.spouse && ageOf(me.ruler) >= 25 && ageOf(me.ruler) < 60) { const kids = heirCandidates().length; add('spouse', kids ? 'warn' : 'bad', kids ? `You have no spouse. Marry again for more children: ${kids === 1 ? 'one heir is a thin thread' : 'more heirs make the line safer'}.` : 'You have no spouse and no children. Without them your line will end.', { go: 'court' }); }
   if (ageOf(me.ruler) >= 60 && !me.heir && heirCandidates().length) add('heir', 'warn', `You are ${ageOf(me.ruler)}. Name your heir before it is too late.`, { go: 'court' });
   { const L = successionLine(); const heir = L[0];
-    if (!L.length) add('noheir', 'bad', 'No one stands in line to inherit. If you die now, your house ends. Marry and have children.', { go: 'court' });
+    if (!L.length) add('noheir', 'bad', ageOf(ruler()) < 16 ? `No one stands in line to inherit: your house rests on ${ruler().name} alone until ${heShe(ruler())} is of age to marry, at 16. Keep ${himHer(ruler())} from harm, and hold the capital.` : 'No one stands in line to inherit. If you die now, your house ends. Marry and have children.', { go: 'court' });
     else if (L.length === 1 && (ageOf(me.ruler) >= 35 || S.gen > 1)) add('noheir', 'bad', `Only ${heir.name} stands between your house and its end. ${heir.spouseObj ? `${heShe(heir, true)} is married, and ${hisHer(heir)} children will carry the line; more children of your own would make it safer.` : `Marry ${heir.sex === 'F' ? 'her' : 'him'} off, and have more children of your own.`}`, { go: 'court' });
     else if (heir && ageOf(heir) >= 25 && !heir.spouseObj && !(heir.kids || []).length) add('heirUnwed', 'warn', `Your heir ${heir.name} is ${ageOf(heir)} and unmarried. Arrange a match in the Court: heirs' children carry the line.`, { go: 'court' });
     else if (ageOf(me.ruler) >= 60 && heir && !(heir.kids || []).length && ageOf(heir) >= 30) add('heirChildless', 'warn', `You are ${ageOf(me.ruler)}, and your heir ${heir.name} has no children yet. Your line is fragile.`, { go: 'court' });
@@ -8486,6 +8512,12 @@ function lineStrength() {
   return { k: 'fragile', t: `Fragile: ${L.length} in line${heir && ageOf(heir) >= 25 && !heir.spouseObj ? `, and your heir ${heir.name} is ${ageOf(heir)} and unmarried` : married.length ? '' : ', and none of them is married yet'}.` };
 }
 // how likely a member of the house is to die this month: low when young, rising steeply after sixty
+// (v145) Diarmuid, 8 Dec: "he should only die of old age or killed in battle". His first king was "taken by the fever raging in
+// Kilkenny, aged 31", a year into the game, and a boy of six was crowned. The player's ruler now dies in bed only when old
+// (RULER_OLD or more: an illness that gives warning, or in his sleep); no fever, sickness in the capital or childbed takes a
+// younger one. War can still kill at any age: in battle, when the capital is stormed, in an enemy's hands; so can the knife of
+// a faction left to fall below 15, which is warned of and answered on the Stability page.
+const RULER_OLD = 50;
 function deathChance(age) { return age < 45 ? 0.0004 : age < 55 ? 0.0015 : age < 60 ? 0.003 : age < 65 ? 0.005 : age < 70 ? 0.008 : age < 75 ? 0.013 : age < 80 ? 0.02 : 0.035; }
 function healthWord(c) { const a = ageOf(c); return c.ill ? 'gravely ill' : c.frail ? 'frail since an illness' : a < 45 ? 'in good health' : a < 60 ? 'in fair health' : a < 70 ? 'ageing' : 'old and failing'; }
 function governorOf(p) { const g = typeof govOf === 'function' ? govOf(p) : null; if (g) return { name: govName(g), g }; return heirCandidates().find(c => c.gov === p) || null; }
@@ -8498,12 +8530,12 @@ function dynastyMonthly() {
   // the old capital is ours again and at peace: ask whether the court goes home
   if (me.capOld != null) { const q = S.prov[me.capOld]; if (me.cap === me.capOld || !q) me.capOld = null; else if (q.o === S.player && !q.ctrl && !q.siege && !(q.unrest > 60)) { queueEvent('courtReturn', { p: me.capOld }); me.capOld = null; } }
   // births: any married ruler may have children while the mother is young enough
-  if (ru.spouse && me.policy.children !== false && ru.kids.filter(k => S.chars[k] && S.chars[k].alive !== false).length < 9) {
+  if (ru.spouse && age >= 16 && ageOf(ru.spouse) >= 16 && me.policy.children !== false && ru.kids.filter(k => S.chars[k] && S.chars[k].alive !== false).length < 9) {
     const m = mother(ru); const mAge = m ? ageOf(m) : 99;
     const chance = mAge <= 30 ? 0.035 : mAge <= 36 ? 0.026 : mAge <= 41 ? 0.015 : mAge <= 45 ? 0.006 : 0;
     if (rnd() < chance && !(ru._lastBirth && S.day - ru._lastBirth < 300)) {
       ru._lastBirth = S.day; const c = newChild(ru); queueEvent('birth', { id: c.id });
-      if (rnd() < 0.03) { if (ru.sex === 'F') { rulerDies(`dies in childbirth, aged ${age}`); return; } log(`${ru.spouse.name} dies giving birth to ${c.name}. The court mourns.`, 'bad'); (ru.pastSpouses ||= []).push({ ...ru.spouse, died: S.day }); ru.spouse = null; }
+      if (rnd() < 0.03 && ru.sex !== 'F') { log(`${ru.spouse.name} dies giving birth to ${c.name}. The court mourns.`, 'bad'); (ru.pastSpouses ||= []).push({ ...ru.spouse, died: S.day }); ru.spouse = null; }
     }
   }
   // a spouse does not live for ever
@@ -8549,13 +8581,16 @@ function dynastyMonthly() {
   // a ruler's life: no fixed span. Death often comes after an illness that gives warning
   if (ru.ill) {
     const days = S.day - ru.ill; const risk = (ru.physicians ? 0.04 : 0.08) * (age >= 70 ? 1.5 : 1);
-    if (rnd() < risk) { rulerDies(`dies after a long illness, aged ${age}, after ${Math.round((S.day - (ru.crowned || 0)) / 360)} years on the throne`); return; }
-    if (days >= 180) { ru.ill = null; ru.physicians = false; ru.frail = true; log(`${ru.name} recovers from the illness, though not fully: the court has been warned.`, 'good'); }
-  } else if (rnd() < deathChance(age) * (ru.frail ? 1.4 : 1)) {
+    if (age < RULER_OLD) { ru.ill = null; ru.physicians = false; log(`${ru.name} recovers from the illness.`, 'good'); }
+    else {
+      if (rnd() < risk) { rulerDies(`dies after a long illness, aged ${age}, after ${Math.round((S.day - (ru.crowned || 0)) / 360)} years on the throne`); return; }
+      if (days >= 180) { ru.ill = null; ru.physicians = false; ru.frail = true; log(`${ru.name} recovers from the illness, though not fully: the court has been warned.`, 'good'); }
+    }
+  } else if (age >= RULER_OLD && rnd() < deathChance(age) * (ru.frail ? 1.4 : 1)) {
     if (age < 82 && rnd() < 0.65) { ru.ill = S.day; queueEvent('rulerIll', {}); }
     else { rulerDies(age >= 60 ? `dies in ${hisHer(ru)} sleep, aged ${age}, after ${Math.round((S.day - (ru.crowned || 0)) / 360)} years on the throne` : `dies suddenly of a fever, aged ${age}`); return; }
   }
-  const cap = me.cap; if (cap != null && S.prov[cap].sick && rnd() < 0.004 * (age > 50 ? 2 : 1)) { rulerDies(`is taken by the fever raging in ${SITES[cap].n}, aged ${age}`); return; }
+  const cap = me.cap; if (age >= RULER_OLD && cap != null && S.prov[cap].sick && rnd() < 0.008) { rulerDies(`is taken by the fever raging in ${SITES[cap].n}, aged ${age}`); return; }
   // the end of the age
   if (S.day >= END_DAY) finalJudgement();
 }
@@ -8636,6 +8671,7 @@ function crown(id, kind) {
   if (heir.gov != null) { me.mods.push({ m: 24, nob: 4, bur: 4, label: 'A ruler who has governed' }); heir.gov = null; }
   me.ruler = { id: heir.id, name: heir.name, sex: heir.sex, born: heir.born, traits: heir.traits, sk: heir.sk, spouse: heir.spouseObj || null, kids: (heir.kids || []).slice(), pastSpouses: (heir.pastSpouses || []).slice(), gen: S.gen, crowned: S.day, num: 1 };
   me.heir = null; me.regency = ageOf(heir) < 16;
+  if (me.regency) for (const k in S.armies) { const a = S.armies[k]; if (a.o === S.player && a.leader && !a.pilgrim) { a.leader = false; if (!a.gen) a.gen = makeGeneral(me); } }   // (v145) a child does not ride at the head of the army
   { const mine = new Set(); descendants(heir, mine, [], 3); S.siblings = oldLine.filter(c => c.id !== id && !mine.has(c.id) && (['son', 'daughter', 'brother', 'sister'].includes(c._rel) || !oldLine.some(p => (p.kids || []).includes(c.id)))).slice(0, 8).map(c => c.id); } // the nearest kin stay close to the throne; distant cousins drift away
   me.stab = Math.max(20, me.stab - 6);
   queueEvent('newReign', { id }); if (S.age && typeof ageOpen === 'function' && ageOpen()) queueEvent('ageRenew', {});
@@ -10087,7 +10123,7 @@ function sheetCourt(sub) {
   h += `<div class="btnrow" style="margin-bottom:8px"><button class="btn primary" data-act="famOpen">Family tree</button></div>`;
   h += ambitionHtml() + prerogHtml();
   h += `<div class="sec"><h3>The ${ordinal(gen)} ruler of your line</h3>${charCard({ ...ru, id: 'ruler' }, { ruler: true, sub: `${rulerTitle(me)} of the ${esc(me.n)} · ` })}<div class="note">${ru.name} is ${healthWord(ru)}. No one knows how long a ruler will live: most reach their sixties, some their seventies, and illness, battle or a fallen capital can come at any age. ${yearsLeft()} years remain until the judgement of 1340.${me.regency ? ' A regency council rules until the sovereign turns 16.' : ''}</div></div>`;
-  h += `<div class="sec"><h3>Spouse</h3>${ru.spouse ? `<div class="card"><div class="t"><b>${esc(ru.spouse.name)}</b><small>${ageOf(ru.spouse)} yrs</small></div><div class="chips"><span class="chip">${RELIGIONS[ru.spouse.rel] ? RELIGIONS[ru.spouse.rel].n : ''}</span>${(ru.spouse.traits || []).map(t => `<span class="chip">${TRAITS[t].n}</span>`).join('')}${ru.spouse.realm && R(ru.spouse.realm) ? `<span class="chip">from ${esc(R(ru.spouse.realm).n)}</span>` : ''}</div></div>` : `<div class="note">Unmarried. ${heirCandidates().length ? 'Marry again for more children.' : 'Without a spouse there will be no children, and no heir.'}</div><button class="btn primary" data-act="marry" data-arg="ruler">Seek a marriage</button>`}</div>`;
+  h += `<div class="sec"><h3>Spouse</h3>${ru.spouse ? `<div class="card"><div class="t"><b>${esc(ru.spouse.name)}</b><small>${ageOf(ru.spouse)} yrs</small></div><div class="chips"><span class="chip">${RELIGIONS[ru.spouse.rel] ? RELIGIONS[ru.spouse.rel].n : ''}</span>${(ru.spouse.traits || []).map(t => `<span class="chip">${TRAITS[t].n}</span>`).join('')}${ru.spouse.realm && R(ru.spouse.realm) ? `<span class="chip">from ${esc(R(ru.spouse.realm).n)}</span>` : ''}</div></div>` : ageOf(ru) < 16 ? `<div class="note">${esc(ru.name)} is a child of ${ageOf(ru)}, and the council rules in ${hisHer(ru)} name. A marriage can be sought when ${heShe(ru)} comes of age at 16.</div>` : `<div class="note">Unmarried. ${heirCandidates().length ? 'Marry again for more children.' : 'Without a spouse there will be no children, and no heir.'}</div><button class="btn primary" data-act="marry" data-arg="ruler">Seek a marriage</button>`}${ru.spouse && ageOf(ru) < 16 ? `<div class="note">There will be no children until ${esc(ru.name)} is of age.</div>` : ''}</div>`;
   { const ties = Object.entries(bloodTies()); if (ties.length) h += `<div class="sec"><h3>Blood claims</h3>${ties.map(([id, t]) => `<div class="unitrow"><div><div class="nm"><i class="sw" style="background:${R(id).col}"></i>${esc(R(id).n)}</div><div class="st">Through ${esc(t.via)} · if their line fails, the crown may pass to you</div></div><button class="btn sm" data-act="realmView" data-arg="${id}">Open</button></div>`).join('')}</div>`; }
   const kids = heirCandidates();
   h += `<div class="sec"><h3>Children</h3>${kids.length ? kids.map(c => charCard(c, { sub: (c.sex === 'F' ? 'Daughter' : 'Son') + ' · ', extra: `<div class="btnrow">${me.heir === c.id ? '<span class="chip g">Named heir</span>' : `<button class="btn sm" data-act="setHeir" data-arg="${c.id}">Name as heir</button>`}${ageOf(c) >= 16 && !c.spouseObj ? `<button class="btn sm" data-act="marry" data-arg="${c.id}">Arrange marriage</button>` : c.spouseObj ? `<span class="chip">married to ${esc(c.spouseObj.name)}</span>` : ''}${ageOf(c) >= 16 ? (c.gov != null ? `<span class="chip y">governs ${esc(SITES[c.gov].n)}</span><button class="btn sm" data-act="recallGov" data-arg="${c.id}">Recall to court</button>` : `<button class="btn sm" data-act="makeGov" data-arg="${c.id}">Make governor</button>`) : ''}${!c.tutor && ageOf(c) >= 6 && ageOf(c) < 16 ? `<button class="btn sm" data-act="pickTutor" data-arg="${c.id}">Choose tutor</button>` : ''}</div>` })).join('') : `<div class="note">${(() => { if (!ru.spouse) return 'No children and no spouse.'; const m = typeof mother === 'function' ? mother(ru) : null; const ma = m ? ageOf(m) : 99; return ma > 45 ? `No children, and at ${ma} ${esc((m && m.name || 'the mother').split(' ')[0])} is past bearing: there will be none.` : ma > 36 ? 'No children yet. The chance of a birth grows small after 36 and ends at 45.' : 'No children yet. A child may be born in any year while the mother is young enough.'; })()}</div>`}</div>`;
@@ -10443,7 +10479,7 @@ const ACT = {
   gotoProv: p => { p = +p; closeSheet(); hideOrder(); sel.army = null; centerOn(p, Math.max(view.k, 1.6)); sel.prov = p; openSheet('prov', p); },
   research: id => { const me = ME(); const keep = me.research ? 0 : (me._bank || 0); me.research = { id, prog: keep }; me._bank = 0; toast(`Your scholars turn to ${techById(id, me)[2]}.`); renderSheet(); },
   relPolicy: k => { ME().policy.relg = k; renderSheet(); }, consc: k => { ME().policy.consc = +k; renderSheet(); }, kidsPolicy: k => { ME().policy.children = k === 'true'; renderSheet(); },
-  marry: id => { sheetArg = { marry: id }; renderSheet(); $('#sheetBody').scrollTop = 0; }, courtBack: () => { sheetArg = null; renderSheet(); },
+  marry: id => { if (id === 'ruler' && ageOf(ruler()) < 16) { toast(`${ruler().name} is a child: a marriage can be sought at 16.`, 'bad'); return; } sheetArg = { marry: id }; renderSheet(); $('#sheetBody').scrollTop = 0; }, courtBack: () => { sheetArg = null; renderSheet(); },
   propose: i => { const c = sheetArg.cands[+i]; const forId = sheetArg.marry; const target = forId === 'ruler' ? ruler() : S.chars[forId];
     askConfirm({ title: `Propose marriage to ${c.name}?`, text: `${target.name} would marry ${c.name}${c.realm ? `. If they accept: ${marriageBrings(forId, c, true).replace(/\.$/, '')}${marriageAllies(forId, c) ? ', and you may be called into their wars' : ''}` : `, of a great house of your own realm`}.${c.rel !== ME().rel ? ' A spouse of another faith upsets your clergy.' : ''}`, ok: 'Send the proposal', fn: () => { if (!c.realm) { proposeMarriage(forId, c); toast(`${c.name} accepts.`, 'good'); sheetArg = null; renderSheet(); return; } if (envoyPending(c.realm, 'marry')) { toast(`Envoys are already discussing a match with ${R(c.realm).n}.`, 'bad'); return; } const d = sendEnvoy(c.realm, 'marry', { forId, cand: c }); toast(`Envoys carry your proposal to ${R(c.realm).n}. An answer in about ${d} days.`, 'good'); sheetArg = null; renderSheet(); } }); },
   famOpen: () => openSheet('family'),
@@ -10527,7 +10563,7 @@ const ACT = {
   cancelDest: () => { sel.dest = null; sel.destPath = null; sel.blocked = null; showOrder(true); },
   deselect: () => clearSel(),
   halt: () => { const a = S.armies[sel.army]; if (a) a.chase = null; if (a && a.pilgrim && typeof pilgrimMission === 'function') { const m = pilgrimMission(a.pilgrim); if (m) m.held = true; }   /* (v130) halted pilgrims wait until sent on */ if (a && !a.atSea) { a.path = []; a.prog = 0; } else if (a) toast('The army is at sea and must land first.'); showOrder(true); },
-  lead: () => { const a = S.armies[sel.army]; if (!a) return; if (typeof pilgrimAway === 'function' && pilgrimAway()) { toast(`${ME().ruler.name} is on pilgrimage to ${pilgrimAway()}.`, 'bad'); return; } if (S.captiveRuler && !a.leader) { toast(`${ME().ruler.name} is a prisoner of ${R(S.captiveRuler.by) ? R(S.captiveRuler.by).n : 'the enemy'}.`, 'bad'); return; } const was = a.leader; for (const k in S.armies) if (S.armies[k].o === S.player) S.armies[k].leader = false; a.leader = !was; showOrder(true); },
+  lead: () => { const a = S.armies[sel.army]; if (!a) return; if (!a.leader && ageOf(ruler()) < 16) { toast(`${ruler().name} is a child of ${ageOf(ruler())}: the regents will not let ${himHer(ruler())} ride to war.`, 'bad'); return; } if (typeof pilgrimAway === 'function' && pilgrimAway()) { toast(`${ME().ruler.name} is on pilgrimage to ${pilgrimAway()}.`, 'bad'); return; } if (S.captiveRuler && !a.leader) { toast(`${ME().ruler.name} is a prisoner of ${R(S.captiveRuler.by) ? R(S.captiveRuler.by).n : 'the enemy'}.`, 'bad'); return; } const was = a.leader; for (const k in S.armies) if (S.armies[k].o === S.player) S.armies[k].leader = false; a.leader = !was; showOrder(true); },
   merge: () => { const a = S.armies[sel.army]; if (!a || a.pilgrim) return; const group = [a, ...Object.values(S.armies).filter(b => b.o === S.player && b.loc === a.loc && b.id !== a.id && !b.path.length && !b.pilgrim)];
     // your own army leads; hired companies march within it
     const host = group.find(x => !x.merc) || a; const n = group.filter(x => x !== host && x.merc).length;
@@ -13171,7 +13207,9 @@ function tvHorseWord(b, e) { const T = TV.T; if (!TBAL.cavRein || !tIsHorse(b) |
   const o = b.order || {}; if (o.reined || o.insist || (o.warned && o.tgt === e.id)) return { insist: true };
   const now = performance.now(); if (!(TV.spWarnT > now - 400)) { TV.spWarnT = now; toast(way === e ? 'That is a hedge of set spears: your horse will rein in short of it rather than ride onto the points. Give the order again to send them in all the same.' : 'Set spears stand between your horse and that enemy: they will rein in short of them. Give the order again to send them through all the same.', 'bad'); }
   return { warned: true }; }
-function tvAttack(b, e) { const T = TV.T; if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id, shoot: tBowman(b) && b.ammo > 0, ...tvHorseWord(b, e) }); }
+// (v145) horse can charge only while clear of the enemy: say so when a block in the fight is given a new quarry
+function tvLockedWord(b) { if (!tIsHorse(b) || tIsRanged(b) || !(b.eng && b.eng.length)) return; const now = performance.now(); if (TV.lockT > now - 400) return; TV.lockT = now; const nm = tName(TV.T, b); toast(`${nm[0].toUpperCase() + nm.slice(1)} are in the fight and cannot charge from there. Order them to fall back; once they are clear they can charge again.`, 'info'); }
+function tvAttack(b, e) { const T = TV.T; tvLockedWord(b); if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id, shoot: tBowman(b) && b.ammo > 0, ...tvHorseWord(b, e) }); }
 function tvCentroid(bl) { return { x: sum(bl, b => b.x) / bl.length, y: sum(bl, b => b.y) / bl.length }; }
 // the buttons for whatever is selected
 function tvActions(bl) {
@@ -13480,7 +13518,7 @@ ACT.tvStance = k => { if (!TV) return; const T = TV.T; const foot = tvSel().filt
   tvGive(b => { if (!tStanceList(b).includes(k)) return; if (k === 'about' || tStanceOn(b, k) === on) tStance(T, b, k); }); };
 ACT.tvStOpen = () => { if (!TV) return; TV.stOpen = !TV.stOpen; tvPanel(true); };
 ACT.tvFire = () => { if (!TV) return; const rng = tvSel().filter(b => tIsRanged(b)); const v = rng.every(b => !b.fire); tvGive(b => { if (tIsRanged(b)) b.fire = v; }); };
-ACT.tvCharge = () => { if (!TV) return; const T = TV.T; tvGive(b => { const e = tEnemies(T, b).filter(x => x.st === 'ok').sort((x, y) => tDist(b, x) - tDist(b, y))[0]; if (e) tGive(T, b, 'attack', { tgt: e.id, ...tvHorseWord(b, e) }); }); };
+ACT.tvCharge = () => { if (!TV) return; const T = TV.T; tvGive(b => { tvLockedWord(b); const e = tEnemies(T, b).filter(x => x.st === 'ok').sort((x, y) => tDist(b, x) - tDist(b, y))[0]; if (e) tGive(T, b, 'attack', { tgt: e.id, ...tvHorseWord(b, e) }); }); };
 ACT.tvUndo = () => { if (!TV || !(TV.undo || []).length) return; const u = TV.undo.pop(); const T = TV.T;
   TV.cp = u.cp; TV.paid = u.paid; Object.assign(T.cmd[TV.ps], u.cmd);
   for (const s of u.blocks) { const b = T.blocks.find(x => x.id === s.id); if (!b) continue; b.order = s.order; b.braced = s.braced; b.dig = s.dig; b.dug = s.dug; b.shields = s.shields; b.fire = s.fire; b.x = s.x; b.y = s.y; b.fx = s.fx; b.fy = s.fy; b._px = null; }
@@ -15165,6 +15203,7 @@ function pilgrimLedRewardTxt(d, data) { return `${d.ledTxt}, ${(data && data.rel
 // ---- setting out ----
 function pilgrimStart(m, d, data) {
   const me = ME(); const r = data.route; if (!r || me.cap == null || data.destP == null) return false;
+  if (ageOf(me.ruler) < 16) return false;   // (v145) a child on the throne does not lead a pilgrimage: it is made quietly in his name
   Object.assign(m, { led: true, stops: r.stops.slice(), destP: data.destP, si: 0, arriveBy: S.day + r.arriveIn, rk: rulerKey(me.ruler), rn: me.ruler.name, amb: null });
   m.due = m.arriveBy;
   // outlaws watch one stretch of the road, about halfway; a letter waits in every town
@@ -15720,8 +15759,8 @@ const GUIDE = [
 <h4>What wins battles</h4>
 <ul>
 <li><b>Front, flank and rear.</b> A block fights with its front. Hit from the side it defends at 60% and few of its men can strike back; hit from behind, worse. Flanking an enemy who is already fighting is the surest way to break him.</li>
-<li><b>Spearmen</b> stop a cavalry charge from the front, and horse that charge them recoil with heavy losses. From the side or rear, spearmen are as vulnerable as anyone.</li>
-<li><b>Heavy horse</b> (knights and their like) hit hardest in the first moment of a charge, and a full charge can ride down archers and small bodies of light foot. They are wasted against braced spears and in woods.</li>
+<li><b>Spearmen</b> stop a cavalry charge from the front: horse that charge them there are thrown back with heavy losses. That is their whole advantage. Once the charge is spent, spearmen and horsemen fight man against man, by their arms alone; and from the side or rear spearmen are as open to a charge as anyone.</li>
+<li><b>Horse fight by the charge.</b> Riding in at speed, a block of horse strikes every kind of foot and bowman hard in the first moment, harder from the side and hardest from behind, and a full charge of heavy horse (knights and their like) can ride down archers and small bodies of light foot. A block can charge only while it is clear of the enemy: once it is in the fight it strikes as any other man does, by its arms. Order it to <b>fall back</b>, and when it is clear it can charge again. Horse are wasted against the front of spearmen, and in woods.</li>
 <li><b>Archers</b> bleed the enemy before the lines meet, and fall back behind your foot when horse come at them. Arrows run out. Woods give cover from them.</li>
 <li><b>High ground</b> gives a blow more weight, arrows more range, and makes the enemy climb.</li>
 <li><b>Woods and marsh</b> stop charges. Horse cannot charge into, out of or through woods or marsh, and fight clumsily there; in a marsh nobody can charge, and everyone moves slowly. Woods also halve the harm of arrows. Foot in a wood, or behind a marsh, are safe from the knights' charge.</li>
