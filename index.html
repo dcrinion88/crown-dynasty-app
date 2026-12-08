@@ -291,6 +291,8 @@ body.inTactic #nav { visibility: hidden; }
 .tReport { display: grid; gap: 3px; font-size: 12.5px; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); } .tReport .rh { font-size: 13px; } .tReport .good { color: #9fe08a; } .tReport .bad { color: #ff9b8a; }
 .tLinks { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 6px; } .tRun { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--gold); margin-top: 4px; }
 button.lnk { background: none; border: none; padding: 2px 0; color: var(--gold); text-decoration: underline; font-size: inherit; }
+/* (v144) "Continue" after a battle stays in view however long the report above it is */
+.tPin { position: sticky; bottom: -10px; z-index: 2; margin: 0 -12px -10px; padding: 8px 12px 12px; background: linear-gradient(to bottom, rgba(20,27,37,0), #141b25 9px); }
 .tMoments { display: grid; gap: 3px; font-size: 12.5px; margin: 6px 0; } .tMoments .good { color: #9fe08a; } .tMoments .bad { color: #ff9b8a; }
 #modal { position: fixed; inset: 0; z-index: 40; background: rgba(6,9,13,.78); display: grid; place-items: center; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); padding-block: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)); }
 .dlg { width: min(560px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); display: grid; overscroll-behavior: contain; }
@@ -953,7 +955,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v143, 2026-12-08';
+const BUILD_ID = 'v144, 2026-12-08';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2845,6 +2847,7 @@ function dailyTick() {
       if (!a.siege) checkSiegeStart(a);
     }
   }
+  companiesKeepStep();
   supplyDaily();
   // collisions → battles
   checkBattles();
@@ -2858,6 +2861,26 @@ function dailyTick() {
   // AI armies every few days
   if (S.day % 3 === 0) aiArmies();
   runScripted();
+}
+// (v144) A hired company marches in step with the host it stands with. Since Version 138 it was hired beside the realm's main host
+// and given the same road, but the two were separate armies with their own pace: in the business chat's manual-battles play the
+// host of Deheubarth met the player without its company in 11 of 12 openings (the company came up a day or two later, besieged a
+// town alone and wandered), and the one time they stood together a battle at "about 90%" became one at "about 30%". Standard was
+// measured with the two together. Now, once a company stands in the same province as the main host, it is that host's shadow:
+// each day it takes the host's place, road and progress, so the two arrive, fight and besiege as one. It parts from a host that
+// is routed or gone, and the old rule (make for the main host) brings it back.
+function companiesKeepStep() {
+  for (const k in S.armies) { const c = S.armies[k]; if (!c || !c.hired || isPlayer(c.o) || c.league) continue;
+    if (c.rout > 0 || c.must > 0) { c.with = null; continue; }
+    let h = c.with != null ? S.armies[c.with] : null;
+    if (h && (h.o !== c.o || h.rout > 0 || h.hired || armyMen(h) < 100)) { h = null; c.with = null; }
+    if (!h) { h = Object.values(S.armies).filter(b => b.o === c.o && b !== c && !b.hired && !b.league && !b.garrison && !b.local && !(b.rout > 0) && !(b.must > 0) && !b.atSea && armyMen(b) >= 300).sort((x, y) => armyMen(y) - armyMen(x))[0];
+      if (!h || h.loc !== c.loc || c.atSea) continue; c.with = h.id; }
+    if ((S.pendingBattles || []).some(pb => (pb.A || []).includes(c.id) || (pb.B || []).includes(c.id) || (pb.A || []).includes(h.id) || (pb.B || []).includes(h.id))) continue;
+    const moved = c.loc !== h.loc; if (c.siege && (moved || h.path.length)) leaveSiege(c);
+    c.loc = h.loc; c.path = h.path.slice(); c.prog = h.prog || 0; c.edge = h.edge; c.edgeSea = !!h.edgeSea; c.atSea = !!h.atSea;
+    if (moved && !c.path.length) arrive(c);
+  }
 }
 function arrive(a) {
   const st = S.prov[a.loc];
@@ -3529,6 +3552,7 @@ function aiArmies() {
     if (a.mor < 0.45 && !a.siege) { if (!homeHere) { if (a.aux && a.auxFor && R(a.auxFor) && R(a.auxFor).cap != null) { const r2 = findPath(a, a.loc, u => S.prov[u].o === a.auxFor && !S.prov[u].ctrl && !armiesAt(u).some(b => hostileArmies(a, b)), 60, { pass: true }); if (r2) { a.path = r2.path; a.prog = 0; setEdge(a); continue; } } sendHome(a); } continue; }
     if (a.mor < 0.65 && !(a.rout > 0) && homeHere) continue; // rest and recover before seeking battle again
     // (v138) a hired company marches with the realm's main host, not on adventures of its own (in v137 it came late and alone, and was cut down)
+    if (a.hired && a.with != null && S.armies[a.with] && !(S.armies[a.with].rout > 0)) continue;   /* (v144) in step with its host: companiesKeepStep moves it */
     if (a.hired && !a.siege) { const main = Object.values(S.armies).filter(b => b.o === a.o && b !== a && !b.hired && !b.atSea && !b.league && !(b.rout > 0) && armyMen(b) >= 300).sort((x, y) => armyMen(y) - armyMen(x))[0];
       if (main) { const to = main.path.length ? main.path[main.path.length - 1] : main.loc; if (a.loc !== to) { const r2 = findPath(a, a.loc, u => u === to, 60, { pass: true }); if (r2) { a.path = r2.path; a.prog = 0; setEdge(a); } } continue; } }
     // a local force raised against invaders keeps close to home: it strikes at weaker enemies nearby and otherwise guards its city
@@ -4823,7 +4847,7 @@ function momentum(bt, sd) { const men = k => Math.max(1, bt.start[k] - bt.losses
 // ---------- the tactical battle: blocks of men on a living field ----------
 // The field is 200 paces wide and 300 deep. Your army deploys at the bottom, the enemy at the top.
 // Each block is one kind of troop. Blocks march, wheel, charge, shoot, fight, waver and run.
-const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot', cavHoldDef: 1, fort: 0.2, fortK: 1, fortM: 0, fortH: 1, gen: 0.02, genCap: 6, morK: 0.4 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
+const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot', cavHoldDef: 1, cavRein: 1, fort: 0.2, fortK: 1, fortM: 0, fortH: 1, gen: 0.02, genCap: 6, morK: 0.4 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
 const TF = { W: 200, H: 300, NX: 40, NY: 60, Y0: 45, Y1: 255 }; // the fighting band shown on screen is Y0..Y1
 const TROLE = {
   levy: { sp: 1.6, run: 2.7, kind: 'foot', light: 1, imp: 0.25 },
@@ -5117,7 +5141,7 @@ function tMove(T, b, dt) {
     if (b.order.k === 'chase') { const o = b.order; b.order = { k: 'hold', x: b.x, y: b.y, fx: b.fx, fy: b.fy }; b.loose = 'returning'; b.looseT = T.t; }
     if (b.order.k !== 'withdraw') { b.moving = false; return; }
   }
-  const o = b.order; let tx = null, ty = null, run = false, face = null;
+  const o = b.order; let tx = null, ty = null, run = false, face = null, rw = null;
   const en = tEnemies(T, b).filter(e => e.st !== 'gone');
   const nearest = (f) => { let best = null, bd = 1e9; for (const e of en) { if (f && !f(e)) continue; const d = tDist(b, e); if (d < bd) { bd = d; best = e; } } return [best, bd]; };
   const myTop = b.sd !== T.ps; const fwd = myTop ? 1 : -1;
@@ -5131,25 +5155,27 @@ function tMove(T, b, dt) {
       }
       // march on what is in front: an enemy screened by his own line is not a target until the line is broken
       const screened = e => { const de = tDist(b, e); if (de < 1) return false; const ux = (e.x - b.x) / de, uy = (e.y - b.y) / de; return T.blocks.some(f => f.sd === e.sd && f !== e && tAlive(f) && f.st === 'ok' && f.cls !== 'rng' && tDist(b, f) < de - 4 && ((f.x - b.x) * ux + (f.y - b.y) * uy) / Math.max(1, tDist(b, f)) > 0.8); };
+      if (tMineHorse(T, b)) { const w0 = en.filter(x => tSpearFace(b, x) && (x.y - b.y) * fwd > 0 && Math.abs(x.x - b.x) < tSize(x).w / 2 + 8).sort((p, q) => tRectGap(b.x, b.y, p) - tRectGap(b.x, b.y, q))[0]; const w = w0 ? tReinIn(T, b, w0) : null; if (w) { [tx, ty] = tReinPos(b, w); face = w; break; } }   /* (v144) */
       const [e, d] = nearest(e => e.st !== 'rout' && Math.abs(e.x - b.x) < 45 + tDist(b, e) / 4 && !screened(e)); if (e && d < 38) { tx = e.x; ty = e.y; run = d < 22; } else if (e && d < 90) { tx = b.x + clamp(e.x - b.x, -8, 8); ty = b.y + fwd * 20; } else { tx = b.x; ty = b.y + fwd * 20; } break; }
     case 'attack': { let e = T.blocks.find(x => x.id === o.tgt); if (b.held && (!e || !tAlive(e) || e.st === 'rout')) { tx = b.x; ty = b.y; break; }   /* (v139) held horse wait for the general's word, not for the nearest foe */
-      if (!e || !tAlive(e) || e.st === 'rout') { const [n] = nearest(x => x.st !== 'rout' && !(TBAL.cavWall && tSpearWall(b, x))); e = n; if (e) o.tgt = e.id; }   /* (v139) their quarry gone, horse do not ride on into the front of steady spears */ if (e && o.shoot && tBowman(b)) {
+      if (!e || !tAlive(e) || e.st === 'rout') { const mineH = tMineHorse(T, b); const [n] = nearest(x => x.st !== 'rout' && !(TBAL.cavWall && tSpearWall(b, x)) && !(mineH && tSpearsInWay(T, b, x))); e = n; if (e) o.tgt = e.id; else if (mineH) { const [w] = nearest(x => tSpearFace(b, x)); [tx, ty] = w ? tReinPos(b, w) : [b.x, b.y]; face = w || null; if (!o.reined && en.some(x => x.st !== 'rout')) { o.reined = true; tacLog(T, `${tName(T, b)} rein${b.men > 1 ? '' : 's'} in: their quarry is gone and only set spears stand before them. They await your order.`, 'info'); } break; } }   /* (v139) their quarry gone, horse do not ride on into the front of steady spears */ if (e && o.shoot && tBowman(b)) {
         if (b.ammo <= 0) { [tx, ty] = tBowSpent(T, b, fwd); break; }
         const d = tDist(b, e), R_ = tBowReach(T, b); b.falling = false;
         if (d <= R_ * (o.inR ? 0.97 : 0.8)) { o.inR = true; tx = b.x; ty = b.y; face = e; } else { o.inR = false; tx = e.x; ty = e.y; }
-      } else if (e) { tx = e.x; ty = e.y; run = tDist(b, e) < (tIsHorse(b) ? 40 : 22); } break; }
+      } else if (e && (rw = tReinIn(T, b, e))) { [tx, ty] = tReinPos(b, rw); face = rw; }   /* (v144) the player's horse do not ride into set spears unless he insists */
+      else if (e) { tx = e.x; ty = e.y; run = tDist(b, e) < (tIsHorse(b) ? 40 : 22); } break; }
     case 'flankL': case 'flankR': {
       let e = T.blocks.find(x => x.id === o.tgt); if (!e || !tAlive(e) || e.st === 'rout') { e = tFlankTarget(T, b, o.k === 'flankL' ? 'L' : 'R'); if (e) o.tgt = e.id; }
       if (!e) { tx = b.x; ty = b.y + fwd * 10; break; }
       // swing out to the side of the target, then hook in
       const side = e.x < 100 ? -1 : 1; const wx = clamp(e.x + side * 38, 6, 194), wy = e.y;
       if (!o.hook && Math.hypot(b.x - wx, b.y - wy) > 14 && Math.abs(b.y - e.y) > 10) { tx = wx; ty = wy; run = tIsHorse(b); }
-      else { o.hook = true; if (tIsHorse(b) && e.anticav && tAspect(e, b) === 'front') { const alt = tEnemies(T, b).filter(x => x.st !== 'rout' && !x.anticav).sort((p, q) => tDist(b, p) - tDist(b, q))[0]; if (alt) { o.tgt = alt.id; e = alt; } } tx = e.x; ty = e.y; run = true; }
+      else { o.hook = true; const mineH = tMineHorse(T, b); if (tIsHorse(b) && e.anticav && (tAspect(e, b) === 'front' || (mineH && tSpearFace(b, e)))) { const alt = tEnemies(T, b).filter(x => x.st !== 'rout' && !x.anticav && !(mineH && tSpearsInWay(T, b, x))).sort((p, q) => tDist(b, p) - tDist(b, q))[0]; if (alt) { o.tgt = alt.id; e = alt; } } const w = tReinIn(T, b, e); if (w) { [tx, ty] = tReinPos(b, w); face = w; } else { tx = e.x; ty = e.y; run = true; } }
       break; }
     case 'guardL': case 'guardR': {
       const left = o.k === 'guardL'; const px = left ? 22 : 178; const line = T.blocks.filter(x => x.sd === b.sd && tAlive(x) && x.cls === 'inf'); const py = line.length ? sum(line, x => x.y) / line.length : (myTop ? 95 : 205);
       const ours = T.blocks.filter(f => f.sd === b.sd && tAlive(f) && f !== b);
-      const meet = x => !b.held || TBAL.cavMeet === 'all' || tIsHorse(x) || (TBAL.cavMeet === 'noSpear' && !x.anticav);   /* (v139) horse held in hand do not throw themselves on a hedge of spears */
+      const mineG = tMineHorse(T, b); const meet = x => (!b.held || TBAL.cavMeet === 'all' || tIsHorse(x) || (TBAL.cavMeet === 'noSpear' && !x.anticav)) && !(mineG && tSpearsInWay(T, b, x));   /* (v144) nor do the player's own */   /* (v139) horse held in hand do not throw themselves on a hedge of spears */
       const [e, d] = nearest(x => x.st !== 'rout' && meet(x) && (Math.hypot(x.x - px, x.y - py) < 60 || (tIsHorse(x) && ours.some(f => tDist(f, x) < 45)))); if (e) { tx = e.x; ty = e.y; run = d < 40; } else { tx = px; ty = b.held ? py - fwd * TBAL.cavBack : py; face = nearest()[0]; } break; }
     case 'reserve': {
       const line = T.blocks.filter(x => x.sd === b.sd && tAlive(x) && x !== b && x.cls !== 'cav'); const lx = line.length ? sum(line, x => x.x) / line.length : 100, ly = line.length ? sum(line, x => x.y) / line.length : (myTop ? 95 : 205);
@@ -5183,6 +5209,7 @@ function tMove(T, b, dt) {
       tx = c.x; ty = c.y; run = true; break; }
   }
   if (tx == null) return;
+  if (!b.falling && !b.eng.length && o.k !== 'move' && o.k !== 'withdraw' && tMineHorse(T, b)) { const w = tReinNet(T, b, tx, ty); if (w) { [tx, ty] = tReinPos(b, w, 4); run = false; face = w; } }   /* (v144) */
   const dx = tx - b.x, dy = ty - b.y, d = Math.hypot(dx, dy);
   if (d < 1.5) { b.moving = false; b.charging = false; b.fat = Math.max(0, (b.fat || 0) - 0.008 * dt); if (b.dig > 0 && b.dig < 1) { b.dig = Math.min(1, b.dig + dt / 25); if (b.dig >= 1 && !b.dug) { b.dug = true; tacLog(T, `${tName(T, b)} have dug in.`, 'info'); } } if (b.loose === 'returning') { b.loose = false; if (b.order.k === 'move') b.order.k = 'hold'; } if (face) tFace(b, face.x, face.y, 1.5, dt); return; }
   // wheel towards the way we march (horse turn fast; falling back keeps facing the enemy)
@@ -5271,6 +5298,31 @@ function tImpact(T, a, o, asp) {
 }
 // (v139) steady spears met from the front: what horse should not ride at of their own accord
 function tSpearWall(b, e) { return tIsHorse(b) && !tIsRanged(b) && e.anticav && e.st === 'ok' && e.loose !== true && tAspect(e, b) === 'front'; }
+// (v144) Under the player's own hand, his horse do not ride into the front of steady spears unless he insists. In the business
+// chat's manual battles his horse were broken in every battle that had any: sent on by a preset plan once their first quarry
+// had run ("charge into a hedge of spears and recoil": 300 horse gone nine seconds into a round), ridden into spearmen who
+// turned to face them, or led through a line of dug-in spears after bowmen who had stepped behind it. Now such horse rein in a
+// short way off and the report says so; the order given again sends them in (order.insist). This touches only blocks the
+// player commands in a battle he fights himself: a battle the general fights (and his estimate) is as it was.
+function tMineHorse(T, b) { return !!TBAL.cavRein && !T.auto && !!T.ps && b.sd === T.ps && tIsHorse(b) && !tIsRanged(b) && !(b.order && b.order.insist); }
+// steady spearmen with horse b anywhere before their front: riding at them from there ends on the points, even when it starts
+// from the side (a charge at the end of a long line counts as frontal once the horse are level with it)
+function tSpearFace(b, f) { if (f.sd === b.sd || !f.anticav || f.st !== 'ok' || f.loose === true || !tAlive(f)) return false; return (b.x - f.x) * f.fx + (b.y - f.y) * f.fy >= -1; }
+// how far the point (x, y) is from the edge of block f
+function tRectGap(x, y, f) { const { w, d } = tSize(f); const dx = x - f.x, dy = y - f.y; const al = Math.abs(dx * f.fx + dy * f.fy) - d / 2, sd = Math.abs(dx * -f.fy + dy * f.fx) - w / 2; return Math.hypot(Math.max(0, al), Math.max(0, sd)); }
+function tHalf(b) { const z = tSize(b); return Math.max(z.w, z.d) / 2; }
+// the hedge of spears that stands in the way of horse b going at e: e itself, or the first such block on the road to e
+function tSpearsInWay(T, b, e) { if (!e) return null; if (tSpearFace(b, e)) return e; const de = tDist(b, e); if (de < 1) return null; const ux = (e.x - b.x) / de, uy = (e.y - b.y) / de; const hb = Math.min(tHalf(b), 8) + 2;
+  const sp = T.blocks.filter(f => f !== e && tSpearFace(b, f) && tDist(b, f) < de + 30); if (!sp.length) return null;
+  for (let t = 0; t <= Math.min(de, 80); t += 3) { const x = b.x + ux * t, y = b.y + uy * t; for (const f of sp) if (tRectGap(x, y, f) <= hb) return f; } return null; }
+function tReinSay(T, b, f, e) { if (b.order.reined) return; b.order.reined = true; tacLog(T, `${tName(T, b)} rein${b.men > 1 ? '' : 's'} in before ${!e || f === e ? 'the set spears' : 'the spears that stand in the way'}. ${b.order.k === 'attack' ? 'Give the order again' : 'Tap an enemy'} to send them in.`, 'info'); }
+// does b rein in rather than go on at e? Gives the spears he stops for (and says so once for each order)
+function tReinIn(T, b, e) { if (!tMineHorse(T, b)) return null; const f = tSpearsInWay(T, b, e); if (!f) return null; if (tRectGap(b.x, b.y, f) > tHalf(b) + 12) return null; tReinSay(T, b, f, e); return f; }
+// where reined-in horse stand: where they are, or a little back from the spears' front if those have come too close
+function tReinPos(b, f, nr) { const g = tRectGap(b.x, b.y, f) - tHalf(b), near = nr ?? 8; if (g >= near) return [b.x, b.y]; const k = Math.min(10, near - g + 3); return [clamp(b.x + f.fx * k, 8, 192), clamp(b.y + f.fy * k, TF.Y0 + 6, TF.Y1 - 6)]; }
+// the last check, whatever the order (but a march to a place the player chose): horse about to ride onto the front of set spears pull up
+function tReinNet(T, b, tx, ty) { const hx = tx - b.x, hy = ty - b.y, hd = Math.hypot(hx, hy); if (hd < 1.5) return null; const hb = tHalf(b);
+  for (const f of T.blocks) { if (!tSpearFace(b, f)) continue; const g = tRectGap(b.x, b.y, f); if (g > hb + 6) continue; if (tRectGap(b.x + hx / hd * 3, b.y + hy / hd * 3, f) > g - 0.4) continue; tReinSay(T, b, f, null); return f; } return null; }
 function tKill(T, b, n, by) { if (n <= 0 || !tAlive(b)) return; if (by && by.sd) n *= tEdge(T, by.sd); b._pend = (b._pend || 0) + n; b.hitT = T.t; }
 function tApply(T) { for (const b of T.blocks) { const n = Math.min(b._pend || 0, b.men); if (n > 0) { b.men -= n; b.lost += n; b._dmg = (b._dmg || 0) + n; } b._pend = 0; } }
 // a unit's name inside a sentence: "your horse archers", but "your Hungarian horse archers" (a people keeps its capital)
@@ -13052,7 +13104,8 @@ function tvLabels(c, order, RP) {
   const T = TV.T; c.font = '700 4.6px system-ui, sans-serif'; c.textAlign = 'left';
   const L = order.map(b => { const { w, d } = tSize(b); const P = RP[b.id]; const txt = fmtK(b.men); const tw = c.measureText(txt).width; const pips = tvTier(b), star = (b.xp || 0) >= 30; return { b, txt, tw, pips, star, x: P.x, y: P.y - Math.max(w, d) / 2 - 2.6, w: tw + 9.5 + pips * 1.9 + (star ? 2.6 : 0) + 0.6, h: 7.4 }; });
   for (let it = 0; it < 14; it++) { let moved = false; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], q = L[j]; const ox = (a.w + q.w) / 2 + 0.6 - Math.abs(a.x - q.x), oy = a.h + 0.4 - Math.abs(a.y - q.y); if (ox > 0 && oy > 0) { moved = true; if (ox < oy * 0.8) { const lf = a.x <= q.x ? a : q, rt = lf === a ? q : a; lf.x -= ox / 2; rt.x += ox / 2; } else { const up = a.y <= q.y ? a : q, dn = up === a ? q : a; up.y -= oy / 2; dn.y += oy / 2; } } } if (!moved) break; }
-  for (const l of L) { const b = l.b; const mine = b.sd === T.ps; const x0 = l.x - l.w / 2, top = l.y - 5.2;
+  TV.lab = {};   /* (v144) where each label is drawn, so that a touch on a block's label counts as a touch on the block */
+  for (const l of L) { const b = l.b; const mine = b.sd === T.ps; const x0 = l.x - l.w / 2, top = l.y - 5.2; TV.lab[b.id] = [x0, top, l.w, 6];
     c.fillStyle = mine ? T_GOLD : T_RED; c.globalAlpha = b.st === 'rout' ? 0.55 : 1; c.beginPath(); if (c.roundRect) c.roundRect(x0, top, l.w, 6, 1.6); else c.rect(x0, top, l.w, 6); c.fill();
     tvIcon(c, tvKind(b), x0 + 3.3, top + 3, 2.1, mine ? '#2a1c06' : '#fff1e8');
     c.fillStyle = mine ? '#2a1c06' : '#fff1e8'; c.fillText(l.txt, x0 + 6.4, top + 4.65);
@@ -13112,7 +13165,13 @@ function tvGive(fn, quiet) {
 function tvFoeDir(b) { const en = TV.T.blocks.filter(o => o.sd !== b.sd && tAlive(o) && o.st !== 'gone'); if (!en.length) return { fx: b.fx, fy: b.fy }; const cx = sum(en, o => o.x) / en.length, cy = sum(en, o => o.y) / en.length; const dx = cx - b.x, dy = cy - b.y, d = Math.hypot(dx, dy) || 1; return Math.abs(dy) > Math.abs(dx) * 0.6 ? { fx: 0, fy: Math.sign(dy) || (b.sd === TV.ps ? -1 : 1) } : { fx: dx / d, fy: dy / d }; }
 function tvMoveTo(b, x, y) { const T = TV.T; const f = tvFoeDir(b); tGive(T, b, 'move', { x: clamp(x, 6, 194), y: clamp(y, TF.Y0 + 5, TF.Y1 - 5) }); if (Math.hypot(x - b.x, y - b.y) >= 4) { b.order.fx = f.fx; b.order.fy = f.fy; } }
 // a tap on an enemy: foot and horse close with him; bowmen with arrows left go to bowshot and loose (Charge sends them in)
-function tvAttack(b, e) { const T = TV.T; if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id, shoot: tBowman(b) && b.ammo > 0 }); }
+// (v144) your own horse ordered at set spears, or at something behind them: the first order is given, with a warning, and
+// they rein in short of the spears; the same order again (or any order to attack after they have reined in) sends them in
+function tvHorseWord(b, e) { const T = TV.T; if (!TBAL.cavRein || !tIsHorse(b) || tIsRanged(b) || !e) return {}; const way = tSpearsInWay(T, { ...b, order: {} }, e); if (!way) return {};
+  const o = b.order || {}; if (o.reined || o.insist || (o.warned && o.tgt === e.id)) return { insist: true };
+  const now = performance.now(); if (!(TV.spWarnT > now - 400)) { TV.spWarnT = now; toast(way === e ? 'That is a hedge of set spears: your horse will rein in short of it rather than ride onto the points. Give the order again to send them in all the same.' : 'Set spears stand between your horse and that enemy: they will rein in short of them. Give the order again to send them through all the same.', 'bad'); }
+  return { warned: true }; }
+function tvAttack(b, e) { const T = TV.T; if (b.order.k === 'skirmish') { b.order.tgt = e.id; b.order.ph = 'in'; } else tGive(T, b, 'attack', { tgt: e.id, shoot: tBowman(b) && b.ammo > 0, ...tvHorseWord(b, e) }); }
 function tvCentroid(bl) { return { x: sum(bl, b => b.x) / bl.length, y: sum(bl, b => b.y) / bl.length }; }
 // the buttons for whatever is selected
 function tvActions(bl) {
@@ -13146,7 +13205,10 @@ function tvCam() {
 }
 function tvPt(ev) { const r = $('#tCanvas').getBoundingClientRect(); return { x: (ev.clientX - r.left) / TV.cssScale + (TV.camX || 0), y: (ev.clientY - r.top) / TV.cssScale + TF.Y0 }; }
 // a generous touch: the nearest block whose outline (plus a finger's width) contains the point
-function tvHit(p, sd) { let best = null, bd = 1e9; for (const b of TV.T.blocks) { if (!tAlive(b) || b.st === 'gone' || (sd && b.sd !== sd)) continue; const { w, d } = tSize(b); const dx = p.x - b.x, dy = p.y - b.y; const along = Math.abs(dx * -b.fy + dy * b.fx), depth = Math.abs(dx * b.fx + dy * b.fy); if (along > w / 2 + 6 || depth > d / 2 + 7) continue; const dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = b; } } return best; }
+function tvHit(p, sd) { let best = null, bd = 1e9; for (const b of TV.T.blocks) { if (!tAlive(b) || b.st === 'gone' || (sd && b.sd !== sd)) continue; const { w, d } = tSize(b); const dx = p.x - b.x, dy = p.y - b.y; const along = Math.abs(dx * -b.fy + dy * b.fx), depth = Math.abs(dx * b.fx + dy * b.fy); if (along > w / 2 + 6 || depth > d / 2 + 7) continue; const dd = Math.hypot(dx, dy); if (dd < bd) { bd = dd; best = b; } }
+  // (v144) the label above a block is part of it: on a small screen the label is often the bigger thing to hit, and a drop on an enemy's label used to count as open ground
+  if (!best && TV.lab) for (const b of TV.T.blocks) { if (!tAlive(b) || b.st === 'gone' || (sd && b.sd !== sd)) continue; const r = TV.lab[b.id]; if (!r || p.x < r[0] - 1.5 || p.x > r[0] + r[2] + 1.5 || p.y < r[1] - 1.5 || p.y > r[1] + r[3] + 1.5) continue; const dd = Math.hypot(p.x - (r[0] + r[2] / 2), p.y - (r[1] + r[3] / 2)); if (dd < bd) { bd = dd; best = b; } }
+  return best; }
 function tvDown(ev) {
   if (!TV) return; ev.preventDefault(); const T = TV.T; const p = tvPt(ev);
   const mine = T.phase === 'done' ? null : tvHit(p, T.ps);
@@ -13278,7 +13340,7 @@ function tvResult() {
   const moments = T.log.filter(x => x.k !== 'info').slice(-5);
   // what the day is worth in the war: shown, so a victory in the field is felt as one
   const ws = (() => { try { const foe = sideRealm(bt, os); const war = foe && warBetween(S.player, foe.id); if (!war) return ''; const g = Math.round(won ? battleScoreGain(foe.id, lost(os), lost(ps)) : battleScoreGain(S.player, lost(ps), lost(os))); if (T.unfought) return `<div class="note">No battle was fought: your army falls back in good order${Math.min(1, g) ? ' (<b>war score −1</b>)' : ''}. It is not counted as a defeat.</div>`; return `<div class="note"><b>War score ${won ? '+' : '−'}${g}</b> for this battle${won && g >= 10 ? ': a heavy blow to their army' : ''}.</div>`; } catch (e) { return ''; } })();
-  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${!T.unfought && tacFortuneNote(T, ps, won) ? `<div class="note">${tacFortuneNote(T, ps, won)}</div>` : ''}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
+  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${!T.unfought && tacFortuneNote(T, ps, won) ? `<div class="note">${tacFortuneNote(T, ps, won)}</div>` : ''}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow tPin"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
 }
 // ---- how strong is a block, really: numbers × quality × spirit ----
 function tvQual(b) { return tIsRanged(b) ? Math.sqrt((b.atk + (b.ra || 0) * 0.6) * (b.def + 1)) : Math.sqrt(b.atk * b.def); }
@@ -13418,7 +13480,7 @@ ACT.tvStance = k => { if (!TV) return; const T = TV.T; const foot = tvSel().filt
   tvGive(b => { if (!tStanceList(b).includes(k)) return; if (k === 'about' || tStanceOn(b, k) === on) tStance(T, b, k); }); };
 ACT.tvStOpen = () => { if (!TV) return; TV.stOpen = !TV.stOpen; tvPanel(true); };
 ACT.tvFire = () => { if (!TV) return; const rng = tvSel().filter(b => tIsRanged(b)); const v = rng.every(b => !b.fire); tvGive(b => { if (tIsRanged(b)) b.fire = v; }); };
-ACT.tvCharge = () => { if (!TV) return; const T = TV.T; tvGive(b => { const e = tEnemies(T, b).filter(x => x.st === 'ok').sort((x, y) => tDist(b, x) - tDist(b, y))[0]; if (e) tGive(T, b, 'attack', { tgt: e.id }); }); };
+ACT.tvCharge = () => { if (!TV) return; const T = TV.T; tvGive(b => { const e = tEnemies(T, b).filter(x => x.st === 'ok').sort((x, y) => tDist(b, x) - tDist(b, y))[0]; if (e) tGive(T, b, 'attack', { tgt: e.id, ...tvHorseWord(b, e) }); }); };
 ACT.tvUndo = () => { if (!TV || !(TV.undo || []).length) return; const u = TV.undo.pop(); const T = TV.T;
   TV.cp = u.cp; TV.paid = u.paid; Object.assign(T.cmd[TV.ps], u.cmd);
   for (const s of u.blocks) { const b = T.blocks.find(x => x.id === s.id); if (!b) continue; b.order = s.order; b.braced = s.braced; b.dig = s.dig; b.dug = s.dug; b.shields = s.shields; b.fire = s.fire; b.x = s.x; b.y = s.y; b.fx = s.fx; b.fy = s.fy; b._px = null; }
@@ -15601,7 +15663,7 @@ const GUIDE = [
 <p><b>A union of crowns.</b> While you hold 1.8 times the land of any neighbour, two of the larger realms within your reach may join their crowns and become one, not more than once in twelve years. This is how a rival of your own size grows: out of the realms you have not made your friends. Realms that are your allies or bound to you by a pact take no part, so alliances with the strongest of your neighbours matter more as you grow.</p>
 <h4>How hard the world pushes back</h4>
 <p>Three levels, chosen when you begin and changed at any time in the Save tab. <b>Standard</b> is the world as designed. <b>Gentle</b> makes leagues smaller, the arms race slower and the strain of a wide realm lighter (about six tenths of standard). <b>Hard</b> makes them about a third stronger. This is separate from a <i>gentle location</i>, which only decides where you begin: a gentle location can be played at any of the three levels.</p>
-<p><b>Neighbours who fear you.</b> On Standard and Hard a realm that has cause to fear you does not wait to be conquered. Cause is a war with you, a claim you hold or are forging on it (it hears of your clerks at work), or land you have taken by the sword in the last ten years, if it is your neighbour and has no pact of non-aggression with you. Such a realm calls out its lords and keeps a host to meet you in the field, as far as its own land can give the men: on Standard about an even fight with the odds a little in your favour, on Hard a little against you. It is a proper host, not a rabble: a core of spearmen with bowmen, horse and the lords' own retinues, who have borne arms before. The chronicle tells you when it begins. Its hired company of sellswords stands with that host from the day you declare war (the company marches with the main army, not alone). The company is worth about a quarter of all you have in the field, however good its men, and the warning you see before you declare names it and counts it. It sets a watch in its open towns, and, when it is beaten, gathers its whole strength again and comes back as one host, twice or even three times, to win back its towns while your army is elsewhere. So a kingdom of your own size is a real war: count their men before you declare, expect to lose a battle, and take a good peace when one is offered. It fades with size: a realm half as large as yours fields half as much, and one under a fifth of your size does nothing, so a great realm still rolls over a small one. Their neighbours also swear to defend each other sooner (after your first conquests, not your third kingdom). On Gentle none of this happens: small neighbours keep a few hundred men and fall easily, which makes it the level for a first game.</p>
+<p><b>Neighbours who fear you.</b> On Standard and Hard a realm that has cause to fear you does not wait to be conquered. Cause is a war with you, a claim you hold or are forging on it (it hears of your clerks at work), or land you have taken by the sword in the last ten years, if it is your neighbour and has no pact of non-aggression with you. Such a realm calls out its lords and keeps a host to meet you in the field, as far as its own land can give the men: on Standard about an even fight with the odds a little in your favour, on Hard a little against you. It is a proper host, not a rabble: a core of spearmen with bowmen, horse and the lords' own retinues, who have borne arms before. The chronicle tells you when it begins. Its hired company of sellswords stands with that host from the day you declare war (the company marches with the main army, not alone: it keeps the host's road and pace, so the two arrive together and fight together). The company is worth about a quarter of all you have in the field, however good its men, and the warning you see before you declare names it and counts it. It sets a watch in its open towns, and, when it is beaten, gathers its whole strength again and comes back as one host, twice or even three times, to win back its towns while your army is elsewhere. So a kingdom of your own size is a real war: count their men before you declare, expect to lose a battle, and take a good peace when one is offered. It fades with size: a realm half as large as yours fields half as much, and one under a fifth of your size does nothing, so a great realm still rolls over a small one. Their neighbours also swear to defend each other sooner (after your first conquests, not your third kingdom). On Gentle none of this happens: small neighbours keep a few hundred men and fall easily, which makes it the level for a first game.</p>
 <h4>Prices that grow with you</h4>
 <p>The prices of decisions are counted in months of your income, with a floor for a small realm: a coronation or a university is three months, an estate for a relative two, a spy's poison three, a gift to a foreign court a quarter of a month. A rich realm cannot simply buy its way out of every choice.</p>` },
   { id: 'army', t: 'Armies and movement', b: `
@@ -15639,7 +15701,8 @@ const GUIDE = [
 <li><b>The battle is fought in rounds.</b> The armies march until they come within reach of each other, then everything stops. Give your orders while the field is still (the enemy is planning too), then tap <b>Fight round</b>. Up to 20 seconds of battle play out, ending sooner when something important happens: a charge, a block breaking, a banner falling. A short report tells you what each side lost and warns you of danger, such as a block hit from the flank. Then you plan again.</li>
 <li><b>Skip ▶▶</b> plays the rest of a round at once. <b>Let the general finish it</b> hands the rest of the battle to your general.</li>
 <li>Prefer it all in one flow? <b>Play continuously instead</b> runs the battle in real time, with pause and 1×, 2× and 4× speeds. You can switch back at any moment.</li>
-<li><b>Giving orders, like moving pieces on a board:</b> tap a block, or a group along the bottom, then <b>drag</b> from one of its blocks. Let go on an enemy block to attack it, or on open ground to march there: a group keeps its shape and turns to face the enemy, and you see where every block will stand before you let go. Dragging open ground slides the field.</li>
+<li><b>Giving orders, like moving pieces on a board:</b> tap a block, or a group along the bottom, then <b>drag</b> from one of its blocks. Let go on an enemy block to attack it, or on open ground to march there: a group keeps its shape and turns to face the enemy, and you see where every block will stand before you let go. A block's label counts as the block, for a tap or for letting go. Dragging open ground slides the field.</li>
+<li><b>Your horse and set spears:</b> horse who ride onto the front of steady spearmen are thrown back with heavy loss, so under your command they will not do it unasked. Ordered at spearmen from the front, or at an enemy behind them, they ride up, rein in short of the points and the report says so; a plan's horse do the same. Give the order again and they go in all the same. From behind the spearmen's line a charge goes home. (Battles your general fights are his own affair.)</li>
 <li>The <b>action bar</b> at the bottom holds the orders for whatever is selected: Hold, Shoot, Advance, Charge (the nearest enemy), Flank, Skirmish, Fall back, <b>Stance</b> (bracing, digging in, shields and about face) and Cease fire. <b>More…</b> lists every order for one block. <b>Bowmen</b> sent at an enemy, or told to advance, halt at bowshot and loose, and follow if he draws off; when their arrows are spent they fall back behind the line. Only <b>Charge</b> sends them in hand to hand.</li>
 <li><b>Your whole plan is on the field:</b> while you plan, every block shows an arrow to where it is going and a small sign of its order. <b>Undo</b> takes back the last order.</li>
 <li><b>Command points.</b> In each round your commander can give only so many orders: two to six, more for a skilled general and one more for a king. An order to a whole group counts once, and changing your mind about the same block or group is free. Blocks without new orders carry on as before.</li>
