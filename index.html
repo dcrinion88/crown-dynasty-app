@@ -953,7 +953,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v141, 2026-12-07';
+const BUILD_ID = 'v142, 2026-12-08';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2068,22 +2068,31 @@ function assignColors() {
 // for one under a third of it, so a great realm still rolls over a small one.
 // (v137) a host's worth on the field, reckoned as the battle screen reckons "fighting strength": the head count times the square root of the
 // average man's worth, so that numbers count twice over. The mood of the week is left out on purpose: a muster is measured against men.
+// (v142) what one man of each kind is worth in a battle beside a spearman. Fitted from 13,000 battles between random armies
+// in the battle engine (Diarmuid's review of 7 December 2026). The measure used until now (the square root of attack times
+// defence times spirit) counted an archer at 0.80 of a spearman and a light horseman at 0.89 where the engine gives 0.40 and
+// 0.48, and a man-at-arms at 1.41 where it gives 1.60: so a host of kerns and bowmen was reckoned a third stronger than it
+// was, a company of gallowglass a third weaker, and the neighbour that armed "to face him" came out far the stronger.
+const WORTH = { spear: 1, levy: 0.41, maa: 1.6, archer: 0.4, xbow: 0.54, longbow: 0.68, lcav: 0.48, hcav: 1.73, harch: 0.66, camel: 0.67, elephant: 1.99, firelance: 1.14 };
+function unitWorth(u, vm, vmor, realm) { let m = u.mult * (vm || 1); if (realm && realm.tech) { if (u.base === 'hcav' && realm.tech.lance) m *= 1.07; if (u.cls === 'inf' && realm.tech.plate) m *= 1.07; } return (WORTH[u.base] || 1) * m * Math.pow(vmor || 1, 0.3); }
 function fieldWorth(armies) {
-  let men = 0, w = 0;
+  let w = 0;
   for (const a of armies) { const realm = R(a.o); const mil = a.mil || (realm ? milOf(realm) : 'west'); const vm = vetMult(a), vmor = typeof vetMor === 'function' ? vetMor(a) : 1;
-    for (const k in a.units) { const n = a.units[k]; if (n < 5) continue; const u = unitDef(mil, k); const atk = u.atk * u.mult * vm, def = u.def * u.mult * vm; const q = u.cls === 'rng' ? Math.sqrt((atk + (u.ra || 0) * u.mult * 0.6) * (def + 1)) : Math.sqrt(atk * def); men += n; w += n * q * clamp((u.mor / 8) * vmor, 0.25, 1.25); } }
-  return men < 1 ? 0 : men * Math.sqrt(Math.max(0.05, w / men));
+    for (const k in a.units) { const n = a.units[k]; if (n < 5) continue; w += n * unitWorth(unitDef(mil, k), vm, vmor, realm); } }
+  return w;
 }
 function capThe(n) { const t = typeof theN === 'function' ? theN(n) : String(n); return t.charAt(0).toUpperCase() + t.slice(1); }
 // (v138) the figures are its own host's worth beside the player's before its hired company joins (the company adds about a third):
 // with a proper host and the company there on the first day, 0.66 gives the owner's own first war about three chances in five, 0.82 two in five.
 // (v139) raised a little (0.66 and 0.82 before): the attacker's general now keeps his horse in hand, which is worth about seven points to him.
-const FEAR = { std: 0.69, hard: 0.86, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
-function standsAgainst(id) {
+const FEAR = { std: 0.6, hard: 0.85, co: 0.25, wary: 0.8, fade0: 0.2, fadeW: 0.6, land: 1, xp: 15 };
+// (v142) a beaten army: how low its spirit falls, and how fast the player's men take heart again on their own soil when the war has come home
+const SPIRIT = { lo: 0.05, hi: 0.35, home: 3 };
+function standsAgainst(id, asWar) {
   if (typeof levelKey !== 'function' || levelKey() === 'gentle') return 0; const me = S.realms[S.player]; const r = S.realms[id];
   if (!me || !me.alive || !r || !r.alive || isPlayer(id) || r.rebel || r.raider || r.vassal || r.kin || (typeof MONGOLS !== 'undefined' && MONGOLS.includes(id))) return 0;
   const t = treaty(id, S.player); if (t.ally || r.tributeTo === S.player || me.tributeTo === id) return 0;
-  const close = atWar(id, S.player) || !!(me.claims && me.claims[id]) || !!(me.fabricating && me.fabricating.on === id);
+  const close = !!asWar || atWar(id, S.player) || !!(me.claims && me.claims[id]) || !!(me.fabricating && me.fabricating.on === id);   // asWar: as it will stand the day the player declares
   if (!close && !(!t.nap && playerGrowth() > 0 && playerNb().has(id))) return 0;
   const fade = clamp((provsOf(id).length / Math.max(1, provsOf(S.player).length) - FEAR.fade0) / FEAR.fadeW, 0, 1);
   return fade * (levelKey() === 'hard' ? FEAR.hard : FEAR.std) * (close ? 1 : FEAR.wary);
@@ -2477,7 +2486,7 @@ function monthlyRealm(id) {
   // building progress
   for (const p of ps) { const st = S.prov[p]; if (st.builds && st.builds.length) { for (const j of st.builds) j.left--; const done = st.builds.filter(j => j.left <= 0); st.builds = st.builds.filter(j => j.left > 0); for (const j of done) finishBuild(p, j); } }
   { const ws = warsOf(id); let up = 0.6;
-    if (isPlayer(id) && ws.length) { const foes = new Set(ws.flatMap(w => w.a.includes(id) ? w.d : w.a)); r.warHome = provsOf(id).some(p => (S.prov[p].ctrl && foes.has(S.prov[p].ctrl)) || (S.prov[p].siege && foes.has(S.prov[p].siege.by))); up = r.warHome ? 0.6 : 0.3; }
+    if (isPlayer(id) && ws.length) { r.warHome = warAtHome(id); up = r.warHome ? 0.6 : 0.3; } else if (isPlayer(id)) r.warHome = false;
     r.warEx = clamp((r.warEx || 0) + (ws.length ? up : -0.8), 0, 60); }
   // modifiers decay
   r.mods = r.mods.filter(md => --md.m > 0);
@@ -2789,8 +2798,10 @@ function nobleRevolt(r) {
 function queueEvent(key, data = {}) { if (typeof isLetterKey === 'function' && isLetterKey(key)) { (S.letterQ = S.letterQ || []).push({ key, data, day: S.day }); return; } S.queue.push({ key, data }); }
 
 // ---------- daily tick ----------
+// (v142) is the war on a realm's own soil today: an enemy holds or besieges one of its provinces
+function warAtHome(id) { const ws = warsOf(id); if (!ws.length) return false; const foes = new Set(ws.flatMap(w => w.a.includes(id) ? w.d : w.a)); return provsOf(id).some(p => (S.prov[p].ctrl && foes.has(S.prov[p].ctrl)) || (S.prov[p].siege && foes.has(S.prov[p].siege.by))); }
 function dailyTick() {
-  S.day++;
+  S.day++; const homeWar = S.realms[S.player] && S.realms[S.player].alive ? warAtHome(S.player) : false;
   if (S.realms[S.player] && S.realms[S.player].alive) { envoysDaily(); venturesDaily(); if (typeof lettersDaily === 'function') lettersDaily();
     const me = S.realms[S.player]; if (me.heir && S.chars[me.heir] && S.chars[me.heir].alive === false) me.heir = null; }   // a dead heir is no longer named, whatever killed him
   chaseDaily(); fortsHarass(); watchDaily(); if (typeof ordersDaily === 'function') ordersDaily();
@@ -2817,7 +2828,7 @@ function dailyTick() {
       }
     } else {
       const base = nearOwnCastle(a.o, a.loc) === 'in' ? 0.03 : S.prov[a.loc].o === a.o ? 0.012 : 0.005; // a castle is a place to rest and refit
-      const ro = R(a.o); a.mor = Math.min(isPlayer(a.o) ? Math.max(a.mor, armyMoraleCap(ro)) : 1, a.mor + base * (ro && ro.veteran ? 1.6 : 1) * (isPlayer(a.o) ? armyMoraleRate(ro) : ro && ro.standDay > S.day - 45 && S.prov[a.loc].o === a.o ? 3 : 1));   /* (v137) men who fight for their own hearths take heart again quickly on their own soil */   // (v132) the army's mood
+      const ro = R(a.o); a.mor = Math.min(isPlayer(a.o) ? Math.max(a.mor, armyMoraleCap(ro)) : 1, a.mor + base * (ro && ro.veteran ? 1.6 : 1) * (isPlayer(a.o) ? armyMoraleRate(ro) * (homeWar && S.prov[a.loc].o === a.o ? SPIRIT.home : 1) : ro && ro.standDay > S.day - 45 && S.prov[a.loc].o === a.o ? 3 : 1));   /* (v142) and so do the player's own, when the enemy is in his land */   /* (v137) men who fight for their own hearths take heart again quickly on their own soil */   // (v132) the army's mood
       if (!a.siege) checkSiegeStart(a);
     }
   }
@@ -3039,7 +3050,7 @@ function finishBattle(bt) {
   const wo = W[0] ? W[0].o : null, lo = L[0] ? L[0].o : null;
   // morale aftermath
   for (const a of W) a.mor = clamp(bt.mor[w] + 0.15, 0.3, 1);
-  for (const a of L) { a.mor = clamp(bt.mor[l], 0.05, 0.35); }
+  for (const a of L) { a.mor = clamp(bt.mor[l], SPIRIT.lo, SPIRIT.hi); }
   // (v133) a scrap: a handful (under 250 men) caught by a host three times its size. It is no victory to boast of: no fame, no lesson for the general, no captive
   const scrap = bt.scrap = Math.min(bt.start.A || 0, bt.start.B || 0) < 250 && Math.max(bt.start.A || 0, bt.start.B || 0) >= 3 * Math.min(bt.start.A || 0, bt.start.B || 0);
   { const seen = new Set(); for (const a of L) if (!seen.has(a.o)) { seen.add(a.o); noteBeaten(a.o, bt.loc); } }   // the beaten remember the place
@@ -3343,9 +3354,13 @@ function aiMonthly() {
     if (fearK > 0 && r.mpAll > 0) {
       const field = o => Object.values(S.armies).filter(a => a.o === o && !a.atSea && !a.league && !a.pilgrim && !a.hired);   /* (v138) its own men: the hired company is over and above them */
       const pA = field(S.player), xA = field(id); const pm = Math.max(1, sum(pA, armyMen)), pW = fieldWorth(pA), xm = sum(xA, armyMen);
-      const perMan = clamp(xm >= 200 ? fieldWorth(xA) / xm : pW / pm * 0.85, pW / pm * 0.6, pW / pm * 1.3);   // what one of its men is worth beside one of his
+      const perMan = clamp(xm >= 200 ? fieldWorth(xA) / xm : 0.79, pW / pm * 0.5, pW / pm * 2.2);   // what one of its men is worth beside one of his (0.79: the proper host it will call out, see the mix below)
       const want = Math.min(fearK * pW / Math.max(0.05, perMan), r.mpAll * FEAR.land);
-      if (want > target * 1.1) { fearWant = want; r.fearDay = S.day; r.gold += (want - target) * 0.0042 * hostFactor(want) * 1.25; target = want;
+      // (v142) ...and a poor realm that cannot keep even that many (its own purse bore 500 where 750 were wanted) is helped to them
+      // as well: until now the rule woke only when the men wanted were a tenth more than its usual host, so two worlds in
+      // six sent Tír Eógain out a third under strength and the others at full strength.
+      const allNow = sum(Object.values(S.armies).filter(a => a.o === id && !a.league && !a.hired), armyMen); const short = want <= target * 1.1 && xm < want * 0.93 && allNow < want;   // (never when its men are only away at sea: a target set below what it has would send them home)
+      if (want > target * 1.1 || short) { fearWant = want; r.fearDay = S.day; r.gold += (short ? want - xm : want - target) * 0.0042 * hostFactor(want) * 1.25; target = want;
         if (!(r.fearTold > S.day - 720)) { r.fearTold = S.day; const me0 = S.realms[S.player]; log(atWar(id, S.player) ? `The lords of ${typeof theN === 'function' ? theN(r.n) : r.n} call out every man who can bear a spear.` : (me0.claims && me0.claims[id]) || (me0.fabricating && me0.fabricating.on === id) ? `${capThe(r.n)} has heard of your claim, and its lords are calling out their men.` : `${capThe(r.n)}, wary of your conquests, keeps more men under arms.`, 'war', r.cap, 'me'); } }
     }
     // a realm worn by defeats fields fewer men (up to a third fewer at the worst), and fills its ranks at a fourteenth of its
@@ -3377,7 +3392,9 @@ function aiMonthly() {
       if (fearWant > 0 && !steppe) {
         const need = Math.min(Math.min(target - cur, refill), Math.max(0, r.mp - 50)); const by = (...bs) => { for (const b of bs) { const x = pool.find(q => q.base === b); if (x) return x; } return null; };
         const mix = [[by('spear', 'maa', 'levy'), 0.4], [by('archer', 'xbow', 'longbow', 'spear'), 0.2], [by('levy', 'spear'), 0.17], [by('lcav', 'harch', 'camel', 'spear'), 0.13], [by('hcav', 'maa', 'lcav', 'spear'), 0.1]];
-        for (const [u, f] of mix) { if (!u) continue; const n = Math.floor(need * f / u.men); if (n < 1) continue; r.gold = Math.max(r.gold, u.cost * n + 30); if (!recruit(id, loc, u.id, n)) { spent += u.cost * n; added += u.men * n; } }
+        // (v142) the last couple of hundred are called out too: counted in whole bands and rounded down, a shortfall under 250 men raised nobody, month after month
+        for (const [u, f] of mix) { if (!u) continue; const n = Math.round(need * f / u.men); if (n < 1) continue; r.gold = Math.max(r.gold, u.cost * n + 30); if (!recruit(id, loc, u.id, n)) { spent += u.cost * n; added += u.men * n; } }
+        if (!added && need >= 60) { const u = mix[0][0] || mix[2][0]; if (u) { r.gold = Math.max(r.gold, u.cost + 30); if (!recruit(id, loc, u.id, 1)) { spent += u.cost; added += u.men; } } }
         const m0 = Object.values(S.armies).find(x => x.o === id && x.loc === loc && x.must > 0); if (m0 && added > 0) m0.xp = Math.max(m0.xp || 0, FEAR.xp);
       }
       else while (spent < budget && added < Math.min(target - cur, refill) && guard++ < guardMax) { const u = steppe && riders.length && rnd() < 0.92 ? (archers.length && rnd() < 0.7 ? pick(archers) : pick(riders)) : pick(pool); const n = Math.max(1, Math.min(Math.round((budget - spent) / u.cost / 3), Math.ceil((Math.min(target - cur, refill) - added) / u.men))); if (recruit(id, loc, u.id, n)) break; spent += u.cost * n; added += u.men * n; }
@@ -4766,7 +4783,7 @@ function momentum(bt, sd) { const men = k => Math.max(1, bt.start[k] - bt.losses
 // ---------- the tactical battle: blocks of men on a living field ----------
 // The field is 200 paces wide and 300 deep. Your army deploys at the bottom, the enemy at the top.
 // Each block is one kind of troop. Blocks march, wheel, charge, shoot, fight, waver and run.
-const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot' }; // a line standing its ground against an attack: the flat bonus, and the extra per height
+const TBAL = { hold: 1.1, holdH: 0.2, digP: 0.5, dugM: 0.85, defMor: 1.165, hgM: 0.3, climb: 0.3, cavHold: 1, cavEdge: 1.5, cavBreak: 0.3, cavSkirm: 0, cavPost: 'guard', cavPrey: 0, cavOut: 42, cavBack: 0, cavMeet: 'noSpear', cavWall: 1, cavLoose: 'foot', cavHoldDef: 1, fort: 0.2, fortK: 1, fortM: 0, fortH: 1, gen: 0.02, genCap: 6, morK: 0.4 }; // a line standing its ground against an attack: the flat bonus, and the extra per height
 const TF = { W: 200, H: 300, NX: 40, NY: 60, Y0: 45, Y1: 255 }; // the fighting band shown on screen is Y0..Y1
 const TROLE = {
   levy: { sp: 1.6, run: 2.7, kind: 'foot', light: 1, imp: 0.25 },
@@ -4842,7 +4859,7 @@ function tacMakeBlocks(bt, sd) {
     let atk = e.u.atk * e.u.mult * vm * (a0 ? traitMul(a0, 'atk') * (e.u.cls === 'cav' ? traitMul(a0, 'cav') : 1) : 1), def = e.u.def * e.u.mult * vm * (a0 ? traitMul(a0, 'def') : 1);
     if (realm) { if (e.u.base === 'hcav' && realm.tech.lance) atk *= 1.15; if (e.u.cls === 'inf' && realm.tech.plate) def *= 1.15; }
     const men = Math.round(e.men * frac); const contrib = {}; for (const id in e.contrib) contrib[id] = e.contrib[id] * frac;
-    const morBase = clamp((e.u.mor / 8) * (a0 ? clamp(a0.mor, 0.3, 1) : 1) * vmor * (a0 ? traitMul(a0, 'mor') : 1), 0.25, 1.25);
+    const morBase = clamp((e.u.mor / 8) * (a0 ? tArmySpirit(a0.mor) : 1) * vmor * (a0 ? traitMul(a0, 'mor') : 1), 0.25, 1.25);
     return { id: sd + i, sd, rc: realm ? realm.col : null, uid: e.u.id, base: e.u.base, cls: e.u.cls, name: e.u.name + (e.extra ? ' & others' : ''), men, men0: men, atk, def, ra: (e.u.ra || 0) * e.u.mult, anticav: !!e.u.anticav,
       mor: morBase, mor0: morBase, contrib, mil: a0 ? (a0.mil || (realm ? milOf(realm) : 'west')) : 'west', xp: a0 ? xpOf(a0) : 0,
       x: 100, y: 150, fx: 0, fy: sd === T_PS ? -1 : 1, st: 'ok', luck: 0.85 + rnd() * 0.3, order: { k: 'hold' }, ammo: 100, fire: true, lost: 0, eng: [], tTurn: 0, rec: 0, hitT: 0, routT: 0 };
@@ -4872,6 +4889,28 @@ function tacDeploy(T, sd) {
 function tacZone(T, sd) { return sd === T.ps ? { y0: 165, y1: TF.Y1 - 4 } : { y0: TF.Y0 + 4, y1: 135 }; }
 
 // ---- set up ----
+// (v142, Diarmuid's review of 7 December 2026) Three things the battle engine lacked.
+// The fortune of the day. Nothing in a battle was left to chance but a few points of luck on each body of men, which cancel
+// out in a host: of 83 battles the test player fought, the general's estimate was 93 in 100 or more in 54 and under 7 in 21, and
+// between like armies a fifth fewer men never won. Now each side has its day (TBAL.fort): its blows tell more or less, and
+// its men stand longer or break sooner, by about a fifth either way on a good or bad day, seldom by a half. With a quarter
+// more men than a like enemy a general wins about three battles in four; with half as many again, about seven in eight;
+// with twice as many, almost always. (It also cured a fault of Version 139: see the horse, below.)
+// A general's war skill (TBAL.gen): it was shown everywhere and counted for nothing in a battle (skill 9 and skill 2 gave the
+// same results to the last man). Each point over the enemy's commander is now worth two in a hundred to his men's blows
+// and their steadiness, up to six points: four points turn an even fight into about three chances in five.
+// A beaten army's spirit (TBAL.morK): men at half spirit fought at half strength, so one defeat made the next three; now
+// low spirits count for about half as much (morale 20% fights as 52%, 50% as 70%).
+function tArmySpirit(m) { return clamp((TBAL.morK || 0) + (1 - (TBAL.morK || 0)) * m, 0.3, 1); }
+function tacFortune(T) {
+  const z = () => clamp((rnd() + rnd() + rnd() - 1.5) * 2, -2.2, 2.2);
+  for (const b of T.blocks) b.luck = 0.85 + rnd() * 0.3;
+  const f = TBAL.fort || 0; T.fort = { A: Math.exp(f * z()), B: Math.exp(f * z()) };
+}
+function tacGenEdge(T) { const d = clamp(((T.cmd.A && T.cmd.A.mar) || 0) - ((T.cmd.B && T.cmd.B.mar) || 0), -(TBAL.genCap || 6), TBAL.genCap || 6) * (TBAL.gen || 0); T.gen = { A: Math.exp(d / 2), B: Math.exp(-d / 2) }; }
+// what the day's fortune did, in a line for the result (nothing when it was an ordinary day)
+function tacFortuneNote(T, sd) { if (!T.fort) return ''; const os = sd === 'A' ? 'B' : 'A'; const r = T.fort[sd] / T.fort[os]; return r >= 1.25 ? 'Fortune was with you today.' : r <= 0.8 ? 'Fortune ran against you today.' : ''; }
+function tEdge(T, sd) { return (T.fort ? Math.pow(T.fort[sd], TBAL.fortK ?? 1) : 1) * (T.gen ? T.gen[sd] : 1); }
 function tacSetup(bt, ps) {
   T_PS = ps;
   const T = { ps, os: otherSide(ps), defender: bt.defender, t: 0, phase: 'deploy', speed: 1, blocks: [], log: [], fx: [], arrows: [], over: null, cmd: {}, end: 0 };
@@ -4884,6 +4923,7 @@ function tacSetup(bt, ps) {
     T.cmd[sd] = { name: commanderName(bt, sd), ruler: !!lead, mar: sideStats(arms).mar, front: false, block: null, fate: null, insp: arms.some(a => genTraits(a).includes('inspiring')) };
     if (sd !== ps) tacAICommander(T, sd); }
   T.men0 = { A: sum(T.blocks.filter(b => b.sd === 'A'), b => b.men), B: sum(T.blocks.filter(b => b.sd === 'B'), b => b.men) };
+  tacFortune(T); tacGenEdge(T);
   return T;
 }
 function tacLog(T, t, k) { T.log.push({ t: T.t, s: t, k: k || 'info' }); if (T.log.length > 40) T.log.shift(); }
@@ -4982,7 +5022,7 @@ function tacStep(T, dt) {
   if (!T._defSet) { T._defSet = true; for (const b of T.blocks) if (b.sd === T.defender) { b.mor *= TBAL.defMor; b.mor0 *= TBAL.defMor; }
     // numbers give heart: a host that far outnumbers its foe stands firmer, and a handful facing a multitude wavers sooner
     const menOf = sd => sum(T.blocks.filter(b => b.sd === sd), b => b.men); const ra = menOf('A') / Math.max(1, menOf('B'));
-    for (const b of T.blocks) { const r = b.sd === 'A' ? ra : 1 / ra; const m = clamp(Math.pow(r, 0.3), 0.7, 1.4); b.mor *= m; b.mor0 *= m; } }
+    for (const b of T.blocks) { const r = b.sd === 'A' ? ra : 1 / ra; const m = clamp(Math.pow(r, TBAL.heart ?? 0.3), 0.7, 1.4) * (TBAL.fortH && T.fort ? Math.pow(T.fort[b.sd], TBAL.fortH) : 1) * (T.gen ? T.gen[b.sd] : 1); b.mor *= m; b.mor0 *= m; } }
   T.t += dt;
   T._ai = (T._ai || 0) + dt;
   // in rounds, once the armies meet, the enemy's captains think every few moments rather than constantly
@@ -5189,7 +5229,7 @@ function tImpact(T, a, o, asp) {
 }
 // (v139) steady spears met from the front: what horse should not ride at of their own accord
 function tSpearWall(b, e) { return tIsHorse(b) && !tIsRanged(b) && e.anticav && e.st === 'ok' && e.loose !== true && tAspect(e, b) === 'front'; }
-function tKill(T, b, n, by) { if (n <= 0 || !tAlive(b)) return; b._pend = (b._pend || 0) + n; b.hitT = T.t; }
+function tKill(T, b, n, by) { if (n <= 0 || !tAlive(b)) return; if (by && by.sd) n *= tEdge(T, by.sd); b._pend = (b._pend || 0) + n; b.hitT = T.t; }
 function tApply(T) { for (const b of T.blocks) { const n = Math.min(b._pend || 0, b.men); if (n > 0) { b.men -= n; b.lost += n; b._dmg = (b._dmg || 0) + n; } b._pend = 0; } }
 // a unit's name inside a sentence: "your horse archers", but "your Hungarian horse archers" (a people keeps its capital)
 const PROPER_UNIT = new Set(['Hungarian', 'Jurchen', 'Nubian', 'Rajput', 'Turkmen', 'Varangian', 'Welsh', 'Han', 'Daylamite', 'Bedouin', 'Masmuda', 'Zenata', 'Bahri', 'Almogàvars', 'Mamluks', 'Frankish', 'Mongol', 'Cuman', 'Norse', 'Genoese', 'Saxon', 'Turkish', 'Armenian', 'Georgian', 'Persian', 'Arab', 'Berber', 'Kipchak', 'Japanese', 'Chinese', 'Korean', 'Tibetan', 'Khmer']);
@@ -5226,7 +5266,7 @@ function tShoot(T, b, dt) {
 function tMorale(T, b, dt) {
   if (b.st === 'gone') return;
   const lostNow = b._dmg || 0; b._dmg = 0;
-  b.mor -= lostNow / Math.max(1, b.men0) * 2.1;
+  b.mor -= lostNow / Math.max(1, b.men0) * 2.1 * (TBAL.fortM && T.fort ? Math.pow(T.fort[b.sd], -TBAL.fortM) : 1);
   if (b.eng.length) for (const o of b.eng) { const asp = tAspect(b, o); if (asp === 'flank') b.mor -= 0.012 * dt; if (asp === 'rear') b.mor -= 0.03 * dt; }
   const cmd = T.cmd[b.sd];
   // the commander's presence
@@ -5318,8 +5358,11 @@ function tacAIOrders(T, sd, initial) {
   // while the foot decide the day, and are loosed when the enemy's foot begin to break or his horse are beaten (tacAIThink).
   // Until now they rode round at the first trumpet into the enemy's horse, spears and bowmen, and half of them were lost in
   // the first minute of a battle the foot would win anyway (Diarmuid's first war: 450 horse at the start, 37 at the end).
+  // (v142) ...and so does a general who defends (TBAL.cavHoldDef). With only the attacker's horse kept in hand, the side that attacked
+  // won 7 to 9 even battles in 10 between hosts of 2,000 men or more (4 in 10 before Version 139): the defender's horse still
+  // rode off after bowmen at the first trumpet and were not there when the lines met.
   const tHorseP = L => sum(L.filter(b => b.cls === 'cav' && !tIsRanged(b) && b.st === 'ok'), b => b.men * b.atk * b.def);
-  const thHorse = tHorseP(T.blocks.filter(b => b.sd !== sd && tAlive(b))); const myFoot = sum(bl.filter(b => b.cls === 'inf'), b => b.men); const cavHeld = !!TBAL.cavHold && bold && thHorse > 0 && tHorseP(bl) < thHorse * TBAL.cavEdge && myFoot >= sum(bl, b => b.men) * 0.4;   // an army of horse fights as horse
+  const thHorse = tHorseP(T.blocks.filter(b => b.sd !== sd && tAlive(b))); const myFoot = sum(bl.filter(b => b.cls === 'inf'), b => b.men); const cavHeld = !!TBAL.cavHold && (bold || !!TBAL.cavHoldDef) && thHorse > 0 && tHorseP(bl) < thHorse * TBAL.cavEdge && myFoot >= sum(bl, b => b.men) * 0.4;   // an army of horse fights as horse
   for (const b of bl) {
     if (b.cls === 'rng') tGive(T, b, 'range');
     else if (b.cls === 'cav') { const left = b.x < 100; if (tIsRanged(b)) tGive(T, b, 'range'); else if (bold && !cavHeld) tGive(T, b, left ? 'flankL' : 'flankR'); else if (cavHeld && TBAL.cavPost === 'reserve') { tGive(T, b, 'reserve'); b.held = left ? 'L' : 'R'; } else { tGive(T, b, left ? 'guardL' : 'guardR'); if (cavHeld) b.held = left ? 'L' : 'R'; } }
@@ -5426,6 +5469,7 @@ function tacWhy(T, sd) {
   if (th.mor > me.mor * 1.15) why.push('their ranks were steadier');
   if (th.xp >= me.xp + 15) why.push(`their men were ${th.xp >= 30 ? 'veterans' : 'seasoned'}${me.xp < 10 ? ' and yours green' : ''}`);
   if (th.mar >= me.mar + 3) why.push(`their general was the abler (war skill ${th.mar} against ${me.mar})`);
+  if (T.fort && T.fort[os] > T.fort[sd] * 1.25) why.push('fortune was with them that day');
   if (T.defender === os && !why.length) why.push('they held the ground');
   if (!why.length) return T.why === 'time' ? 'Neither side broke; they held the field at nightfall.' : 'An even fight, lost on the day.';
   const s2 = why.slice(0, 2); const txt = s2.length > 1 ? `${s2[0]}, and ${s2[1]}` : s2[0];
@@ -7806,7 +7850,7 @@ const STANDING = [
 // ---------- mercenaries ----------
 const MERC_BANDS = {
   west: [['Brabançon Company', 'west', { spear: 500, xbow: 300, maa: 200 }], ['Genoese Crossbowmen', 'west', { xbow: 700, spear: 200 }], ['Free Lances of Navarre', 'iber', { almog: 500, jinete: 300 }], ['Flemish Militia', 'west', { spear: 800, xbow: 200 }], ['Welsh Bowmen', 'welsh', { wbow: 600, spear: 200 }], ['Routiers of Gascony', 'west', { maa: 400, serg: 300 }]],
-  north: [['Danish Sea-Raiders', 'norse', { huskarl: 500, archer: 200 }], ['Livonian Spears', 'forest', { spear: 600, archer: 300 }], ['Hebridean Galloglaich', 'gael', { gallow: 400, spear: 300 }]],
+  north: [['Danish Sea-Raiders', 'norse', { huskarl: 500, archer: 200 }], ['Livonian Spears', 'forest', { spear: 600, archer: 300 }], ['Hebridean Galloglaich', 'gael', { gallow: 400, spear: 300 }, { year: 1250 }]],   // (v142) the gallowglass came to Ireland in the 1250s: no company of them takes silver in 1180
   east: [['Cuman Horse of Köten', 'steppe', { harch: 800, lcav: 200 }], ['Varangian Exiles', 'greek', { varang: 400, skut: 300 }], ['Alan Mercenaries', 'cauc', { aznauri: 300, spear: 400 }], ['Black Hoods', 'rus', { blackhood: 600 }]],
   islam: [['Turkmen Riders', 'turk', { turkmen: 700, spear: 200 }], ['Kurdish Horse', 'arab', { halqa: 400, archer: 300 }], ['Bedouin of the Banu Hilal', 'arab', { bedouin: 600, camel: 300 }], ['Daylamite Footmen', 'pers', { dailam: 600, archer: 200 }], ['Ghuzz Tribesmen', 'steppe', { harch: 600, lcav: 200 }]],
   india: [['Afghan Horse', 'pers', { ghulam: 300, turkmen: 400 }], ['Rajput Sellswords', 'indian', { rajput: 400, spear: 400 }], ['Bhil Archers', 'indian', { archer: 700 }]],
@@ -7817,19 +7861,31 @@ function mercRegion(id) {
   if (s.lon > 95) return 'east_asia'; if (s.lon > 62 && s.lat < 36) return 'india'; if (s.lat > 54 && s.lon < 30) return 'north';
   if (relFam(r.rel) === 'isl' || (s.lat < 37 && s.lon > -10)) return 'islam'; if (s.lon > 20) return 'east'; return 'west';
 }
+// the companies that can be hired in a region this year
+function mercPool(region) { const y = typeof yearOf === 'function' && S ? yearOf(S.day) : 1180; return (MERC_BANDS[region] || []).filter(b => !b[3] || !b[3].year || y >= b[3].year); }
 // (v137) Standard and Hard: a realm that fights the player for its life hires one company for the war, if its treasury holds 150 gold:
-// seasoned men under a captain, about a third as many as the player has in the field (300 to 900). It pays 120 for them.
+// seasoned men under a captain. It pays 120 for them.
+// (v142) The company is sized by what it is worth, not by heads: FEAR.co (about a quarter) of the worth of all the player has in
+// the field, 200 to 900 men. Until now it was a third of his men whatever they were: 700 gallowglass against a host of kerns and
+// bowmen were worth as much as his whole army. The band is chosen once, so the warning before a war can name it.
+function companyPlan(id) {
+  const r = S.realms[id]; if (!r || !r.alive || r.cap == null) return null; const pool = mercPool(mercRegion(id)); if (!pool.length) return null;
+  let band = pool.find(b => b[0] === r.coBand); if (!band) { band = pool[(rnd() * pool.length) | 0]; r.coBand = band[0]; }
+  const [n, mil, units] = band; const base = sum(Object.values(units)); const mine = Object.values(S.armies).filter(a => a.o === S.player && !a.atSea);
+  const perMan = fieldWorth([{ o: id, mil, units, xp: 45 }]) / Math.max(1, base); const want = clamp(FEAR.co * fieldWorth(mine) / Math.max(0.05, perMan), 200, 900);
+  const u = {}; for (const k in units) u[k] = Math.max(50, Math.round(units[k] * want / base / 50) * 50);
+  return { n, mil, units: u, men: sum(Object.values(u)) };
+}
 function hireCompanyFor(id) {
   const r = S.realms[id]; if (!r || !r.alive || r.gold < 150 || r.cap == null) return null; const ps = provsOf(id); const safe = p => S.prov[p].o === id && !S.prov[p].ctrl && !S.prov[p].siege && !armiesAt(p).some(b => atWar(id, b.o));
   const host = Object.values(S.armies).filter(a => a.o === id && !a.atSea && !a.league && !(a.rout > 0) && !a.path.length && safe(a.loc)).sort((x, y) => armyMen(y) - armyMen(x))[0];   /* (v138) it joins the realm's main host */
-  const loc = host && armyMen(host) >= 300 ? host.loc : safe(r.cap) ? r.cap : ps.find(safe); if (loc == null) return null; const pool = MERC_BANDS[mercRegion(id)]; if (!pool || !pool.length) return null;
-  const [n, mil, units] = pool[(rnd() * pool.length) | 0]; const base = sum(Object.values(units)); const want = clamp(sum(Object.values(S.armies).filter(a => a.o === S.player && !a.atSea), armyMen) * 0.33, 300, 900);
-  const u = {}; for (const k in units) u[k] = Math.max(50, Math.round(units[k] * want / base / 50) * 50); const men = sum(Object.values(u));
+  const loc = host && armyMen(host) >= 300 ? host.loc : safe(r.cap) ? r.cap : ps.find(safe); if (loc == null) return null; const plan = companyPlan(id); if (!plan) return null;
+  const { n, mil, units: u, men } = plan; r.coBand = null;
   r.gold -= 120; const a = newArmy(id, loc); a.units = u; a.mil = mil; a.mor = 0.9; a.xp = 45; a.gen = { name: 'Captain of the ' + n, mar: 5 + (rnd() * 4 | 0), traits: [pick(GOOD_TRAITS)], wins: 3 }; a.path = []; a.hired = n;
   log(`${capThe(r.n)} hires the ${n} (${fmt(men)} men) against you.`, 'war', loc, 'me'); return a;
 }
 function genMercs() {
-  S.mercsDay = S.day; const pool = MERC_BANDS[mercRegion()].slice(); S.mercs = [];
+  S.mercsDay = S.day; const pool = mercPool(mercRegion()).slice(); S.mercs = [];
   for (let i = 0; i < 2 && pool.length; i++) { const k = (rnd() * pool.length) | 0; const [n, mil, units] = pool.splice(k, 1)[0]; const scale = 0.7 + rnd() * 0.7; const u = {}; for (const id in units) u[id] = Math.round(units[id] * scale / 50) * 50; const men = sum(Object.values(u)); S.mercs.push({ n, mil, units: u, men, cost: hp(Math.round((men / 100 * 14 + 40) * (typeof mercRate === 'function' ? mercRate() / 2.5 : 1))) }); }   /* (v137) the hire rises with the pay */
 }
 function mercUpkeep(m) { let c = 0; for (const k in m.units) { const u = unitDef(m.mil, k); c += m.units[k] / u.men * u.upk; } return c * (typeof mercRate === 'function' ? mercRate() : 2.5); }
@@ -10030,7 +10086,11 @@ function warOdds(id) {
   const fieldMen = o => sum(Object.values(S.armies).filter(a => a.o === o && !a.garrison), armyMen);
   // a friend of both stays out; a far-off friend sends little; one sworn against you comes with what it would send
   const allyW = o => !send[o] ? 0 : swornPact(o, id) ? send[o] / Math.max(1, fieldMen(o)) : (0.12 + 0.18 * clamp((rel(o, id) + 100) / 200, 0, 1)) * (R(o).cap != null && me.cap != null && kmBetween(R(o).cap, me.cap) > 1500 && !neighbours(S.player).includes(o) ? 0.35 : 1);
-  const theirS = realmStrength(id) + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
+  // (v142) the company of sellswords they will hire the day war is declared (Standard and Hard): named and counted here, so the verdict holds
+  // on the first day of the war. (In the owner's game the panel said the odds favoured him, and 700 gallowglass were hired within the hour.)
+  let company = null; { const rr = R(id); if (rr && typeof standsAgainst === 'function' && typeof companyPlan === 'function' && !atWar(id, S.player) && !rr.rebel && standsAgainst(id, true) > 0 && (rr.gold >= 150 || rr.fearDay > S.day - 120) && !Object.values(S.armies).some(a => a.o === id && a.hired)) company = companyPlan(id); }
+  const coS = company ? armyPower({ o: id, mil: company.mil, units: company.units, mor: 0.9, xp: 45, gen: null }) : 0;
+  const theirS = realmStrength(id) + coS + sum(theirAllies, o => realmStrength(o) * allyW(o)), myS = realmStrength(S.player);
   const ratio = myS / Math.max(1, theirS);
   const v = ratio >= 1.6 ? ['A likely victory', 'var(--good)', 'Your host is far the stronger.'] : ratio >= 1.1 ? ['The odds favour you', 'var(--good)', 'You are stronger, but not by much: a lost battle could turn it.'] : ratio >= 0.85 ? ['An even fight', 'var(--warn)', 'It will be decided by generals, ground and luck.'] : ratio >= 0.55 ? ['They are stronger', 'var(--bad)', 'Expect to lose battles. Only strong castles and good tactics could save you.'] : ['Folly', 'var(--bad)', 'They could crush you, take your provinces, and perhaps your capital and your life.'];
   { const both = theirAllies.filter(o => treaty(o, S.player).ally && allyChoice(o, S.player, id) !== id); if (both.length) v[2] += ` ${both.map(o => R(o).n).join(' and ')} ${both.length > 1 ? 'are' : 'is'} sworn to both of you and will stand aside.`; }
@@ -10040,9 +10100,9 @@ function warOdds(id) {
   const near = (a, land) => { const km = armySpeed(a) * REACH_DAYS; return land.some(p => kmBetween(a.loc, p) < km); };
   const mine = Object.values(S.armies).filter(a => a.o === S.player), theirs = Object.values(S.armies).filter(a => a.o === id);
   const myMen = sum(mine, armyMen), myNear = sum(mine.filter(a => near(a, theirLand)), armyMen);
-  const theirMen = sum(theirs, armyMen), theirNear = sum(theirs.filter(a => near(a, myLand)), armyMen);
+  const theirMen = sum(theirs, armyMen) + (company ? company.men : 0), theirNear = sum(theirs.filter(a => near(a, myLand)), armyMen) + (company ? company.men : 0);
   const allyMen = sum(theirAllies, o => send[o]);   // (v131) what they would really send, by the call to arms' own reckoning
-  return { theirAllies, myAllies, theirS, myS, ratio, v, myMen, myNear, theirMen, theirNear, allyMen, send };
+  return { theirAllies, myAllies, theirS, myS, ratio, v, myMen, myNear, theirMen, theirNear, allyMen, send, company };
 }
 // what gives the player the right to attack this realm: a claim, another faith, or a mission (or crusade) that names them
 function warCause(id) { const me = ME(), r = R(id); if (!me || !r) return null; return me.claims[id] ? 'claim' : relFam(r.rel) !== relFam(me.rel) ? 'holy' : (typeof msnFoes === 'function' && msnFoes().has(id)) ? 'mission' : null; }
@@ -10061,6 +10121,7 @@ function warWarningHtml(id) {
   h += `<div class="note">Strength weighs every army by its troops (armoured men and knights count for far more than levies), morale, experience and general, so it is not a head count. "Within reach" means within about ${REACH_DAYS} days' march: about ${fmt(22 * REACH_DAYS)} km for an army on foot, ${fmt(36 * REACH_DAYS)} km for horsemen.</div>`;
   const notes = [];
   if (o.ratio >= 1.1 && o.myNear < o.myMen * 0.6 && o.myNear < (o.theirNear + o.allyMen) * 0.9) notes.push(`⚠ Most of your army is far from the fighting: near their lands you have ${fmtK(Math.round(o.myNear))} men against their ${fmtK(Math.round(o.theirNear + o.allyMen))}. Bring your armies home before you strike.`);
+  if (o.company) notes.push(`⚠ ${capThe(r.n)} has the silver to hire the ${o.company.n} (${fmt(o.company.men)} men) the day you declare. They are counted above.`);
   if (t.ally) notes.push('⚠ They are your ALLY. Breaking an alliance: stability −15, nobles −10, prestige −25, and no one will trust you.');
   else if (t.nap) notes.push(`⚠ You have a pact of non-aggression with ${r.n}. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less.`);
   else if (t.truce > S.day) notes.push(`⚠ You have a truce with ${r.n} until ${monthYear(t.truce)}, from the last peace between you. Breaking it: stability −15, nobles −10, prestige −25, and every realm trusts you less. Wait until ${monthYear(t.truce)} to attack with clean hands.`);
@@ -13155,7 +13216,7 @@ function tvResult() {
   const moments = T.log.filter(x => x.k !== 'info').slice(-5);
   // what the day is worth in the war: shown, so a victory in the field is felt as one
   const ws = (() => { try { const foe = sideRealm(bt, os); const war = foe && warBetween(S.player, foe.id); if (!war) return ''; const g = Math.round(won ? battleScoreGain(foe.id, lost(os), lost(ps)) : battleScoreGain(S.player, lost(ps), lost(os))); return `<div class="note"><b>War score ${won ? '+' : '−'}${g}</b> for this battle${won && g >= 10 ? ': a heavy blow to their army' : ''}.</div>`; } catch (e) { return ''; } })();
-  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
+  return `<div class="verdict ${won ? 'won' : 'lost'}">${won ? (T.why === 'apart' ? 'The field is yours' : 'Victory') : T.why === 'withdraw' || T.why === 'apart' ? 'Retreat' : 'Defeat'}</div><div class="losses">${bar(ps, 'Your army')}${bar(os, esc(sideName(bt, os)))}<div class="note">Solid: men still standing. Red: men lost.</div></div>${ws}${tacFortuneNote(T, ps) ? `<div class="note">${tacFortuneNote(T, ps)}</div>` : ''}${[fate(ps), fate(os)].filter(Boolean).map(f => `<div class="note"><b>${f}</b></div>`).join('')}${moments.length ? `<div class="tMoments">${moments.map(m => `<div class="${m.k}">${esc(m.s[0].toUpperCase() + m.s.slice(1))}</div>`).join('')}</div>` : ''}<div class="btnrow"><button class="btn primary" data-act="tvClose">Continue</button></div>`;
 }
 // ---- how strong is a block, really: numbers × quality × spirit ----
 function tvQual(b) { return tIsRanged(b) ? Math.sqrt((b.atk + (b.ra || 0) * 0.6) * (b.def + 1)) : Math.sqrt(b.atk * b.def); }
@@ -13211,7 +13272,7 @@ ACT.tvCmp = () => { if (!TV) return; TV.cmp = !TV.cmp; tvPanel(true); };
 function tvOddsStart() {
   const T = TV.T; const snap = JSON.stringify(T); TV.odds = { n: 0, w: 0, N: 20, T };
   const run = () => { if (!TV || TV.odds.T !== T || TV.odds.n >= TV.odds.N) return;
-    for (let i = 0; i < 2 && TV.odds.n < TV.odds.N; i++) { const C = JSON.parse(snap); for (const b of C.blocks) { b.eng = []; b.luck = 0.85 + rnd() * 0.3; } tacQuick(C); TV.odds.n++; if (C.over === T.ps) TV.odds.w++; }
+    for (let i = 0; i < 2 && TV.odds.n < TV.odds.N; i++) { const C = JSON.parse(snap); for (const b of C.blocks) b.eng = []; tacFortune(C); tacQuick(C); TV.odds.n++; if (C.over === T.ps) TV.odds.w++; }
     if (TV.T.phase === 'deploy') tvPanel(); setTimeout(run, 25); };
   setTimeout(run, 150);
 }
@@ -13299,7 +13360,7 @@ ACT.tvCmd = k => { if (!TV) return; const T = TV.T; const c = T.cmd[TV.ps]; tvSn
   if (k === 'back') { c.front = false; c.block = null; }
   else { const b = tvSel().find(x => x.cls !== 'rng') || T.blocks.filter(x => x.sd === TV.ps && x.cls !== 'rng').sort((x, y) => y.men - x.men)[0]; if (!b) return; c.front = true; c.block = b.id; }
   tvPanel(true); };
-ACT.tvBegin = () => { if (!TV) return; const T = TV.T; if (T.phase === 'deploy') for (const b of T.blocks) b.luck = 0.85 + rnd() * 0.3;   // fortune is decided on the day, not when the general gave his estimate
+ACT.tvBegin = () => { if (!TV) return; const T = TV.T; if (T.phase === 'deploy') tacFortune(T);   // fortune is decided on the day, not when the general gave his estimate
   T.phase = 'battle'; T.speed = 1; T.rounds = !(S.opt && S.opt.tacRT); TV.planning = false; TV.round = 0; TV.roundEnd = null; TV.more = false; TV.undo = []; tvSetSel([]); for (const b of T.blocks) if (b.order.k === 'hold' && b.order.x == null) { b.order.x = b.x; b.order.y = b.y; } tacLog(T, 'The trumpets sound. The battle begins.', 'info'); tvPanel(true); };
 // (v133) outlaws on the pilgrims' road: left to the captain here, it is the captain's fight at the captain's odds, as in the letter
 ACT.tvAuto = () => { if (!TV) return; const T = TV.T;
@@ -15472,7 +15533,7 @@ const GUIDE = [
 <p><b>A union of crowns.</b> While you hold 1.8 times the land of any neighbour, two of the larger realms within your reach may join their crowns and become one, not more than once in twelve years. This is how a rival of your own size grows: out of the realms you have not made your friends. Realms that are your allies or bound to you by a pact take no part, so alliances with the strongest of your neighbours matter more as you grow.</p>
 <h4>How hard the world pushes back</h4>
 <p>Three levels, chosen when you begin and changed at any time in the Save tab. <b>Standard</b> is the world as designed. <b>Gentle</b> makes leagues smaller, the arms race slower and the strain of a wide realm lighter (about six tenths of standard). <b>Hard</b> makes them about a third stronger. This is separate from a <i>gentle location</i>, which only decides where you begin: a gentle location can be played at any of the three levels.</p>
-<p><b>Neighbours who fear you.</b> On Standard and Hard a realm that has cause to fear you does not wait to be conquered. Cause is a war with you, a claim you hold or are forging on it (it hears of your clerks at work), or land you have taken by the sword in the last ten years, if it is your neighbour and has no pact of non-aggression with you. Such a realm calls out its lords and keeps a host to meet you in the field, as far as its own land can give the men: on Standard about an even fight, on Hard rather more. It is a proper host, not a rabble: a core of spearmen with bowmen, horse and the lords' own retinues, who have borne arms before. The chronicle tells you when it begins. Its hired company of sellswords stands with that host from the day you declare war (the company marches with the main army, not alone). It sets a watch in its open towns, and, when it is beaten, gathers its whole strength again and comes back as one host, twice or even three times, to win back its towns while your army is elsewhere. So a kingdom of your own size is a real war: count their men before you declare, expect to lose a battle, and take a good peace when one is offered. It fades with size: a realm half as large as yours fields half as much, and one under a fifth of your size does nothing, so a great realm still rolls over a small one. Their neighbours also swear to defend each other sooner (after your first conquests, not your third kingdom). On Gentle none of this happens: small neighbours keep a few hundred men and fall easily, which makes it the level for a first game.</p>
+<p><b>Neighbours who fear you.</b> On Standard and Hard a realm that has cause to fear you does not wait to be conquered. Cause is a war with you, a claim you hold or are forging on it (it hears of your clerks at work), or land you have taken by the sword in the last ten years, if it is your neighbour and has no pact of non-aggression with you. Such a realm calls out its lords and keeps a host to meet you in the field, as far as its own land can give the men: on Standard about an even fight with the odds a little in your favour, on Hard a little against you. It is a proper host, not a rabble: a core of spearmen with bowmen, horse and the lords' own retinues, who have borne arms before. The chronicle tells you when it begins. Its hired company of sellswords stands with that host from the day you declare war (the company marches with the main army, not alone). The company is worth about a quarter of all you have in the field, however good its men, and the warning you see before you declare names it and counts it. It sets a watch in its open towns, and, when it is beaten, gathers its whole strength again and comes back as one host, twice or even three times, to win back its towns while your army is elsewhere. So a kingdom of your own size is a real war: count their men before you declare, expect to lose a battle, and take a good peace when one is offered. It fades with size: a realm half as large as yours fields half as much, and one under a fifth of your size does nothing, so a great realm still rolls over a small one. Their neighbours also swear to defend each other sooner (after your first conquests, not your third kingdom). On Gentle none of this happens: small neighbours keep a few hundred men and fall easily, which makes it the level for a first game.</p>
 <h4>Prices that grow with you</h4>
 <p>The prices of decisions are counted in months of your income, with a floor for a small realm: a coronation or a university is three months, an estate for a relative two, a spy's poison three, a gift to a foreign court a quarter of a month. A rich realm cannot simply buy its way out of every choice.</p>` },
   { id: 'army', t: 'Armies and movement', b: `
@@ -15495,8 +15556,9 @@ const GUIDE = [
 <h4>Before the battle</h4>
 <ul>
 <li><b>Look at the ground.</b> Lighter, contoured ground is higher. Dark clumps are woods. If there is a hill near the defender, he will stand on it.</li>
-<li><b>The defender has a small edge:</b> he chose the field, so his men stand a little firmer. Between even armies he wins about half the time on open ground, and about two times in three from a hill. Bring more men, better troops or a cleverer plan when you attack.</li>
+<li><b>The defender has an edge:</b> he chose the field, so his men stand a little firmer. Between even armies he wins about three times in five, and more often from a hill or in a small battle. Bring more men, better troops or a cleverer plan when you attack.</li>
 <li><b>Your general's estimate</b> sits at the top: how likely he thinks victory is. Against hopeless odds you can <b>withdraw</b> before a blow is struck and lose very few men.</li>
+<li><b>Fortune has its say.</b> No battle is certain. On the day one side's men fight above themselves and the other's below, and the estimate allows for it. Against a like army, a quarter more men wins about three battles in four, half as many again about seven in eight, and twice as many almost always. When fortune decided the day, the result tells you so.</li>
 <li><b>Outnumbered enemies run.</b> An army far weaker than yours rarely stands: it tries to slip away before battle, leaving stragglers. Horsemen help them escape and help you catch them. Caught, they fight with their spirit low.</li>
 <li><b>Pick a plan</b> and your army forms up in one tap: a solid line, holding the hill (digging in), a strong left or right wing that attacks while the other holds, hammer and anvil (the foot hold while the horse sweep round), archers forward, or an all-out attack. Adjust anything afterwards.</li>
 <li><b>Deploy:</b> drag blocks anywhere inside the gold area. Tap a group (left wing, centre, right wing, horse, archers, foot, all) and drag one of its blocks to move the whole group.</li>
@@ -15534,11 +15596,13 @@ const GUIDE = [
 <li><b>Woods and marsh</b> stop charges. Horse cannot charge into, out of or through woods or marsh, and fight clumsily there; in a marsh nobody can charge, and everyone moves slowly. Woods also halve the harm of arrows. Foot in a wood, or behind a marsh, are safe from the knights' charge.</li>
 <li><b>Fatigue.</b> Marching, running, climbing and fighting tire men; tired men strike and stand worse. A line that waits on its hill is fresh when the attacker arrives breathless, and holds a little better against a charge.</li>
 <li><b>Will to fight.</b> Casualties, flank and rear attacks, arrows and the sight of friends running all wear it down. When it is gone, a block breaks and runs; a block can rally once if no one chases it. A commander's fall shakes the whole army.</li>
+<li><b>The general.</b> For every point of war skill your commander has over theirs (up to six), your men strike about 2 in 100 harder and stand as much longer, whoever gives the orders. Four points turn an even fight into about three chances in five.</li>
+<li><b>A beaten army</b> comes away with its spirit low and fights worse until it has rested: at half spirit an even fight becomes about one chance in three. It rests fastest in one of your own castles (about three weeks to full spirit, twice as long elsewhere on your land, far longer abroad), and three times as fast on your own soil while an enemy holds or besieges one of your provinces.</li>
 <li>A side whose blocks have all broken loses, and the winner's horse cut down the runners.</li>
 </ul>
 <p>Generals' skills and traits, veterans' experience, technologies such as couched lances and plate, and your marshal all carry onto the field.</p>` },
   { id: 'veterans', t: 'Veterans and generals', b: `
-<p>Every army has <b>experience</b>. Newly raised troops are <b>fresh recruits</b> and fight worse; armies that win battles, take towns and campaign in enemy land become <b>seasoned</b>, then <b>veterans</b>, then <b>hardened veterans</b>. At equal numbers, veterans beat seasoned troops about seven times in ten. Merging fresh troops into a veteran army waters its experience down, so think before you fill the ranks with levies. A council drill gives green troops some experience.</p>
+<p>Every army has <b>experience</b>. Newly raised troops are <b>fresh recruits</b> and fight worse; armies that win battles, take towns and campaign in enemy land become <b>seasoned</b>, then <b>veterans</b>, then <b>hardened veterans</b>. At equal numbers, veterans beat seasoned troops about six times in ten. Merging fresh troops into a veteran army waters its experience down, so think before you fill the ranks with levies. A council drill gives green troops some experience.</p>
 <p>Every army has a <b>general</b> with a war skill and up to three traits:</p>
 <ul>
 <li>Good traits: <b>Tactician</b> (counts as more skilled), <b>Aggressive</b>, <b>Stalwart</b>, <b>Horse lord</b>, <b>Inspiring</b>, <b>Siege master</b> (walls fall faster), <b>Quartermaster</b> (supplies last longer), <b>Swift</b> (faster marches), <b>Cautious</b>, and <b>Reckless</b> (hits hard, often dies).</li>
