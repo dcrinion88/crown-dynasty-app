@@ -303,6 +303,7 @@ button.lnk { background: none; border: none; padding: 2px 0; color: var(--gold);
 .choice { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; min-height: 48px; display: grid; gap: 2px; width: 100%; }
 .choice:hover { border-color: var(--gold-dim); }
 .choice:disabled { opacity: .45; cursor: not-allowed; }
+.choice.off { opacity: .45; }   /* (v146) a payment the treasury cannot cover: greyed, and a tap says why */
 .choice b { font-size: 15px; } .choice small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
 .choices { display: grid; gap: 7px; }
 /* battle */
@@ -955,7 +956,7 @@ const NAME_SUGGEST = {
 
 // ---------- the problem log: what went wrong on this device, kept so it can be copied and sent ----------
 const ERR_KEY = 'crownProblems';
-const BUILD_ID = 'v145, 2026-12-08';
+const BUILD_ID = 'v146, 2026-12-11';
 const FONT_LICENCE = "Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)\nCopyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.";   // filled in by build.py from src/fonts/OFL-*.txt
 const ERR_SEEN = {};
 let errToldOnce = false;
@@ -2232,7 +2233,11 @@ function log(t, k = 'info', p = null, sc = null) {
   try { if (typeof sndLog === 'function') sndLog(t, k, sc); } catch (e) { }
   const g = k === 'big' ? null : logGroup(t, k);
   if (g) { // the same kind of routine news within a month: one line, with a count
-    for (let i = 0; i < S.log.length && i < 60; i++) { const e = S.log[i]; if (S.day - e.d > 30) break; if (e.g === g && e.sc === sc) { e.n = (e.n || 1) + 1; e.t = t; e.k = k; e.p = p; e.d2 = S.day; return; } }
+    // (v146) the merged line takes the date and place of its latest news and moves to the top: it used to keep the first one's date
+    // and spot with the last one's words, so "Battle of Sligo ... (losses 136 vs 452)" stood on the day of a battle at Athlone, beside
+    // the mission's word on that battle (453 against 441), and the two seemed to disagree (Diarmuid's game, February 1190). The month
+    // is still counted from the first.
+    for (let i = 0; i < S.log.length && i < 60; i++) { const e = S.log[i]; if (S.day - e.d > 30) break; if (e.g === g && e.sc === sc && S.day - (e.d0 ?? e.d) <= 30) { e.n = (e.n || 1) + 1; e.t = t; e.k = k; e.p = p; e.d2 = S.day; if (e.d0 == null) e.d0 = e.d; e.d = S.day; if (i) { S.log.splice(i, 1); S.log.unshift(e); } return; } }
   }
   const e = { d: S.day, t, k, p, sc }; if (g) { e.g = g; e.m = 1; }
   S.log.unshift(e); if (S.log.length > 400) S.log.length = 400; if (typeof onLog === 'function') onLog(t, k, p, sc, e);
@@ -2700,7 +2705,7 @@ function joinWar(id, w, side) { if (!w || !S.realms[id] || !S.realms[id].alive |
   // (v134) and its trade with them: a realm does not buy and sell with the enemy it marches against (the business chat's trade agreement with Portugal outlived a war between them)
   for (const e of side === 'a' ? w.d : w.a) if (treaty(id, e).trade && !auxOf(w, id)) { setTreaty(id, e, 'trade', false); if (isPlayer(e) || isPlayer(id)) log(`Your trade agreement with ${R(isPlayer(e) ? id : e).n} is at an end: you are at war.`, 'bad', null, 'me'); }
   // taking up arms against an ally ends that alliance
-  for (const e of side === 'a' ? w.d : w.a) if (treaty(id, e).ally) { setTreaty(id, e, 'ally', false); addRel(id, e, -25); if (isPlayer(e)) log(`${R(id).n} honours its alliance with ${R(w[side][0]).n} and breaks its alliance with you. They are now your enemy.`, 'bad', R(id).cap ?? null, 'me'); } if (notable(id) || [...w.a, ...w.d].includes(S.player)) log(`${R(id).n} joins the war ${side === 'a' ? 'beside' : 'in defence of'} ${R(w[side][0]).n}.`, 'war'); }
+  for (const e of side === 'a' ? w.d : w.a) if (treaty(id, e).ally) { setTreaty(id, e, 'ally', false); addRel(id, e, -25); if (isPlayer(e)) log(`${R(id).n} honours its alliance with ${R(w[side][0]).n} and breaks its alliance with you. They are now your enemy.`, 'bad', R(id).cap ?? null, 'me'); } if (notable(id) || [...w.a, ...w.d].includes(S.player)) { const foe = (side === 'a' ? w.d : w.a)[0]; log(`${R(id).n} joins the war ${side === 'a' ? 'beside' : 'in defence of'} ${R(w[side][0]).n}${foe != null && R(foe) ? ` against ${isPlayer(foe) ? 'you' : R(foe).n}` : ''}.`, 'war'); } }   // (v146) and says against whom: a realm that joined two wars on one day (the Third Crusade's and the player's) read as one line written twice
 function warScore(w) {
   // from attacker perspective
   const devA = sum(w.a.filter(x => !auxOf(w, x)), x => realmDev(x)) || 1, devD = sum(w.d.filter(x => !auxOf(w, x)), x => realmDev(x)) || 1;
@@ -3374,7 +3379,11 @@ function threatMonthly() {
   // the league gathers members, strongest first, until together they are a match for you
   const myS = realmStrength(S.player); const members = []; let sumS = 0;
   const lk = levelK();
-  for (const r of cands) { if (members.length >= (lk > 1 ? 8 : 6) || sumS >= myS * (0.6 + 0.4 * lk)) break; members.push(r); sumS += realmStrength(r.id); }
+  // (v146) always two members at the least. Until now the gathering stopped as soon as the members matched the player, so a
+  // single great power stronger than he is made a league of one, which is refused: in Diarmuid's game of 1202 (threat 91, the
+  // courts warned in 1196) no league could ever form, because the Byzantine Empire alone was three times his strength. That
+  // held for nearly every player in Europe, where a great power is within reach from the first day.
+  for (const r of cands) { if (members.length >= (lk > 1 ? 8 : 6) || (members.length >= 2 && sumS >= myS * (0.6 + 0.4 * lk))) break; members.push(r); sumS += realmStrength(r.id); }
   if (members.length < 2) return; // one realm alone is not a league; the league host makes up what its members lack
   const w = startWar(members[0].id, S.player, 'coalition', { silent: true }); if (!w) return;
   for (const m of members.slice(1)) { joinWar(m.id, w, 'a'); for (const o of members) if (o !== m) setTreaty(m.id, o.id, 'ally', true); }
@@ -6005,13 +6014,13 @@ const EVENTS = {
   civilWar: {
     title: 'Civil War', scene: 'revolt',
     text: d => `Your nobles have chosen another master. ${d.leader} has raised a banner against you, and ${d.provs.map(p => SITES[p].n).and()} declare for the claimant.`,
-    choices: d => [['To arms!', 'Retake the rebel provinces by force', () => { }], ['Buy them back', `−${Math.round(80 + d.provs.length * 60)} gold; the revolt ends; stability +10`, () => { const cost = 80 + d.provs.length * 60; if (ME().gold >= cost) { ME().gold -= cost; const w = S.wars.find(x => R(x.a[0]) && R(x.a[0]).rebel && R(x.a[0]).of === S.player); if (w) { const reb = w.a[0]; endWar(w, {}); killRealm(reb); } mod({ m: 12, stab: 10, label: 'Bought peace' }); } else log('You do not have the gold. The war goes on.', 'bad'); }]],
+    choices: d => [['To arms!', 'Retake the rebel provinces by force', () => { }], ['Buy them back', `−${Math.round(80 + d.provs.length * 60)} gold; the revolt ends; stability +10`, () => { const cost = 80 + d.provs.length * 60; if (ME().gold >= cost) { ME().gold -= cost; const w = S.wars.find(x => R(x.a[0]) && R(x.a[0]).rebel && R(x.a[0]).of === S.player); if (w) { const reb = w.a[0]; endWar(w, {}); killRealm(reb); } mod({ m: 12, stab: 10, label: 'Bought peace' }); } else log('You do not have the gold. The war goes on.', 'bad'); }, typeof cantPay === 'function' ? cantPay(80 + d.provs.length * 60, 'You must fight them.') : null]],
   },
   captured: {
     title: 'The Sovereign Is Captured', scene: 'dungeon',
     text: d => S.captiveRuler && S.captiveRuler.bandits ? `On the road to ${S.captiveRuler.dest || 'the shrine'}, the outlaws overwhelmed your company and carried off the ${ruler().sex === 'F' ? 'queen' : 'king'}. ${R(d.by) ? R(d.by).n : 'Their chief'} sends word to your council: gold, and the ${ruler().sex === 'F' ? 'queen' : 'king'} rides home.`   // (v130) taken on the pilgrims' road
       : `In the chaos of the charge, your ${ruler().sex === 'F' ? 'queen' : 'king'} was surrounded and taken. ${R(d.by) ? R(d.by).n : 'The enemy'} demands a king's ransom.`,
-    choices: d => { const p = S.captiveRuler ? rulerPrice() : 0; return [[`Pay ${p} gold now`, ME().gold >= p ? 'The sovereign comes home at once' : 'Your treasury cannot cover it', () => { if (!S.captiveRuler || ME().gold < p) { if (S.captiveRuler) S.captiveRuler.next = S.day + 20; return; } ME().gold -= p; if (R(d.by)) R(d.by).gold += p; releaseRuler('ransomed'); }], ['Bargain for time', 'Their letters will follow. Each month in chains costs stability (−1.5 a month), the price rises, and captives sometimes die', () => { ME().prestige -= 10; if (S.captiveRuler) S.captiveRuler.next = S.day + 40; }]]; },
+    choices: d => { const p = S.captiveRuler ? rulerPrice() : 0; return [[`Pay ${p} gold now`, ME().gold >= p ? 'The sovereign comes home at once' : 'Your treasury cannot cover it', () => { if (!S.captiveRuler || ME().gold < p) { if (S.captiveRuler) S.captiveRuler.next = S.day + 20; return; } ME().gold -= p; if (R(d.by)) R(d.by).gold += p; releaseRuler('ransomed'); }, typeof cantPay === 'function' ? cantPay(p, 'Bargain for time: their letters will follow, and you can pay when you have the gold.') : null], ['Bargain for time', 'Their letters will follow. Each month in chains costs stability (−1.5 a month), the price rises, and captives sometimes die', () => { ME().prestige -= 10; if (S.captiveRuler) S.captiveRuler.next = S.day + 40; }]]; },
   },
   hattin: {
     title: 'The Horns of Hattin', scene: 'battle',
@@ -6369,7 +6378,9 @@ function whispers() {
   else if (typeof foodOutlook === 'function' && me.fpYear && foodOutlook().short) { const o = foodOutlook(); add('foodShort', o.emptyIn <= 2 ? 'bad' : 'warn', `At this rate our grain runs out in about ${o.emptyIn} month${o.emptyIn === 1 ? '' : 's'}, before the harvest comes in. Buy grain or cut the army at home.`, { go: 'realm', arg: 'land' }); }
   else if (typeof foodOutlook === 'function' && me.fpYear && foodOutlook().ratio < 0.97) add('foodLand', 'warn', `Our fields no longer feed our people in an ordinary year (${Math.round(foodOutlook().ratio * 100)}%). Build farms, or the next poor harvest brings famine.`, { go: 'realm', arg: 'land' });
   else if (months < 3) add('food', months < 1.5 ? 'bad' : 'warn', `Our granaries hold only ${months.toFixed(1)} months of grain.${monthOf(S.day) < 8 ? ' The harvest is still ' + (8 - monthOf(S.day)) + ' months away.' : ''}`, { go: 'realm', arg: 'land' });
-  if (me.last.net < 0 && me.gold < me.last.expense * 4) add('money', 'bad', `We spend ${Math.round(-me.last.net)} gold a month more than we take in. The treasury lasts ${Math.max(0, Math.floor(me.gold / -me.last.net))} months.`, { go: 'realm', arg: 'treasury' });
+  // (v146) only a real shortfall: not "We spend 0 gold a month more than we take in. The treasury lasts 422 months." (Diarmuid's game of
+  // 1196), nor 5 gold a month with 93 months in hand; a treasury that lasts two years or more is no alarm
+  if (Math.round(-me.last.net) >= 1 && me.gold < me.last.expense * 4 && Math.max(0, me.gold) / -me.last.net < 24) add('money', 'bad', `We spend ${Math.round(-me.last.net)} gold a month more than we take in. The treasury lasts ${Math.max(0, Math.floor(me.gold / -me.last.net))} months.`, { go: 'realm', arg: 'treasury' });
   // the estates and stability
   const EST = { nob: ['The nobles', 'Win battles, raise prestige or give nobles council seats.'], cle: ['The clergy', 'Build temples, appoint a pious chaplain, or end tolerance.'], bur: ['The common people', 'Lower taxes, build markets, sign trade deals or make peace.'], arm: ['The army', 'Pay it on time (or generously), win battles, and keep out of debt.'], wat: ['The city watch', 'Raise its pay and keep the capital calm.'] };
   // (v132) from 40, where it was 35, and naming what weighs on them most, from the faction's own reasons
@@ -7956,7 +7967,12 @@ function progressMonthly() {
   if (!S.mercs || S.day - (S.mercsDay || -999) >= 360) genMercs();
   // first contact with a new neighbour: a line of history in the chronicle
   S.met = S.met || {};
-  for (const n of playerNb()) if (!S.met[n] && R(n) && !R(n).rebel) { S.met[n] = 1; const h = historyOf(n); log(`Your borders touch ${R(n).n}. ${h ? firstSentence(h) : ''}`, 'info', R(n).cap, 'me'); }
+  // (v146) the line of history is the realm as it stood in 1180, so it is given only in the first years: in 1190 "...was ruled by
+  // Baldwin IV, a gifted young king dying of leprosy" and in 1196 Frederick Barbarossa read as news. Later the line says what
+  // the realm is now: its size and who rules it. Its history is still on its page.
+  for (const n of playerNb()) if (!S.met[n] && R(n) && !R(n).rebel) { S.met[n] = 1; const r = R(n), h = historyOf(n), k = provsOf(n).length; const t = typeof rulerTitle === 'function' ? rulerTitle(r) : '';
+    const now = `: ${k} province${k === 1 ? '' : 's'}${r.ruler && r.ruler.name ? `, ruled by ${t ? t + ' ' : ''}${r.ruler.name}` : ''}.`;
+    log(`Your borders touch ${r.n}${yearOf(S.day) < 1185 && h ? '. ' + firstSentence(h) : now}`, 'info', r.cap, 'me'); }
   // trade modifier from events/ambitions
   me.tradeMod = sum(me.mods.filter(m => m.trade), m => m.trade);
 }
@@ -9219,7 +9235,8 @@ function councilReports() {
   // steward
   const months = L.foodNeed ? me.food / L.foodNeed : 99;
   const idle = myProvs().find(p => !(S.prov[p].builds || []).length && !S.prov[p].b.market && !S.prov[p].ctrl);
-  out.push(['steward', (L.net || 0) < 0 ? `We spend ${Math.round(-(L.net || 0))} gold a month more than we take in. This cannot last.` : months < 3 ? `The granaries hold only ${months.toFixed(1)} months of grain. Buy grain or build granaries.` : me.gold > Math.max(1500, (L.income || 0) * 30) && GREAT_WORKS.some(w => !workState(w)) ? `${fmt(Math.round(me.gold))} gold sits in the vaults. A great work would make your name immortal: see Realm → Great Works.` : me.gold > 250 && idle != null ? `${Math.round(me.gold)} gold lies idle. A market in ${SITES[idle].n} would repay itself.` : `The treasury takes in ${(L.income || 0).toFixed(0)} gold a month and keeps ${(L.net || 0).toFixed(0)}.`, 'realm:treasury']);
+  const short = Math.round(-(L.net || 0)) >= 1 && Math.max(0, me.gold) / -(L.net || 0) < 36;   // (v146) a deficit the treasury cannot bear for three years; a few gold a month on a full treasury is no alarm
+  out.push(['steward', short ? `We spend ${Math.round(-(L.net || 0))} gold a month more than we take in. ${me.gold > 0 ? `The treasury lasts about ${Math.max(1, Math.floor(me.gold / -(L.net || 0)))} months at this rate.` : 'This cannot last.'}` : months < 3 ? `The granaries hold only ${months.toFixed(1)} months of grain. Buy grain or build granaries.` : me.gold > Math.max(1500, (L.income || 0) * 30) && GREAT_WORKS.some(w => !workState(w)) ? `${fmt(Math.round(me.gold))} gold sits in the vaults. A great work would make your name immortal: see Realm → Great Works.` : me.gold > 250 && idle != null ? `${Math.round(me.gold)} gold lies idle. A market in ${SITES[idle].n} would repay itself.` : `The treasury takes in ${(L.income || 0).toFixed(0)} gold a month and keeps ${(L.net || 0).toFixed(0)}.`, 'realm:treasury']);
   // spymaster
   const angry = FKEYS.filter(k => (me.anger || {})[k] >= 1);
   // (v126) what the watchmen saw within the last season, the largest host first; an old sighting is not news
@@ -12446,11 +12463,11 @@ function showEvent(item, direct) {
   // a letter reads the same each time it is opened: text with a chance in it is written once and kept
   let txt = item.data && item.data._txt != null ? item.data._txt : typeof def.text === 'function' ? def.text(item.data) : def.text;
   if (item.letter && item.data && typeof item.data === 'object' && item.data._txt == null) item.data._txt = txt;
-  showModal(`<canvas class="scene" width="1120" height="490" aria-hidden="true"></canvas><div class="inner"><h2>${esc(cw(typeof def.title === 'function' ? def.title(item.data) : def.title))}</h2><div class="txt">${esc(fixThe(cw(txt)))}</div>${def.html ? def.html(item.data) : ''}${ch.some(c => /gold/i.test(c[1] || '')) ? `<div class="treasuryNote">Your treasury: <b>${fmt(Math.floor(ME().gold))} gold</b></div>` : ''}<div class="choices">${ch.map((c, i) => `<button class="choice" data-evchoice="${i}"><b>${esc(cw(c[0]))}</b>${c[1] ? `<small>${esc(cw(c[1]))}</small>` : ''}</button>`).join('')}${item.letter ? `<button class="choice later" data-evlater="1"><b>Keep it for later</b><small>${(() => { const L = (S.inbox || []).find(x => x.id === item.letter); return L ? `Answer within ${Math.max(1, L.until - S.day)} day${Math.max(1, L.until - S.day) === 1 ? '' : 's'}, or it settles itself` : ''; })()}</small></button>` : ''}</div></div>`);
+  showModal(`<canvas class="scene" width="1120" height="490" aria-hidden="true"></canvas><div class="inner"><h2>${esc(cw(typeof def.title === 'function' ? def.title(item.data) : def.title))}</h2><div class="txt">${esc(fixThe(cw(txt)))}</div>${def.html ? def.html(item.data) : ''}${ch.some(c => /gold/i.test(c[1] || '')) ? `<div class="treasuryNote">Your treasury: <b>${fmt(Math.floor(ME().gold))} gold</b></div>` : ''}<div class="choices">${ch.map((c, i) => `<button class="choice${c[3] && c[3].off ? ' off' : ''}" data-evchoice="${i}"${c[3] && c[3].off ? ' aria-disabled="true"' : ''}><b>${esc(cw(c[0]))}</b>${c[1] ? `<small>${esc(cw(c[1]))}</small>` : ''}</button>`).join('')}${item.letter ? `<button class="choice later" data-evlater="1"><b>Keep it for later</b><small>${(() => { const L = (S.inbox || []).find(x => x.id === item.letter); return L ? `Answer within ${Math.max(1, L.until - S.day)} day${Math.max(1, L.until - S.day) === 1 ? '' : 's'}, or it settles itself` : ''; })()}</small></button>` : ''}</div></div>`);
   paintScene($('#modal canvas.scene'), typeof def.scene === 'function' ? def.scene(item.data) : def.scene, ME().col);
   snd('open');
   const lb = $('#modal [data-evlater]'); if (lb) lb.addEventListener('click', () => { if (modalFresh()) return; closeModal(); currentEvent = null; if (sheetTab) renderSheet(); });
-  $('#modal').querySelectorAll('[data-evchoice]').forEach(b => b.addEventListener('click', () => { if (modalFresh()) return; const fn = ch[+b.dataset.evchoice][2]; if (item.letter) answeredLetter(item.letter); runChoice(fn, 'event choice' + (item && item.key ? ' ' + item.key : '')); try { for (const p of myProvs()) S.prov[p].unrest = clamp(S.prov[p].unrest || 0, 0, 100); } catch (e) { } closeModal(); currentEvent = null; staticDirty = true; if (item.letter && sheetTab === 'inbox' && !(S.inbox || []).length && !(typeof msnActiveList === 'function' && msnActiveList().length)) closeSheet(); else if (sheetTab) renderSheet(); updateTop(); }));   // (v127) the last letter answered, the empty box closes
+  $('#modal').querySelectorAll('[data-evchoice]').forEach(b => b.addEventListener('click', () => { if (modalFresh()) return; const cc = ch[+b.dataset.evchoice]; if (cc[3] && cc[3].off) { toast(cw(cc[3].off), 'bad'); return; }   /* (v146) a choice that cannot be paid for is greyed: a tap says why and the letter stays open */ const fn = cc[2]; if (item.letter) answeredLetter(item.letter); runChoice(fn, 'event choice' + (item && item.key ? ' ' + item.key : '')); try { for (const p of myProvs()) S.prov[p].unrest = clamp(S.prov[p].unrest || 0, 0, 100); } catch (e) { } closeModal(); currentEvent = null; staticDirty = true; if (item.letter && sheetTab === 'inbox' && !(S.inbox || []).length && !(typeof msnActiveList === 'function' && msnActiveList().length)) closeSheet(); else if (sheetTab) renderSheet(); updateTop(); }));   // (v127) the last letter answered, the empty box closes
   return true;
 }
 
@@ -14874,7 +14891,7 @@ function letterDays(k) { return LETTER_DAYS[k] || 60; }
 function pendingKey(k) { return S.queue.some(q => q.key === k) || (S.letterQ || []).some(q => q.key === k) || (S.inbox || []).some(q => q.key === k); }
 function letterTitle(key, data) { const def = eventDef(key); if (!def) return 'A letter'; try { const t = typeof def.title === 'function' ? def.title(data) : def.title; return typeof courtWords !== 'function' ? t : courtWords(t, key); } catch (e) { return 'A letter'; } }
 function letterFrom(key) { return LETTER_FROM[key] || (key.startsWith('R:') ? 'Your stewards' : 'Your court'); }
-function letterDefault(L) { const def = eventDef(L.key); if (!def) return null; let ch; try { ch = def.choices(L.data); } catch (e) { return null; } if (!ch || !ch.length) return null; const i = typeof def.lapse === 'number' ? def.lapse : ch.length - 1; return ch[Math.min(i, ch.length - 1)]; }
+function letterDefault(L) { const def = eventDef(L.key); if (!def) return null; let ch; try { ch = def.choices(L.data); } catch (e) { return null; } if (!ch || !ch.length) return null; const i = typeof def.lapse === 'number' ? def.lapse : ch.length - 1; const c = ch[Math.min(i, ch.length - 1)]; return c && c[3] && c[3].off ? ([...ch].reverse().find(x => !(x[3] && x[3].off)) || null) : c; }
 function deliverLetter(it) {
   const def = eventDef(it.key); if (!def) return;
   // a new council report replaces an unanswered old one
@@ -14992,13 +15009,17 @@ function captureRuler(by) {
   queueEvent('captured', { by });
 }
 function releaseRuler(how) { const cr = S.captiveRuler; if (!cr) return; S.captiveRuler = null; log(`${ME().ruler.name} comes home ${how}. The realm rejoices.`, 'good', ME().cap ?? null, 'me'); if (typeof pilgrimCaptorGone === 'function') pilgrimCaptorGone(cr.by); }
+// (v146) a payment the treasury cannot cover is drawn greyed and says why when tapped (ui_modal.js). Until now the choice could be
+// tapped all the same and did nothing: no gold, and none of the cost of the cautious answer beside it, so it was a free refusal
+// (Diarmuid, 10 Dec: a governor's request answered so cost no loyalty; his word, "still cost -1", is the answer that remains).
+function cantPay(cost, rest) { const g = Math.floor(ME().gold); return g >= cost ? null : { off: `Your treasury holds ${g.toLocaleString('en')} gold, not the ${Math.round(cost).toLocaleString('en')} this needs.${rest ? ' ' + rest : ''}` }; }
 EVENTS.ransomOurs = {
   title: d => { const pr = prisoner(d.id); return pr ? `${R(pr.by) ? R(pr.by).n : 'The enemy'} Holds ${pr.name}` : 'A Prisoner'; }, scene: 'dungeon',
   text: d => { const pr = prisoner(d.id); if (!pr) return 'The matter has resolved itself.'; return `"We hold your general ${pr.name}, taken on the field. He is well, for now. Send ${pr.price} gold and he rides home."\n\nHe has war skill ${genSkill(pr.gen)}${pr.gen.traits && pr.gen.traits.length ? ` and is known as ${traitList(pr.gen).toLowerCase()}` : ''}. Unransomed prisoners sometimes escape, and sometimes die.`; },
   choices: d => { const pr = prisoner(d.id); if (!pr) return [['Very well', '', () => { }]]; const me = ME(); const half = Math.round(pr.price / 2); const odds = clamp(0.35 + rel(pr.by, S.player) / 200 + (atWar(pr.by, S.player) ? -0.1 : 0.1), 0.1, 0.8);
     return [
-      [`Pay ${pr.price} gold`, me.gold >= pr.price ? 'He comes home and takes command again' : 'Your treasury cannot cover it', () => { if (me.gold < pr.price) return; me.gold -= pr.price; R(pr.by).gold += pr.price; freePrisoner(pr, 'ransomed'); }],
-      [`Offer ${half} gold`, `${Math.round(odds * 100)}% they accept; if not, the price rises`, () => { if (rnd() < odds && me.gold >= half) { me.gold -= half; R(pr.by).gold += half; freePrisoner(pr, 'after hard bargaining'); } else { pr.price = Math.round(pr.price * 1.2); pr.next = S.day + 90; log(`${R(pr.by).n} scorns your offer for ${pr.name}. The price is now ${pr.price}.`, 'bad', null, 'me'); } }],
+      [`Pay ${pr.price} gold`, me.gold >= pr.price ? 'He comes home and takes command again' : 'Your treasury cannot cover it', () => { if (me.gold < pr.price) return; me.gold -= pr.price; R(pr.by).gold += pr.price; freePrisoner(pr, 'ransomed'); }, cantPay(pr.price, 'Offer less, leave him for now, or answer later when you have the gold.')],
+      [`Offer ${half} gold`, me.gold >= half ? `${Math.round(odds * 100)}% they accept; if not, the price rises` : 'Your treasury cannot cover it', () => { if (rnd() < odds && me.gold >= half) { me.gold -= half; R(pr.by).gold += half; freePrisoner(pr, 'after hard bargaining'); } else { pr.price = Math.round(pr.price * 1.2); pr.next = S.day + 90; log(`${R(pr.by).n} scorns your offer for ${pr.name}. The price is now ${pr.price}.`, 'bad', null, 'me'); } }, cantPay(half, 'Leave him for now, or answer later when you have the gold.')],
       ['Leave him for now', 'They will write again in a few months. The army misses him (army −2)', () => { pr.next = S.day + 150; mod({ m: 12, arm: -2, label: 'A general left in chains' }); }],
     ]; },
 };
@@ -15020,8 +15041,8 @@ EVENTS.kingRansom = {
   text: () => { const cr = S.captiveRuler; if (!cr) return 'The matter has resolved itself.'; return `${R(cr.by).n} still holds ${ME().ruler.name}, and the price has risen to ${rulerPrice()} gold. Every month of captivity costs the realm stability, and captives do not always live to come home.`; },
   choices: () => { const cr = S.captiveRuler; if (!cr) return [['Very well', '', () => { }]]; const me = ME(); const p = rulerPrice(); const half = Math.round(p * 0.6); const odds = clamp(0.3 + rel(cr.by, S.player) / 200, 0.1, 0.7);
     return [
-      [`Pay ${p} gold`, me.gold >= p ? 'Bring the sovereign home' : 'Your treasury cannot cover it: take a loan first', () => { if (me.gold < p) { cr.next = S.day + 30; return; } me.gold -= p; R(cr.by).gold += p; releaseRuler('ransomed'); }],
-      [`Offer ${half} gold`, `${Math.round(odds * 100)}% they accept; if not, the price keeps rising`, () => { if (rnd() < odds && me.gold >= half) { me.gold -= half; R(cr.by).gold += half; releaseRuler('after hard bargaining'); } else { cr.next = S.day + 60; log(`${R(cr.by).n} refuses your offer.`, 'bad', null, 'me'); } }],
+      [`Pay ${p} gold`, me.gold >= p ? 'Bring the sovereign home' : 'Your treasury cannot cover it: take a loan first', () => { if (me.gold < p) { cr.next = S.day + 30; return; } me.gold -= p; R(cr.by).gold += p; releaseRuler('ransomed'); }, cantPay(p, 'Take a loan on the Realm tab, offer less, or answer later.')],
+      [`Offer ${half} gold`, me.gold >= half ? `${Math.round(odds * 100)}% they accept; if not, the price keeps rising` : 'Your treasury cannot cover it', () => { if (rnd() < odds && me.gold >= half) { me.gold -= half; R(cr.by).gold += half; releaseRuler('after hard bargaining'); } else { cr.next = S.day + 60; log(`${R(cr.by).n} refuses your offer.`, 'bad', null, 'me'); } }, cantPay(half, 'Take a loan on the Realm tab, or answer later.')],
       ['Not yet', 'They will write again; the price rises with every month', () => { cr.next = S.day + 75; }],
     ]; },
 };
@@ -15030,7 +15051,7 @@ EVENTS.govRequest = {
   text: d => { const g = govOf(d.p); if (!g) return 'The matter has passed.'; return `Your governor of ${SITES[d.p].n} writes: "With ${d.amt} gold from the treasury I can begin work on the ${buildName(d.p, d.k).toLowerCase()} at once. Otherwise I must save for it from the province's revenue, and that will take time."`; },
   choices: d => { const g = govOf(d.p); if (!g) return [['Very well', '', () => { }]]; const me = ME();
     return [
-      [`Send ${d.amt} gold`, me.gold >= d.amt ? `${govP(g).He} starts work next month` + (g.kind !== 'kid' ? '; loyalty +3' : '') : 'Your treasury cannot cover it', () => { if (me.gold < d.amt) return; me.gold -= d.amt; g.purse = (g.purse || 0) + d.amt; g.funded = S.day; g.pledge = { k: d.k, until: S.day + 180 }; if (g.kind !== 'kid') g.loy = Math.min(100, g.loy + 3); }],
+      [`Send ${d.amt} gold`, me.gold >= d.amt ? `${govP(g).He} starts work next month` + (g.kind !== 'kid' ? '; loyalty +3' : '') : 'Your treasury cannot cover it', () => { if (me.gold < d.amt) return; me.gold -= d.amt; g.purse = (g.purse || 0) + d.amt; g.funded = S.day; g.pledge = { k: d.k, until: S.day + 180 }; if (g.kind !== 'kid') g.loy = Math.min(100, g.loy + 3); }, cantPay(d.amt, `Tell ${govP(g).him} ${govP(g).he} must make do, or answer later when you have the gold.`)],
       [`${govP(g).He} must make do`, g.kind !== 'kid' ? 'He saves from the province instead; loyalty −1' : `${govP(g).He} saves from the province instead`, () => { if (g.kind !== 'kid') g.loy = Math.max(0, g.loy - 1); }],
     ]; },
 };
